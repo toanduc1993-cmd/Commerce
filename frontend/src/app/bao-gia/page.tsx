@@ -29,17 +29,20 @@ import { EnterVendorQuoteModal } from '@/components/EnterVendorQuoteModal';
 import { BidKpiBar } from '@/components/bid/BidKpiBar';
 import { BidRowActions } from '@/components/bid/BidRowActions';
 import { VendorsPanel } from '@/components/bid/VendorsPanel';
+import { BangCanHoiGia } from '@/components/bao-gia/BangCanHoiGia';
 import { useBidFilters } from '@/hooks/useBidFilters';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import { STATUS_CFG } from '@/lib/bid-status';
 import type { BidStatus } from '@/lib/bid-status';
 
-type Tab = 'requests' | 'received';
+// 18/08/2026 — thêm tab 'can-hoi-gia'. Đây là tab đi ĐÚNG CHIỀU (nhu cầu → hỏi giá);
+// hai tab cũ liệt kê đợt báo giá đã NHẬN VỀ. Mặc định mở tab mới vì đó là việc đầu quy trình.
+type Tab = 'can-hoi-gia' | 'requests' | 'received';
 
 function BaoGiaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialTab = (searchParams.get('tab') as Tab) || 'requests';
+  const initialTab = (searchParams.get('tab') as Tab) || 'can-hoi-gia';
 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [bids, setBids] = useState<BidAnalysisRow[]>([]);
@@ -83,16 +86,21 @@ function BaoGiaContent() {
   // Sync tab from URL
   useEffect(() => {
     const t = searchParams.get('tab') as Tab | null;
-    if (t === 'requests' || t === 'received') setTab(t);
+    if (t === 'can-hoi-gia' || t === 'requests' || t === 'received') setTab(t);
   }, [searchParams]);
 
   const tableFilters = useBidFilters();
 
   // Tab-specific filtering
   const tabBids =
+    // Hai tab phải LOẠI TRỪ NHAU. Bộ lọc cũ là
+    //   requests: status OPEN|EVALUATING   ·   received: status !== 'OPEN' || vendors > 0
+    // nên đợt nào đang OPEN mà đã có NCC thì lọt CẢ HAI — đo được 63 đợt như vậy, cộng hai
+    // tab ra 314 trong khi chỉ có 251 đợt. Đây chính là "nhiều dữ liệu trùng" anh Hưng thấy.
+    // Nay chia theo MỘT tiêu chí duy nhất: đã có nhà cung cấp nào gửi giá hay chưa.
     tab === 'requests'
-      ? bids.filter((b) => b.status === 'OPEN' || b.status === 'EVALUATING')
-      : bids.filter((b) => b.status !== 'OPEN' || (b.vendors?.length || 0) > 0);
+      ? bids.filter((b) => (b.vendors?.length || 0) === 0)
+      : bids.filter((b) => (b.vendors?.length || 0) > 0);
 
   const filtered = tableFilters.apply(tabBids);
 
@@ -204,14 +212,17 @@ function BaoGiaContent() {
         )}
 
         {/* KPI bar */}
-        <BidKpiBar bids={bids} variant={tab === 'requests' ? 'requests' : 'received'} />
+        {tab !== 'can-hoi-gia' && (
+          <BidKpiBar bids={bids} variant={tab === 'requests' ? 'requests' : 'received'} />
+        )}
 
         {/* Tabs */}
         <div className="flex gap-0 border-b border-slate-200">
           {(
             [
-              { key: 'requests', icon: 'forward_to_inbox', label: '📋 Yêu cầu báo giá', count: bids.filter((b) => b.status === 'OPEN' || b.status === 'EVALUATING').length },
-              { key: 'received', icon: 'request_quote', label: '📥 Đã nhận báo giá', count: bids.filter((b) => b.status !== 'OPEN' || (b.vendors?.length || 0) > 0).length },
+              { key: 'can-hoi-gia', icon: 'playlist_add', label: '🧾 Cần hỏi giá', count: null },
+              { key: 'requests', icon: 'forward_to_inbox', label: '📋 Đang hỏi giá', count: bids.filter((b) => (b.vendors?.length || 0) === 0).length },
+              { key: 'received', icon: 'request_quote', label: '📥 Đã nhận báo giá', count: bids.filter((b) => (b.vendors?.length || 0) > 0).length },
             ] as const
           ).map((t) => (
             <button
@@ -224,13 +235,19 @@ function BaoGiaContent() {
               }`}
             >
               {t.label}
-              <span className="ml-1.5 text-[10px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">
-                {t.count}
-              </span>
+              {t.count !== null && (
+                <span className="ml-1.5 text-[10px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">
+                  {t.count}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
+        {tab === 'can-hoi-gia' && <BangCanHoiGia />}
+
+        {tab !== 'can-hoi-gia' && (
+        <>
         {/* Toolbar */}
         <div className="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
@@ -386,6 +403,8 @@ function BaoGiaContent() {
               </tbody>
             </table>
           </div>
+        )}
+        </>
         )}
       </div>
 

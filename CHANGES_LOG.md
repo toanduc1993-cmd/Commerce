@@ -3258,3 +3258,122 @@ Phần *khôi phục* của B6 giữ nguyên — nó vốn chỉ chạm 2 gói t
 
 `PO-260817-001` là sản phẩm hợp lệ của phiên khác hôm 17/08 (mốc `c1b2dad`), **không phải rác thử
 nghiệm** — không đụng vào.
+
+## 18/08/2026 — Module 2: logic chuẩn nối nhu cầu ↔ báo giá + NCC đề xuất
+
+Anh Hưng: module 2 phải là danh mục vật tư CHƯA CÓ GIÁ, phân nhóm, có dự án + ngày cần,
+thêm cột NCC đề xuất; nối nhu cầu↔báo giá dựa vào chủng loại · chi tiết · mã vật tư.
+"Việc này cần LOGIC CHUẨN."
+
+### Chẩn đoán: module 2 đang chạy NGƯỢC chiều
+
+251 "đợt báo giá" đều được nhập TỪ file báo giá NCC đã gửi. Bằng chứng dứt điểm:
+**63/64 đợt trong tab "Yêu cầu báo giá" thì đã có giá rồi.** Nó là kho lưu báo giá đã nhận,
+gắn nhãn "yêu cầu". `BidAnalysis.prId` = 0/251, `prDetailId` = 0/251, `BidAnalysisPrLink`
+chỉ 5 dòng → module 2 không đọc gì từ module 1. Bảng `BidAnalysis` cũng không có cột ngày cần.
+
+Ba nguyên nhân "nhiều dữ liệu trùng", khác hẳn nhau:
+1. **63 đợt hiện ở CẢ HAI tab** — bộ lọc tab 2 là `status !== 'OPEN' || vendors.length > 0`.
+   Cộng hai tab ra 314 trong khi chỉ có 251 đợt. CHƯA SỬA.
+2. **441/2.188 dòng không phải vật tư** — chữ chân biểu mẫu lọt vào cột mã.
+3. **398/1.069 mã thật xuất hiện ở 2+ đợt** — phần lớn hợp lệ (hỏi giá nhiều lần).
+
+### Bẫy hệ thống phát hiện được
+
+`server_encoding = SQL_ASCII`. Regex có lớp ký tự tiếng Việt bị hiểu theo BYTE và **âm thầm
+trả sai, không báo lỗi**:
+
+    'Thép tấm' ~* 'th[eé]p t[aấ]m'  ->  false
+    'Thép tấm' LIKE '%Thép tấm%'    ->  true
+
+Mọi phân loại chữ tiếng Việt phải làm ngoài SQL. Đã có một truy vấn phân loại của chính phiên
+này bị vô hiệu vì lỗi đó trước khi phát hiện.
+
+### Logic nối — `PrQuoteLink` (bảng mới)
+
+Ba bậc theo đúng ba căn cứ anh Hưng chỉ định:
+
+| bậc | căn cứ | xử lý | kết quả |
+|---|---|---|---|
+| MA_CUNG_DU_AN | mã chuẩn hoá, CÙNG dự án, ra duy nhất 1 dòng | tự nối | **1.410** |
+| MA_THIEU_DU_AN | đợt chưa gắn dự án (15/251), mã duy nhất toàn hệ | tự nối | **129** |
+| CHI_TIET | quy cách + mác | chỉ gợi ý | chưa bật |
+| CHỦNG LOẠI | — | **KHÔNG nối được** | — |
+
+Tổng **1.539 liên kết**, phủ **927 dòng nhu cầu**, 326 dòng gắn cờ `gradeMismatch`.
+
+Chủng loại không thể là khoá nối, có số chứng minh: `BidQuoteItem` không có cột chủng loại nào;
+`PrDetail` trống 4.655/6.052; và một mã nhóm trỏ tới trung bình 82 dòng.
+
+### Ba đề xuất của bản thiết kế đã BỊ BÁC — không triển khai
+
+- **Tie-break "ưu tiên dòng có quy cách"** để gỡ mã đa nghĩa: chọn SAI bản PR **15/15 ca**.
+  Hai bản không phải nhập trùng mà là hai PHIÊN BẢN (số lượng khác nhau) — giá sẽ dính vào bản
+  CŨ còn bản MỚI nằm lại vĩnh viễn trong "chưa có giá". → mã đa nghĩa thì KHÔNG nối.
+- **Lọc rác theo "mã chỉ là số"**: xoá oan 4 gói thầu THẬT (gói sơn, gói kẹp sàn) chỉ vì NCC
+  đánh số thứ tự ở cột mã. → chỉ loại khi mã là số VÀ dòng không có báo giá kèm.
+- **Chặn cứng khi lệch mác**: đo thật thì phần lớn là khác cách ghi (`SUS310S` vs
+  `SUS310S PLATE`, `1.0038/A36` vs `SS400`) hoặc bên báo giá điền mô tả/kích thước vào ô mác.
+  → vẫn nối, gắn cờ `gradeMismatch` để người duyệt xem.
+
+### NCC đề xuất — rút từ 432 tỷ đồng lịch sử mua thật
+
+KHÔNG dùng `materialGroupCode` (trống 77%, phần có thì do script chữ-cái-đầu sinh — đã đóng dấu
+"thép carbon" lên tấm lấy sáng composite ở gói 009).
+
+Thêm cột `PrDetail.materialFamily`, suy từ tên + quy cách bằng Python (không dùng SQL vì bẫy
+SQL_ASCII): **3.793/6.052 dòng (62%)**. Kiểm chéo với nhóm người đã ghi: thép ống→VTC 98% ·
+thép tròn 94% · thép tấm 92% · bu lông→VPK 81%. Chỗ lệch đều rơi vào `VDK` — nhóm theo MỤC ĐÍCH
+dùng chứ không theo bản chất hàng, đúng như dự đoán.
+
+Ánh xạ họ vật tư → nhóm NCC, đo trên `AccountingInbound`:
+
+    thép tấm  → THEP 99,6%      sơn        → SON 92,9%
+    thép hình → THEP 98,9%      vật tư hàn → VTH 48,1% + VLH 38,7%
+    thép ống  → THEP 97,2%      bu lông    → BLG 46,7% + THEP 40,1%
+    thép tròn → THEP 91,3%
+
+ĐÃ LOẠI hai họ `điện` và `bảo ôn`: số liệu quá mỏng và nhóm trội không đúng ngành (điện chỉ
+0,7 tỷ mà nhóm DIEN chiếm 5,6%). Thà không gợi ý còn hơn gợi ý sai ngành.
+
+### API mới — `GET /api/v1/can-hoi-gia`
+
+"Chưa có giá" = còn phải mua (`toBuyQty>0`) VÀ chưa có hợp đồng VÀ chưa nối được tới báo giá
+có đơn giá > 0.
+
+Đo thật: **775 dòng** · 252 có ngày cần · **423 dòng có gợi ý NCC**. Không có bằng chứng thì
+trả mảng rỗng, màn hình hiện "chưa có gợi ý" chứ không bịa.
+
+### Sửa kèm
+
+54 tên viết tắt NCC bị rác/lệch, lấy `ten_goi` từ sổ mã đè lên. Ví dụ
+`THEP.HUNGNGUYEN.001` trước ghi "TTER ARYL HUNG", `THEP.SUPERMROIB.003` mang tên của công ty
+khác hẳn ("FUJIMOTO SANGYO"). Ảnh chụp `_backup_Vendor_shortname_20260818`.
+
+### Giao diện Tab 1 — `components/bao-gia/BangCanHoiGia.tsx`
+
+Ba tab, nay LOẠI TRỪ NHAU: **Cần hỏi giá** (mới, mặc định) · **Đang hỏi giá** · **Đã nhận báo giá**.
+Hai tab đợt báo giá chia theo MỘT tiêu chí duy nhất — đã có nhà cung cấp gửi giá hay chưa —
+nên **1 + 250 = 251**, đúng tổng số đợt. Trước đây cộng hai tab ra 314 vì 63 đợt lọt cả hai.
+
+Bảng hiện: Dự án · Mã dòng PR · Mã kho · Tên · Quy cách · Mác · ĐVT · Cần mua ·
+**Ngày cần** (quá hạn tô đỏ, sắp đến tô hổ phách) · **NCC đề xuất**.
+Lọc nhanh theo họ vật tư. Dòng chưa phân họ hiện thẳng "chưa có gợi ý", KHÔNG bịa tên NCC;
+thanh lọc ghi rõ "352 dòng chưa phân họ → không gợi ý được NCC".
+
+Kiểm bằng trình duyệt: 775 dòng · 252 có ngày cần · 423 có gợi ý.
+Ví dụ `thép hình-H` → Hùng Nguyên (95 tỷ) · GNEE STEEL (38 tỷ) · SUPER MRO (36 tỷ) — đều nhóm
+THEP, đúng ngành. `tsc` 0 lỗi.
+
+### Dọn rác `BidQuoteItem`
+
+Xoá **410 dòng** rác (chữ chân biểu mẫu, số La Mã, số thứ tự). Còn 1.778 dòng.
+GIỮ LẠI 12 dòng tuy mã trông như rác nhưng CÓ báo giá kèm — vòng phản biện đã chứng minh bộ lọc
+thô xoá oan 4 gói thầu thật (gói sơn, gói kẹp sàn) chỉ vì NCC đánh số thứ tự ở cột mã.
+`PrQuoteLink` nguyên vẹn 1.539 liên kết sau khi dọn.
+Ảnh chụp `_backup_BidQuoteItem_rac_20260818`.
+
+### Còn lại
+
+352/775 dòng Tab 1 chưa phân được họ nên chưa gợi ý được NCC · bậc CHI_TIET (quy cách+mác)
+mới thiết kế xong chưa bật · chưa có nút gửi yêu cầu báo giá từ Tab 1 sang NCC.

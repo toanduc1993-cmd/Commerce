@@ -799,3 +799,30 @@ model AccountingInbound {
   @@index([vendorId])
   @@index([docDate])
 }
+
+/// Nối NHU CẦU (PrDetail) ↔ BÁO GIÁ (BidQuoteItem) — module 2, 18/08/2026.
+/// Nhiều-nhiều: một dòng nhu cầu có thể được nhiều NCC chào ở nhiều đợt.
+///
+/// tier = căn cứ nối, theo đúng ba căn cứ anh Hưng chỉ định:
+///   MA_CUNG_DU_AN  — mã vật tư chuẩn hoá trùng, CÙNG dự án, ra duy nhất 1 dòng. Chắc nhất.
+///   MA_THIEU_DU_AN — đợt báo giá chưa gắn dự án (15/251 đợt), mã ra duy nhất 1 dòng toàn hệ.
+///   CHI_TIET       — nối theo quy cách + mác. CHỈ GỢI Ý, không tự chốt.
+/// KHÔNG có tier theo CHỦNG LOẠI: "BidQuoteItem" không có cột chủng loại nào, và một mã nhóm
+/// trỏ tới trung bình 82 dòng PrDetail nên không thể là khoá.
+///
+/// gradeMismatch: hai bên đều ghi mác và mác khác nhau. KHÔNG chặn nối — đo thật thì phần lớn
+/// là khác cách ghi (SUS310S vs "SUS310S PLATE", 1.0038/A36 vs SS400) hoặc bên báo giá điền
+/// mô tả/kích thước vào ô mác. Nhưng phải hiện cảnh báo để người duyệt xem lại.
+model PrQuoteLink {
+  id             BigInt   @id @default(autoincrement())
+  prDetailId     String
+  bidQuoteItemId String
+  tier           String
+  source         String   @default("NOI_MAY_CHUA_DUYET")
+  gradeMismatch  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@unique([prDetailId, bidQuoteItemId])
+  @@index([prDetailId])
+  @@index([bidQuoteItemId])
+}

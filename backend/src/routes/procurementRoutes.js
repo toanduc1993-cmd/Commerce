@@ -286,6 +286,10 @@ router.get('/tech-comments/:prDetailId', verifyToken, getThread);
 router.post('/tech-comments/:prDetailId', verifyToken, addComment);
 router.patch('/tech-comments/:prDetailId/status', verifyToken, updateThreadStatus);
 
+// ─── Module 2 · Tab 1: CẦN HỎI GIÁ ────────────────────────────────────────────
+const { danhSachCanHoiGia } = require('../controllers/canHoiGiaController');
+router.get('/can-hoi-gia', verifyToken, danhSachCanHoiGia);
+
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const authCtrl = require('../controllers/authController');
 router.post('/admin/users', verifyToken, restrictTo('ADMIN'), authCtrl.createUser);

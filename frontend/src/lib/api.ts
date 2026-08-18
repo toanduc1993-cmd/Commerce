@@ -1729,3 +1729,54 @@ export async function luuLuoiPhanBo(
     30000
   );
 }
+
+// ─── Module 2 · Tab "Cần hỏi giá" ────────────────────────────────────────────
+
+/** Nhà cung cấp gợi ý cho một dòng nhu cầu. Rút từ lịch sử nhập kho kế toán thật. */
+export interface NccDeXuat {
+  id: string;
+  code: string | null;
+  name: string;
+  shortName: string | null;
+  groupCode: string | null;
+  soLanGiao: number;
+  tongTien: number;
+  lanCuoi: string | null;
+}
+
+export interface DongCanHoiGia {
+  id: string;
+  itemCode: string;
+  matCode: string | null;
+  itemName: string;
+  profile: string | null;
+  grade: string | null;
+  uom: string;
+  toBuyQty: number | null;
+  toBuyWeight: number | null;
+  requiredDate: string | null;
+  materialFamily: string | null;
+  materialGroupCode: string | null;
+  projectCode: string;
+  projectName: string;
+  prRef: string;
+  nccDeXuat: NccDeXuat[];
+}
+
+export interface CanHoiGiaResult {
+  summary: {
+    total: number;
+    coNgayCan: number;
+    coGoiYNcc: number;
+    theoHo: Record<string, number>;
+  };
+  rows: DongCanHoiGia[];
+}
+
+export async function fetchCanHoiGia(params?: { projectCode?: string; family?: string; limit?: number }): Promise<CanHoiGiaResult> {
+  const q = new URLSearchParams();
+  if (params?.projectCode) q.set('projectCode', params.projectCode);
+  if (params?.family) q.set('family', params.family);
+  q.set('limit', String(params?.limit ?? 1000));
+  return apiRequest(`/api/v1/can-hoi-gia?${q.toString()}`, { headers: getHeaders() });
+}
