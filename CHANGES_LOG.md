@@ -3377,3 +3377,136 @@ thô xoá oan 4 gói thầu thật (gói sơn, gói kẹp sàn) chỉ vì NCC đ
 
 352/775 dòng Tab 1 chưa phân được họ nên chưa gợi ý được NCC · bậc CHI_TIET (quy cách+mác)
 mới thiết kế xong chưa bật · chưa có nút gửi yêu cầu báo giá từ Tab 1 sang NCC.
+
+## 18/08/2026 — Module 3 So sánh & Duyệt: rà soát + hai lỗi chặn người dùng đã sửa
+
+Anh Hưng: *"cả hiển thị và logic đều rất rối rắm, chưa xử lý được."*
+Rà 3.891 dòng mã (duyet/page.tsx 1.183 · bidAnalysisController 2.295 · bidSelectionModeController 413)
+qua 4 mặt, mỗi mặt một vòng phản biện. Kết quả: **29 vấn đề nghiêm trọng**, và phản biện
+**bác 11 đề xuất sửa** — trong đó có cái sẽ xoá 362 dòng đã duyệt và cái bịa ra thành tiền.
+
+### Vì sao màn hình rối — đo được
+
+Một người mua hàng mới phải hiểu **15 khái niệm** mới bấm được nút "Tạo PO": đợt/gói/BID là ba
+tên của một thứ; dòng/item/mục là ba tên của một thứ; 5 chế độ in bằng mã tiếng Anh; 🏆 isWinner
+khác cột "NCC duyệt"; PO và HĐ là hai thứ nhưng một nút; trạng thái đợt quyết định nút nào hiện
+mà **không hiện ở đâu**… Màn có 23 khối, 16 biến trạng thái, 11 khối hiện có điều kiện.
+Hai chế độ PER_GROUP và MANUAL_WEIGHTED dựng đủ nút và bảng nhưng **0 dòng dữ liệu, 0 đợt dùng**.
+
+### ĐÃ SỬA
+
+**1. Nút PER_BID bị khoá — 39 đợt kẹt, 17 đợt bế tắc tuyệt đối.**
+`disabled={v.isWinner}` khoá nút theo CỜ trúng thầu, trong khi cờ đó không có nghĩa là các dòng
+đã được gán. 39/251 đợt có cờ mà 0 dòng duyệt → thẻ ghi "✓ Đang chọn", bảng dưới toàn "Chưa duyệt",
+nút Tạo PO xám, không còn đường nào tiến. 17 đợt chỉ có 1 NCC nên không có nút khác để bấm.
+Nay khoá theo **thực tế đã gán** (`daGan === soDong`), và so tên NCC **không phân biệt hoa thường**
+— chính lỗi so `===` nguyên văn làm 11/29 đợt bị chặn oan khi tạo PO.
+Nhãn nay nói thật: `✓ Đã gán 5/5 dòng` · `⚠ Có cờ trúng — bấm để gán dòng` · `Giao cả gói cho NCC này`.
+
+**2. Trạng thái đợt không hiện ở đâu.** `STATUS_CFG` viết sẵn đủ 5 nhãn ở `lib/bid-status.ts`
+mà không màn nào import. Nay hiện huy hiệu cạnh tiêu đề, kèm số dòng đã duyệt: `Chờ báo giá 0/29`.
+Khi nhãn mâu thuẫn dữ liệu thì đổi sang đỏ: **`⚠ Đã duyệt NCC 0/1`** — vì 159/251 đợt (63%) mang
+nhãn "Đã duyệt NCC" mà không dòng nào được duyệt. Nhãn đó do trình nhập Excel suy ra, không phải
+người duyệt đặt.
+
+### CHƯA SỬA — cần anh Hưng quyết
+
+- **Tiền tệ: không có tỷ giá ở bất cứ đâu** trong CSDL lẫn mã. Bảng tổng hợp đang cộng thẳng USD
+  vào VND rồi in ký hiệu ₫ (đợt MIX-007 in "1.666.798 ₫" = 8.616 USD + 1.658.181 VND). Không thể
+  sửa bằng viết thêm hàm — phải quyết: tách hẳn theo tiền, hay nhập tỷ giá, hay cấm trộn.
+- **Đợt BID-VPI095-2604-VTC-008 ghi cả 3 NCC là USD nhưng mọi con số là VND** → màn in
+  "$5.423.386.800". Cần biết đâu là đúng.
+- **totalPrice ≠ đơn giá × số lượng ở 291/562 dòng (52%)** — nguyên nhân KHÔNG phải lỗi mã:
+  đơn giá báo theo kg còn số lượng đếm theo cây/mét. Phản biện đã bác đề xuất "tự tính lại"
+  vì nó biến "thiếu dữ liệu" thành "con số sai trông hợp lý".
+- **Hai chế độ chết** (PER_GROUP, MANUAL_WEIGHTED): giữ hay bỏ.
+
+### CHƯA SỬA — việc lớn, đã có chẩn đoán
+
+Hợp đồng sinh từ tạo PO thiếu `contractNo` nên **không hiện ở module 4** (100% dòng) ·
+không nối về `PrDetail` dù module 2 đã có sẵn 98,7% liên kết · 188/306 dòng sắp thành hợp đồng
+có số lượng 0 mà vẫn mang tiền (3,42 tỷ) · báo giá phạm vi 'X' (NCC KHÔNG chào) vẫn được chấm
+"rẻ nhất" ở 18 ô trên 8 đợt · rời chế độ PER_BID và MANUAL_WEIGHTED không dọn, không chế độ nào
+trả trạng thái về OPEN · đổi chế độ trên đợt đã có hợp đồng không bị chặn · không có đường huỷ PO
+dù thông báo lỗi bảo người dùng đi huỷ · 8/8 endpoint không phân quyền.
+
+
+## 19/08/2026 — Nghiệm thu B3→B7 nhánh so sánh giá: CHẠY XONG TOÀN BỘ
+
+Chạy nốt phần hoãn từ 18/08. Lần trước bế tắc vì lớp bấm chuột chết — nguyên nhân đã xác định:
+gọi `resize_window` làm khung nhìn (1440×900) lệch khung vẽ thật (707×442), cú bấm rơi ra ngoài.
+Lần này KHÔNG đụng cỡ cửa sổ, bấm ăn ngay.
+
+Số dòng hai gói thử đổi so với kế hoạch 14/08 (29 và 9 thay vì 39 và 11) vì đã xoá 410 dòng rác
+hôm 18/08. Mọi con số dưới đây đối chiếu theo mốc mới.
+
+### B3 — năm chế độ chọn thầu · ĐẠT
+
+| bước | kết quả | nhật ký |
+|---|---|---|
+| 1 · PER_ITEM | duyệt `I95-VTC01-071` → ĐÔNG NAM, `selectedAt`/`selectedBy` được ghi | `BID_ITEM_VENDOR_SELECTED` |
+| 3 · PER_GROUP | dọn sạch 1 lựa chọn cũ; chọn **VTC02 → ĐÔNG NAM, 22 dòng** | `BID_GROUP_VENDOR_SELECTED {"applied":22}` |
+| 4 · AUTO_MIN_PRICE | dọn 23; chạy tự động **27 dòng, bỏ qua 2** | `BID_AUTO_MIN_PRICE_APPLIED {"updated":27,"skipped":2}` |
+| 5 · MANUAL_WEIGHTED | dọn 27; nhập 80/70/60 → **điểm tổng 73** | `BID_VENDOR_SCORED {"overall":73,"weights":{0.5,0.3,0.2}}` |
+| 6 · về PER_ITEM | dọn 1; gói sạch 0 dòng · 0 nhóm · 0 điểm | `BID_SELECTION_MODE_CHANGED` |
+
+Con số **27 dòng tự động** khớp đúng kế hoạch 14/08. Số bỏ qua giảm 12 → 2 vì 10 dòng rác đã xoá.
+
+Nhóm hiện 3 thay vì 4 (`KHAC 11` và `Mác KẾT THÚC 1` chính là dòng rác đã xoá); VTC02 = 22 và
+VTC01 = 5 khớp chính xác kế hoạch.
+
+### B4 — chặn dòng đơn giá 0 · ĐẠT (bằng chứng P0-3)
+
+Tiền-kiểm: 1 dòng duyệt · 1 dòng sẽ bị chặn · phạm vi `X`. Bấm Tạo PO, backend trả 400:
+
+> Không tạo được đơn hàng — 1 dòng chưa hợp lệ
+> I95-VTC01-071 — NCC duyệt: ĐÔNG NAM — Đơn giá = 0 (phạm vi "X" — NCC không chào)
+
+Nguyên văn như kế hoạch dự đoán. Sau đó: PO vẫn 1 · hợp đồng vẫn 7.309 · gói vẫn OPEN —
+**không ghi gì**, đúng là trả 400 trước khi mở giao dịch.
+
+### B4b — lỗi rò rỉ PER_BID · TÁI HIỆN ĐƯỢC
+
+Giao cả gói A cho **Hùng Nguyên** (3 dòng bị chặn — đúng ô kế hoạch chỉ định; tránh Ngọc Hiếu
+vì 0 dòng bị chặn nghĩa là sẽ tạo đơn hàng thật ~2,5 tỷ). Tạo PO → chặn đúng **3 dòng**, liệt kê
+`I95-VTC01-021`, `-052`, `-062`.
+
+Rồi đổi sang PER_ITEM. Kết quả:
+
+| | |
+|---|---|
+| nhật ký ghi | `resetCount: 1` |
+| cờ trúng thầu | đã gỡ ✓ |
+| **dòng đã gán** | **vẫn nguyên 9** ✗ |
+| **trạng thái** | **vẫn SELECTED** ✗ |
+| nút Tạo PO | vẫn sống: *"Tạo PO + HĐ cho 9 items đã duyệt"* |
+
+Con số "reset 1" đánh lừa: nó chỉ đếm cờ, trong khi 9 dòng vẫn dính.
+
+### B5 — nhật ký kiểm toán · ĐẠT
+
+Đủ 6 loại hành vi: `BID_ITEM_VENDOR_SELECTED` · `BID_SELECTION_MODE_CHANGED` (×4) ·
+`BID_GROUP_VENDOR_SELECTED` · `BID_AUTO_MIN_PRICE_APPLIED` · `BID_VENDOR_SCORED` ·
+`BID_VENDOR_SELECTED_ALL_ITEMS`.
+
+Hai ghi nhận: thiếu `BID_ITEM_VENDOR_CLEARED` vì không bỏ duyệt tay dòng nào (các lần dọn đều
+qua đổi chế độ); và **hai lần bấm Tạo PO bị chặn KHÔNG để lại dấu vết nào** — thất bại không
+được ghi nhật ký.
+
+### B6 — trả nguyên trạng · ĐẠT
+
+`EXCEPT` hai chiều: **0 dòng lệch**. PO 1 · hợp đồng 7.309 · duyệt toàn hệ 362 · nhóm 0 · điểm 0.
+Chốt `_guard_no_po_20260818` đã gỡ, đã thử tạo đơn hàng lại bình thường.
+
+### B7 · ĐẠT — `vitest` 20/20, `tsc` frontend 0 lỗi.
+
+### Xác nhận bản vá module 3 chạy thật
+
+Trên gói A, `APEC/NGỌC HIẾU` mang cờ trúng mà 0 dòng gán — trước đây nút bị khoá cứng
+("✓ Đang chọn"), nay hiện **"⚠ Có cờ trúng — bấm để gán dòng"** và bấm được. Đây đúng là một
+trong 39 đợt từng kẹt. Huy hiệu trạng thái cũng chạy: `Chờ báo giá 0/9` → `22/29` → `Đã duyệt NCC 9/9`.
+
+### Lỗi tiền tệ quan sát trực tiếp
+
+`BID_AUTO_MIN_PRICE_APPLIED` ghi `"bidCurrency":"USD","totalValue":138352894` — 138 triệu "USD"
+thực chất là VND. Đúng lỗi đã nêu ở bản rà module 3, nay có bằng chứng chạy thật.

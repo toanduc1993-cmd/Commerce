@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { BidListSidebar } from '@/components/bid/BidListSidebar';
 import { SelectionModeChooser } from '@/components/bid/SelectionModeChooser';
+import { STATUS_CFG } from '@/lib/bid-status';
 import type { SelectionMode } from '@/lib/bid-status';
 import {
   fetchBidAnalyses,
@@ -252,7 +253,31 @@ function DuyetContent() {
               <div className="bg-white border-b border-slate-200 px-6 py-4 shrink-0">
                 <div className="flex items-start justify-between">
                   <div>
-                    <h1 className="text-lg font-black text-[#1B365D]">{bidDetail.subject}</h1>
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-lg font-black text-[#1B365D]">{bidDetail.subject}</h1>
+                      {/* 18/08/2026 — trạng thái đợt quyết định nút nào hiện (dòng 267 và 285)
+                          nhưng trước đây KHÔNG hiện ở bất cứ đâu trên màn. STATUS_CFG đã viết
+                          sẵn ở lib/bid-status.ts mà không nơi nào import.
+                          Cảnh báo kèm theo: 159/251 đợt mang nhãn "Đã duyệt NCC" mà 0 dòng nào
+                          được duyệt — nhãn đó do trình nhập Excel suy ra, không phải người duyệt.
+                          Hiện nhãn kèm số dòng thật để người dùng thấy ngay mâu thuẫn. */}
+                      {(() => {
+                        const cfg = STATUS_CFG[bidDetail.status as keyof typeof STATUS_CFG];
+                        if (!cfg) return null;
+                        const daDuyet = (bidDetail.items || []).filter((i) => i.selectedVendorName).length;
+                        const tong = bidDetail.items?.length || 0;
+                        const lech = bidDetail.status === 'SELECTED' && daDuyet === 0;
+                        return (
+                          <span
+                            title={lech ? `${cfg.description}\nNHƯNG chưa dòng nào được duyệt — nhãn này không phản ánh dữ liệu` : cfg.description}
+                            className={`px-2 py-0.5 rounded border text-[10px] font-bold ${lech ? 'bg-rose-100 text-rose-700 border-rose-300' : cfg.color}`}
+                          >
+                            {lech ? '⚠ ' : ''}{cfg.label}
+                            <span className="ml-1 font-mono font-normal">{daDuyet}/{tong}</span>
+                          </span>
+                        );
+                      })()}
+                    </div>
                     <p className="text-xs text-slate-500 mt-1">
                       <span className="font-mono font-bold">{bidDetail.bidCode}</span>
                       {bidDetail.project?.code && (
@@ -902,6 +927,20 @@ function PerBidPanel({
     >
       <div className="grid grid-cols-4 gap-3">
         {bidDetail.vendors.map((v) => {
+          // 18/08/2026 — cờ isWinner KHÔNG có nghĩa là các dòng đã được gán NCC.
+          // Đo được 39/251 đợt mang cờ winner mà 0 dòng nào được duyệt (dấu vết trình nhập
+          // Excel suy winner theo đa số, và việc rời chế độ PER_BID không dọn cờ).
+          // Trước đây nút bị khoá theo isWinner nên 39 đợt đó kẹt cứng: thẻ ghi "✓ Đang chọn"
+          // mà bảng dưới toàn "Chưa duyệt", nút Tạo PO xám. 17 đợt chỉ có 1 NCC là bế tắc
+          // tuyệt đối — không còn nút nào khác để bấm.
+          // Nay khoá theo THỰC TẾ ĐÃ GÁN, không theo cờ.
+          // So tên KHÔNG phân biệt hoa thường và bỏ khoảng trắng thừa: selectedVendorName là
+          // chuỗi tự do do Excel đổ vào, còn vendorName là bản của cột NCC. So bằng === nguyên
+          // văn làm 11/29 đợt bị chặn oan khi tạo PO.
+          const daGan = (bidDetail.items || []).filter(
+            (it) => (it.selectedVendorName || '').trim().toUpperCase() === v.vendorName.trim().toUpperCase(),
+          ).length;
+          const daGanHet = soDong > 0 && daGan === soDong;
           const dangChon = v.isWinner;
           return (
             <div
@@ -920,10 +959,21 @@ function PerBidPanel({
               <button
                 type="button"
                 onClick={() => onSelectVendorAllItems(v.id, v.vendorName)}
-                disabled={dangChon}
+                disabled={daGanHet}
+                title={
+                  daGanHet
+                    ? `Đã gán ${daGan}/${soDong} dòng cho ${v.vendorName}`
+                    : dangChon
+                      ? 'Đang mang cờ trúng thầu nhưng CHƯA gán xuống dòng nào — bấm để gán'
+                      : `Gán cả ${soDong} dòng cho ${v.vendorName}`
+                }
                 className="mt-2 w-full px-2 py-1 text-[10px] font-bold rounded bg-[#1B365D] text-white hover:bg-[#2a5298] disabled:bg-emerald-600 disabled:cursor-default"
               >
-                {dangChon ? '✓ Đang chọn' : 'Giao cả gói cho NCC này'}
+                {daGanHet
+                  ? `✓ Đã gán ${daGan}/${soDong} dòng`
+                  : dangChon
+                    ? '⚠ Có cờ trúng — bấm để gán dòng'
+                    : 'Giao cả gói cho NCC này'}
               </button>
             </div>
           );
