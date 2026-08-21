@@ -199,6 +199,12 @@ model PrDetail {
   // cột itemCode nên chỉ khớp 7/6.052 dòng và báo "không có tồn" cho gần như mọi thứ.
   matCode       String?  // = MatCode.matCode = Inventory.itemCode
   matCodeSource String?  // NOI_MAY_CHUA_DUYET | PHONG_TM_DUYET — luôn phải biết mã này ai đặt
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  matCodeMoi    String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+
   itemName            String
   profile             String?  // PL10x2000x6000 | H200x200x8x12 ...
   grade               String?  // SS400 | A387 Gr11 | SA516-70
@@ -687,6 +693,12 @@ model Inventory {
   availableQty  Float    @default(0) // = onHandQty - allocatedQty (computed)
   warehouseLocation String?
   lastReceivedAt DateTime?
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  itemCodeMoi   String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+
   updatedAt     DateTime @updatedAt
 
   peggings      HardPegging[]
@@ -763,6 +775,12 @@ model MatCode {
   source        String   @default("HUYEN_XREF_20260817")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  matCodeMoi    String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+
 
   @@index([prefix])
   @@index([mappingStatus])
@@ -779,6 +797,11 @@ model AccountingInbound {
   vendorAcctCode String?
   vendorNameRaw  String?
   matCode        String?
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  matCodeMoi          String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
   matNameRaw     String?
   uom            String?
   warehouse      String?
@@ -825,4 +848,31 @@ model PrQuoteLink {
   @@unique([prDetailId, bidQuoteItemId])
   @@index([prDetailId])
   @@index([bidQuoteItemId])
+}
+
+/// Từ điển ánh xạ mã vật tư: dạng chấm (VLC.P010.202) -> dạng gạch nối (VLC-P010-202).
+/// Dựng 20/08/2026 theo lệnh anh Hưng. Vũ trụ 11.266 mã = hợp của sổ anh Huyến 9.653
+/// + kế toán 8.701 + MatCode 2.494 + Inventory 2.147 + PrDetail 52.
+/// Luật: mỗi dấu chấm đổi thành ĐÚNG MỘT gạch nối. Không gộp đoạn, không tách chữ/số,
+/// KHÔNG đệm số 0 — bốn luật đó đều đã thử và đều gộp nhầm hai mặt hàng khác nhau
+/// (xem docs/DOI-MA-VAT-TU-SANG-GACH-NOI-20260820.md).
+/// CẤM CHUẨN HOÁ dấu phân tách. Hằng số canh gác: gộp '--'->'-' đụng ĐÚNG 5 nhóm;
+/// bỏ hết gạch nối đụng ĐÚNG 19 nhóm. Giảm đi = có nơi đã trộn mất hàng.
+/// KHÔNG đặt UNIQUE trên maMoi: có đúng 3 nhóm gộp là mã trùng thật, đã kiểm chứng.
+model MatCodeMap {
+  maCu         String   @id
+  maMoi        String   // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+  prefix       String
+  doan         Json     // giữ ĐỦ mọi đoạn — thay cho bộ ba (prefix,cum,so) vốn không đơn ánh
+  soDoan       Int
+  maMoiGop     String   // maMoi sau khi gộp '--'->'-'; chỉ để canh gác, KHÔNG dùng làm khoá
+  ten          String?
+  cumDeXuat    String?  // cụm ngữ nghĩa suy từ tên hàng — THAM KHẢO, không dùng sinh mã
+  nghiTrungVoi String?
+  nguon        String
+  co           String?
+  createdAt    DateTime @default(now())
+
+  @@index([maMoi])
+  @@index([co])
 }
