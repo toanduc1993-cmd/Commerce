@@ -1035,24 +1035,33 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <div className="truncate">{pr.itemCode}</div>
                         </td>
 
-                        {/* Mã kho — dấu ~ nghĩa là nối máy theo quy cách, CHƯA phòng TM duyệt */}
+                        {/* Mã vật tư — dòng trên là mã hệ thống (gạch nối), dòng dưới là mã
+                            kế toán (dấu chấm) để đối chiếu chứng từ giấy. Hai hệ chạy song song
+                            vĩnh viễn: sổ kế toán bên ngoài không đổi theo (lệnh anh Hưng 20/08).
+                            Dấu ~ nghĩa là nối máy theo quy cách, CHƯA phòng TM duyệt. */}
                         <td
                           className={`${TD_TEXT} sticky z-10 ${rowBg} font-mono`}
                           style={pin('maKho')}
                           title={
                             pr.matCode
-                              ? pr.matCodeSource === 'NOI_MAY_CHUA_DUYET'
-                                ? `${pr.matCode} — nối máy theo quy cách, CHƯA duyệt`
-                                : pr.matCode
+                              ? `Mã hệ thống: ${pr.matCodeMoi ?? '—'}\nMã kế toán: ${pr.matCode}` +
+                                (pr.matCodeSource === 'NOI_MAY_CHUA_DUYET'
+                                  ? '\n⚠ nối máy theo quy cách, CHƯA phòng TM duyệt'
+                                  : '')
                               : 'Chưa nối sang sổ mã anh Huyến'
                           }
                         >
                           {pr.matCode ? (
-                            <div className="truncate text-[#1B365D]">
-                              {pr.matCodeSource === 'NOI_MAY_CHUA_DUYET' && (
-                                <span className="text-amber-600 font-bold">~</span>
+                            <div className="leading-tight">
+                              <div className="truncate text-[#1B365D]">
+                                {pr.matCodeSource === 'NOI_MAY_CHUA_DUYET' && (
+                                  <span className="text-amber-600 font-bold">~</span>
+                                )}
+                                {pr.matCodeMoi ?? pr.matCode}
+                              </div>
+                              {pr.matCodeMoi && (
+                                <div className="truncate text-[7px] text-slate-400">{pr.matCode}</div>
                               )}
-                              {pr.matCode}
                             </div>
                           ) : (
                             <div className="text-slate-300">—</div>

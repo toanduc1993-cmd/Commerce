@@ -50,8 +50,9 @@ interface VatTuItem {
   id: string;
   /** 18/08: mã vật tư trong sổ anh Huyến (= Inventory.itemCode). Mã dòng PR bên dưới
    *  là mã theo gói, KHÔNG tra được kho; đây mới là mã tra kho và tra kế toán. */
-  maKho: string | null;
-  maKhoNguon: string | null; // NOI_MAY_CHUA_DUYET | PHONG_TM_DUYET
+  maKho: string | null;        // mã kế toán, dấu chấm
+  maKhoHeThong: string | null; // mã hệ thống, gạch nối — hai hệ song song vĩnh viễn
+  maKhoNguon: string | null;   // NOI_MAY_CHUA_DUYET | PHONG_TM_DUYET
   stt: string; // I95-VTC01-001
   description: string; // Tôn tấm
   profile: string; // PL10x2000X12000
@@ -131,6 +132,7 @@ function prsToGroups(prs: PRDetail[]): CategoryGroup[] {
       prRef: pr.pr?.prRef ?? '',
       duAn: pr.pr?.project?.code ?? '—',
       maKho: pr.matCode ?? null,
+      maKhoHeThong: pr.matCodeMoi ?? null,
       maKhoNguon: pr.matCodeSource ?? null,
       stt: pr.itemCode,
       description: pr.itemName,
@@ -614,18 +616,24 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           style={pin('maKho')}
                           title={
                             item.maKho
-                              ? item.maKhoNguon === 'NOI_MAY_CHUA_DUYET'
-                                ? `${item.maKho} — nối máy theo quy cách, CHƯA duyệt`
-                                : item.maKho
+                              ? `Mã hệ thống: ${item.maKhoHeThong ?? '—'}\nMã kế toán: ${item.maKho}` +
+                                (item.maKhoNguon === 'NOI_MAY_CHUA_DUYET'
+                                  ? '\n⚠ nối máy theo quy cách, CHƯA phòng TM duyệt'
+                                  : '')
                               : 'Chưa nối sang sổ mã anh Huyến'
                           }
                         >
                           {item.maKho ? (
-                            <div className="truncate text-[#1B365D]">
-                              {item.maKhoNguon === 'NOI_MAY_CHUA_DUYET' && (
-                                <span className="text-amber-600 font-bold">~</span>
+                            <div className="leading-tight">
+                              <div className="truncate text-[#1B365D]">
+                                {item.maKhoNguon === 'NOI_MAY_CHUA_DUYET' && (
+                                  <span className="text-amber-600 font-bold">~</span>
+                                )}
+                                {item.maKhoHeThong ?? item.maKho}
+                              </div>
+                              {item.maKhoHeThong && (
+                                <div className="truncate text-[7px] text-slate-400">{item.maKho}</div>
                               )}
-                              {item.maKho}
                             </div>
                           ) : (
                             <div className="text-slate-300">—</div>

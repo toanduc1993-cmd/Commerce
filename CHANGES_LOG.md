@@ -22,6 +22,77 @@
 
 ---
 
+
+## 20/08/2026 (tiếp 2) — Nối từ điển vào mọi đường ghi mã
+
+- **Mới `backend/scripts/lib_ma_vat_tu.py`** — nơi DUY NHẤT giữ luật đổi mã. Bộ sinh và cả
+  3 script nạp đều import từ đây, không còn bản sao nào. Kiểm: bảng ánh xạ sinh lại
+  **giống hệt từng byte** bản trước khi tách mô-đun.
+- **Nối 3 script nạp** (không phải 2 — `nap_matcode` cũng ghi mã):
+  `nap_matcode_20260818.py`, `nap_nhap_kho_ke_toan_20260818.py`, `noi_prdetail_matcode_20260818.py`.
+  Mỗi script gọi `dong_bo()`: tự thêm mã mới vào từ điển, **CHẶN và báo** nếu đụng mã cũ khác.
+  Đã kiểm cả hai nhánh trên từ điển thật: 2 mã tự thêm, 3 mã bị chặn đúng.
+  Ba script khác ghi `PrDetail` nhưng không đụng cột mã — đã kiểm, không cần nối.
+- **Mới `backend/scripts/chot_dien_ma_he_thong_20260820.sql`** — 4 trigger CSDL tự điền cột mã
+  hệ thống từ `"MatCodeMap"`. Lý do: ngoài script còn HAI ĐƯỜNG GHI SỐNG tạo dòng `Inventory`
+  (`inventoryCheckController.js:116`, `poController.js:186`) mà script không bịt được; cài luật
+  vào JS thì sinh bản sao thứ hai của luật. Mã lạ → cột mới NULL, không đoán.
+  4 phép tự thử trong script đều đạt, chạy thử ROLLBACK trước rồi mới COMMIT.
+- Chạy thật đường đồng bộ 4 bảng: tự thêm 0 · chặn 0 · cập nhật 0. Mốc không đổi
+  (2494/2147/6052/16576 · 432.838.269.875đ). `npm test` 20/20.
+
+## 20/08/2026 (tiếp) — Bật mã hệ thống ra giao diện, sửa 2 lỗi do gạch nối
+
+Anh Hưng chốt: **hai hệ mã song song vĩnh viễn** (kế toán dấu chấm, hệ thống gạch nối);
+màn hình hiện **cả hai**; sổ cấp mã DA **cấp cả hai cùng lúc**.
+
+- `backend/src/services/prValidator.js` — tách hàm `tachMaVaTen()`. Luật cũ tham lam ăn gạch cuối
+  của chính mã: `VTT-CSON-050` → mã `VTT-CSON`, tên `050`. Đo trên 11.266 mã: cũ sai 11.256,
+  mới sai **0**; ba kịch bản `MÃ - Tên` khác **không đổi một mã nào**.
+- `backend/src/lib/materialGroup.js` — thêm `TIEN_TO_VAT_TU` (16 tiền tố Master v1.0 + BT + MRO).
+  Trước: cụm vật tư lọt vào mã nhóm dự án, **33 nhóm giả**, `VLC-VBP-001` rơi trúng nhóm thật `VBP`
+  rồi đi vào chia lô PER_GROUP. Sau: **0 nhóm giả**; mã dòng dự án vẫn đọc đúng (VTC01/VPK/VDK03).
+- `frontend/src/types/procurement.ts` + `MasterTrackingTable.tsx` + `PR090DetailView.tsx` —
+  cột mã hiện hai dòng: mã hệ thống in đậm, mã kế toán in nhỏ mờ bên dưới; tooltip ghi cả hai.
+  Kiểm bằng mắt ở dự án 25-SED-I-102: `~VLC-P001-010` / `VLC.P001.010`.
+- `npx prisma generate` + khởi động lại backend (KHÔNG `migrate dev`). `/health` 200, `/api/v1/projects` 401.
+- `npm test` 20/20 · `tsc` 0 lỗi.
+- **Lỗi NẶNG số 3 (nhánh lui tồn kho) hoá ra không thật**: vì chạy song song nên
+  `Inventory.itemCode` vẫn nguyên 2.147/2.147 dạng chấm, nhánh lui vẫn khớp đúng 7 dòng, tổng 107.
+  Cảnh báo đó chỉ đúng nếu THAY cột, mình thì THÊM cột.
+- `docs/SUA-SO-CAP-MA-DA-20260820.md` — soạn sẵn phần sửa sổ cấp mã DA. **Chưa áp**:
+  sổ nằm trong vault, có luật "CHỈ GHI THÊM, KHÔNG SỬA DÒNG CŨ", anh Hưng hoặc DA tự dán.
+
+## 20/08/2026 — Bảng ánh xạ mã vật tư chấm → gạch nối
+
+Theo lệnh anh Hưng, rồi "chạy tiếp B3-B7". **Đã áp B1→B7 — hai hệ mã chạy song song.**
+
+- Mới: `backend/scripts/sinh_bang_anh_xa_ma_20260820.py` · bảng CSDL `"MatCodeMap"` (11.266 dòng)
+  · `exports/bang_anh_xa_ma_20260820.csv` · hồ sơ `docs/DOI-MA-VAT-TU-SANG-GACH-NOI-20260820.md`
+- Vũ trụ mã là **11.266**, không phải 9.653 — kế toán có 1.613 mã ngoài sổ anh Huyến.
+- Luật: mỗi dấu chấm đổi thành đúng một gạch nối. **Bốn luật đã thử rồi bỏ** vì mỗi luật đều gộp
+  nhầm hàng khác nhau (đệm số 0 → 236 va chạm; bỏ đoạn rỗng → trộn mũi khoan 22.0 với 22.5;
+  tách chữ/số → trộn kéo cắt tôn với keo dán gioăng; xuất bộ ba prefix/cum/so làm khoá → 43 nhóm gộp).
+- Kết quả: 11.266 → 11.263 mã mới, đúng 3 nhóm đụng đều là mã trùng thật.
+- Kiểm chứng độc lập ĐẠT: tính lại luật bằng SQL thuần 0 lệch · độ phủ ngược 0 thiếu ·
+  tổng tiền kế toán không đổi 432.838.269.875đ · 0 rò sang `Vendor.code`/`PrDetail.itemCode`.
+- Chặn trước khi áp: `prValidator.js:34` sai 11.258/11.266 mã mới (regex tách mã bằng dấu gạch);
+  `materialGroup.js:22` sinh 33 nhóm giả; nhánh lui tồn kho lật 7 dòng HAS_STOCK → NO_STOCK.
+- Cấm: parse `maMoi` bằng `split('-')`; chuẩn hoá dấu phân tách (hằng số canh gác 5 và 19);
+  đụng `Vendor.code` (302 mã cùng hình dạng, 9 mã tiền tố VLH).
+
+**B1→B7 (áp cùng ngày, `backend/scripts/doi_ma_b1_b4_20260820.sql`):** sao lưu 4 bảng →
+`ADD COLUMN` ×4 → đổ 2.494/2.147/128/16.576 dòng → `CHECK` hình dạng đã `VALIDATE` + 4 index.
+Chạy thử `ROLLBACK` trước, 6 guard trong giao dịch, rồi mới `COMMIT`.
+Cột mã cũ **nguyên vẹn**; tiền kế toán 432.838.269.875đ và tồn kho 66.821.997.149đ không đổi.
+Kiểm chứng: K1 tính lại luật bằng SQL thuần 0 lệch · K2 tiền quy về mã mới 0 nhóm lệch (8.698 nhóm)
+· K3 phục hồi mức dòng 0 lỗi, 0 rò sang `Vendor.code`/`PrDetail.itemCode`/`BidQuoteItem`
+· động cơ thứ ba SHA-256 `92c5d103586c70d7` khớp CSV. `npm test` 20/20, `tsc` 0 lỗi.
+`schema.prisma` đồng bộ 4 trường + model `MatCodeMap`, `prisma validate` sạch — KHÔNG chạy migrate/generate.
+Đường lui: `DROP COLUMN` ×4, tức thời.
+Mã mới CHƯA hiển thị và CHƯA vào luồng nhập — còn chờ sửa `prValidator.js:34`.
+
+
 ## 2026-08-17
 
 ### 2026-08-17 | fix(ui): chuyển LỐI TẮT LIÊN BƯỚC 1b/1c về đúng màn Yêu cầu mua

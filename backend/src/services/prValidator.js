@@ -16,6 +16,24 @@ function toNum(v) {
 }
 
 /**
+ * Tách "MÃ - Tên hàng" trong ô mô tả. Trả null nếu ô chỉ chứa mã.
+ *
+ * Hai nhánh, thứ tự cố định:
+ *  1. dấu tách CÓ khoảng trắng hai bên (" - ", " – ") — không nhập nhằng với
+ *     gạch nối bên trong mã, nên nhận thẳng.
+ *  2. dấu tách KHÔNG khoảng trắng ("VTT.CSON.050-Chổi sơn") — chỉ nhận khi vế sau
+ *     trông như CHỮ (có chữ thường hoặc ký tự tiếng Việt). Đoạn cuối của mã vật tư
+ *     luôn là chữ HOA/số ("050", "I0", "2S") nên không lọt qua cửa này.
+ */
+function tachMaVaTen(itemName) {
+  const coKhoangTrang = itemName.match(/^([A-Z0-9][A-Z0-9._\-]+)\s+[-–]\s+(.+)$/i);
+  if (coKhoangTrang) return coKhoangTrang;
+  const sat = itemName.match(/^([A-Z0-9][A-Z0-9._\-]+)\s*[-–]\s*(.+)$/i);
+  if (sat && /[a-zà-ỹ]|[^\x00-\x7F]/.test(sat[2])) return sat;
+  return null;
+}
+
+/**
  * Gate 1 — dùng field _* từ universal parser
  * Trả về: { skip: true } | { valid: true, normalized: {...} } | { row_number, status, errors }
  */
@@ -30,8 +48,14 @@ function validateRow(row, index) {
   // Item col = số thứ tự (1,2,3...) và tên vật tư ở Description col
   // → Dùng Description làm itemCode nếu Description trông như mã vật tư
   // VD: "1" | "VTT.CSON.050 - Chổi sơn 5cm" → itemCode = "VTT.CSON.050", itemName = "Chổi sơn 5cm"
+  //
+  // ⚠️ 20/08/2026 — mã vật tư giờ có DẤU GẠCH NỐI (VTT-CSON-050), nên luật cũ
+  //    /^([A-Z0-9][A-Z0-9._-]+)\s*[-–]\s*(.+)$/ tham lam ăn luôn gạch cuối của chính mã:
+  //    "VTT-CSON-050" → itemCode "VTT-CSON", itemName "050". Đo trên 11.266 mã thật:
+  //    mã cũ sai 2, mã mới sai 11.256. Sửa bằng hai nhánh, đo lại: 0 và 0, ba kịch bản
+  //    "MÃ - Tên" khác không đổi một mã nào.
   if (/^\d+$/.test(itemCode) && itemName) {
-    const dashSplit = itemName.match(/^([A-Z0-9][A-Z0-9._\-]+)\s*[-–]\s*(.+)$/i);
+    const dashSplit = tachMaVaTen(itemName);
     if (dashSplit) {
       itemCode = dashSplit[1].trim();
       itemName = dashSplit[2].trim();
