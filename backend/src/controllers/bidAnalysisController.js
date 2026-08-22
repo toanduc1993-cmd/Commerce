@@ -249,7 +249,10 @@ async function listBidAnalyses(req, res, next) {
 
     const bids = await prisma.bidAnalysis.findMany({
       where,
-      orderBy: { bidDate: 'desc' },
+      // 22/08: bidDate NULL ở 211/251 đợt, mà Postgres mặc định DESC là NULLS FIRST nên
+      // 211 hàng rỗng bị đẩy lên đầu theo thứ tự KHÔNG ổn định — đợt đầu tiên CÓ ngày
+      // nằm tận hàng 212/251. Đẩy NULL xuống cuối và thêm tiêu chí phụ cho ổn định.
+      orderBy: [{ bidDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'asc' }],
       include: {
         project: { select: { code: true, name: true } },
         vendors: { select: { id: true, vendorName: true, isWinner: true, totalQuote: true, currency: true } },
@@ -257,7 +260,53 @@ async function listBidAnalyses(req, res, next) {
       },
     });
 
-    res.json({ success: true, data: bids, total: bids.length });
+    // ── Ba con số để giao diện chia rổ và lọc, gộp trong 2 truy vấn (không N+1) ──
+    // soNccCoGia   : đếm NCC THẬT SỰ có giá. Đếm bằng vendors.length là nói dối:
+    //                153 đợt có tên NCC mà 0 bản ghi báo giá nào.
+    // soDongDaGan  : để tách rổ "đang gán dở" khỏi "đã gán xong".
+    // nhomVatTuTroi: nhóm vật tư chiếm nhiều dòng nhất trong đợt, cho bộ lọc theo nhóm.
+    //                Suy bằng groupCodeOf — CÙNG một nguồn với chế độ PER_GROUP,
+    //                không tự định nghĩa khoá riêng ở đây.
+    const ids = bids.map((b) => b.id);
+    const [offers, items] = ids.length
+      ? await Promise.all([
+          prisma.$queryRaw`
+            SELECT i."bidId" AS bid, count(DISTINCT o."vendorId")::int AS n
+            FROM "BidQuoteOffer" o JOIN "BidQuoteItem" i ON i.id = o."itemId"
+            WHERE i."bidId" = ANY(${ids}) AND coalesce(o.scope,'') <> 'X'
+              AND o."unitPrice" IS NOT NULL AND o."unitPrice" > 0
+            GROUP BY 1`,
+          prisma.bidQuoteItem.findMany({
+            where: { bidId: { in: ids } },
+            select: { bidId: true, itemCode: true, grade: true, selectedVendorName: true },
+          }),
+        ])
+      : [[], []];
+
+    const nccCoGia = new Map(offers.map((r) => [r.bid, r.n]));
+    const theoDot = new Map();
+    for (const it of items) {
+      let g = theoDot.get(it.bidId);
+      if (!g) { g = { gan: 0, nhom: new Map() }; theoDot.set(it.bidId, g); }
+      if (it.selectedVendorName && it.selectedVendorName.trim()) g.gan += 1;
+      const ma = groupCodeOf(it);
+      g.nhom.set(ma, (g.nhom.get(ma) || 0) + 1);
+    }
+
+    const data = bids.map((b) => {
+      const g = theoDot.get(b.id);
+      let troi = null;
+      if (g) for (const [ma, n] of g.nhom) if (!troi || n > troi[1]) troi = [ma, n];
+      return {
+        ...b,
+        soNccCoGia: nccCoGia.get(b.id) || 0,
+        soDongDaGan: g ? g.gan : 0,
+        nhomVatTuTroi: troi ? troi[0] : null,
+        nhomVatTuTroiLabel: troi ? groupLabel(troi[0]) : null,
+      };
+    });
+
+    res.json({ success: true, data, total: data.length });
   } catch (error) {
     next(error);
   }

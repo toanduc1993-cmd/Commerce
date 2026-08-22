@@ -53,6 +53,11 @@ const NAV_GROUPS: NavGroup[] = [
       { step: '1c', icon: 'engineering', label: 'Làm rõ kỹ thuật', path: '/lam-ro-ky-thuat' },
       { step: '2', icon: 'forward_to_inbox', label: 'Yêu cầu & Báo giá', path: '/bao-gia' },
       { step: '3', icon: 'how_to_reg', label: 'So sánh & Duyệt', path: '/duyet' },
+      // 20/08/2026 — anh Hưng chốt: PO là BƯỚC RIÊNG, không phải hợp đồng.
+      // Trước đó tạo PO xong không có chỗ nào xem lại: poCode chỉ hiện đúng một
+      // dòng thông báo nổi rồi biến mất, và nút lại chỉ sang /hop-dong — nơi
+      // chắc chắn không có nó (module 4 lọc contractNo, mà PO không sinh contractNo).
+      { step: '3b', icon: 'receipt_long', label: 'Đơn hàng (PO)', path: '/don-hang' },
       { step: '4', icon: 'handshake', label: 'Hợp đồng', path: '/hop-dong' },
       { step: '5', icon: 'warehouse', label: 'Hàng về & QC', path: '/warehouse' },
       { step: '6', icon: 'payments', label: 'Thanh toán', path: '/thanh-toan' },

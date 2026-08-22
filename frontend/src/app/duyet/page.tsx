@@ -42,6 +42,7 @@ import {
   isCheapest,
   deltaVsMin,
   hasAnyQuote,
+  countQuotes,
   groupItems,
 } from '@/lib/bid-compare';
 
@@ -134,7 +135,14 @@ function DuyetContent() {
     try {
       const r = await selectGroupVendor(selectedBidId, groupCode, vendorName);
       if (!r.success) throw new Error(r.error || 'Không rõ lỗi');
-      toast.success(`✅ Nhóm ${groupCode} → ${vendorName} (${r.applied ?? 0} dòng)`);
+      // Backend tự suy lại thành viên nhóm bằng groupCodeOf(); nếu mã nhóm gửi lên không khớp
+      // dòng nào thì updateMany trả 0 nhưng giao dịch VẪN thành công — trước đây vẫn hiện dấu
+      // tích xanh, người duyệt tưởng đã gán cả nhóm mà thực tế 0 dòng.
+      if (!r.applied) {
+        toast.error(`Nhóm ${groupCode}: không gán được dòng nào — mã nhóm không khớp dòng nào trong đợt`);
+      } else {
+        toast.success(`✅ Nhóm ${groupCode} → ${vendorName} (${r.applied} dòng)`);
+      }
       await reloadDetail(selectedBidId);
     } catch (err) {
       toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
@@ -197,8 +205,8 @@ function DuyetContent() {
       if (!data.success || !data.data) throw new Error(data.error || 'Không rõ lỗi');
       const pos = data.data.purchaseOrders;
       toast.success(
-        `Đã tạo ${data.data.totalPOs} PO: ${pos.map((p) => p.poCode).join(', ')}`,
-        { id: toastId, duration: 5000 }
+        `Đã tạo ${data.data.totalPOs} PO: ${pos.map((p) => p.poCode).join(', ')} — xem ở bước 3b Đơn hàng`,
+        { id: toastId, duration: 6000 }
       );
       const refreshed = await fetchBidAnalyses();
       setBidList(refreshed);
@@ -307,13 +315,16 @@ function DuyetContent() {
                         {creatingPO ? 'Đang tạo...' : 'Tạo PO / HĐ'}
                       </button>
                     )}
+                    {/* 20/08: nút dưới đây từng trỏ sang /hop-dong — nơi CHẮC CHẮN không có
+                        đơn vừa tạo, vì module 4 gom theo contractNo mà PO không sinh contractNo
+                        (0/1.760 hợp đồng ở đó đến từ PO). Nay trỏ đúng chỗ: /don-hang. */}
                     {tab === 'approve' && bidDetail.status === 'CONTRACTED' && (
                       <Link
-                        href="/hop-dong"
+                        href="/don-hang"
                         className="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded font-bold inline-flex items-center gap-1 hover:opacity-90"
                       >
-                        <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                        Đã có PO — Xem /hop-dong
+                        <span className="material-symbols-outlined text-[14px]">receipt_long</span>
+                        Đã có PO — Xem đơn hàng
                       </Link>
                     )}
                     {tab === 'approve' && bidDetail.sourceFilePath && (
@@ -516,8 +527,11 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
               <tr key={it.id} className={`border-t border-slate-100 ${idx % 2 ? 'bg-slate-50/30' : ''}`}>
                 <td className="px-2 py-1.5 font-mono font-bold text-[#1B365D] text-[10px]">{it.itemCode || '—'}</td>
                 <td className="px-2 py-1.5 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
-                <td className="px-2 py-1.5 font-mono text-[9px] text-slate-600">{it.profile || '—'}</td>
-                <td className="px-2 py-1.5 font-mono text-[9px]">{it.grade || '—'}</td>
+                {/* chốt bề rộng như bảng duyệt — cùng lý do, đo cùng ngày */}
+                <td className="px-2 py-1.5 font-mono text-[9px] text-slate-600 max-w-[130px] truncate"
+                    title={it.profile || ''}>{it.profile || '—'}</td>
+                <td className="px-2 py-1.5 font-mono text-[9px] max-w-[110px] truncate"
+                    title={it.grade || ''}>{it.grade || '—'}</td>
                 <td className="px-2 py-1.5 text-right font-mono">{fmtNum(it.qtyToBuy)}</td>
                 <td className="px-2 py-1.5 text-right font-mono text-slate-500">{fmtNum(it.qtyPR)}</td>
                 <td className="px-2 py-1.5 text-right font-mono font-bold text-slate-700">{fmtMoney(it.estimateTotal)}</td>
@@ -626,6 +640,8 @@ function ApproveTab({
   onModeChange: (mode: SelectionMode, resetCount: number) => void;
 }) {
   const mode = (bidDetail.selectionMode as SelectionMode) || 'PER_ITEM';
+  // 22/08: cho phép mở lại bảng trống của đợt chưa có báo giá (mặc định ẩn).
+  const [hienBangRong, setHienBangRong] = useState(false);
   return (
     <div className="overflow-auto">
       {/* Summary stats */}
@@ -718,9 +734,35 @@ function ApproveTab({
           </span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-[11px]">
-            <thead className="bg-[#1B365D] text-white">
+        {/* 22/08 — CHẶN BẢNG RỖNG. 154/251 đợt không có một dòng nào có đơn giá; một đợt
+            hiện vẽ 75 dòng × 1 cột toàn ô "—". Vẽ ma trận chọn NCC cho đợt chưa có báo giá
+            là bắt người dùng cuộn qua vài nghìn pixel trống. */}
+        {(bidDetail.items || []).length > 0 && !(bidDetail.items || []).some(hasAnyQuote) ? (
+          <div className="bg-white rounded-xl border border-amber-200 p-6 text-center">
+            <div className="text-sm font-bold text-amber-700">Đợt này chưa có báo giá nào</div>
+            <p className="text-[11px] text-slate-500 mt-1 max-w-lg mx-auto">
+              {(bidDetail.items || []).length} dòng vật tư, nhưng chưa nhà cung cấp nào gửi đơn giá.
+              Chưa có gì để so sánh hay duyệt — cần nhập báo giá trước.
+            </p>
+            <button
+              onClick={() => setHienBangRong((v) => !v)}
+              className="mt-3 text-[11px] text-[#1B365D] underline"
+            >
+              {hienBangRong ? 'Ẩn bảng trống' : 'Vẫn hiện bảng trống'}
+            </button>
+          </div>
+        ) : null}
+
+        {/* Khung cuộn RIÊNG cho bảng: có max-height nên nó thật sự cuộn dọc, nhờ đó
+            `sticky top-0` trên thead mới neo được. Trước đây thead trôi mất ngay sau
+            màn hình đầu tiên của một bảng cao gần 6.000px. Giữ overflow-auto cả hai
+            chiều để đợt 7 NCC (37 cột) vẫn cuộn ngang được. */}
+        <div className={`bg-white rounded-xl border border-slate-200 overflow-auto max-h-[70vh] ${
+          (bidDetail.items || []).length > 0 && !(bidDetail.items || []).some(hasAnyQuote) && !hienBangRong
+            ? 'hidden' : ''
+        }`}>
+          <table className="w-full min-w-max text-[11px]">
+            <thead className="bg-[#1B365D] text-white sticky top-0 z-10">
               <tr>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase">Item</th>
                 <th className="px-3 py-2 text-left text-[9px] font-black uppercase">Mô tả</th>
@@ -743,18 +785,42 @@ function ApproveTab({
             <tbody>
               {bidDetail.items?.map((it, idx) => {
                 const isSaving = savingItemId === it.id;
+                // 22/08 — 46 dòng toàn hệ đã gán NCC nhưng NCC đó KHÔNG có đơn giá > 0.
+                // Trước đây chúng tô xanh y hệt dòng hợp lệ và chỉ lộ ra khi bấm tạo PO
+                // THẤT BẠI. Nay tính ngay lúc hiện và cắm vạch đỏ.
+                const nccGan = it.selectedVendorName
+                  ? bidDetail.vendors.find((v) => v.vendorName === it.selectedVendorName)
+                  : null;
+                const giaCuaNccGan = nccGan ? offerOf(it, nccGan.id) : null;
+                const hongKhongTaoDuocPO = Boolean(
+                  it.selectedVendorName && !(giaCuaNccGan && giaCuaNccGan.unitPrice > 0),
+                );
+                const soBaoGia = countQuotes(it);
                 return (
                   <tr
                     key={it.id}
-                    className={`border-t border-slate-100 ${
-                      it.selectedVendorName ? 'bg-emerald-50/40' : idx % 2 ? 'bg-slate-50/40' : ''
+                    title={hongKhongTaoDuocPO
+                      ? `NCC duyệt "${it.selectedVendorName}" không có đơn giá cho dòng này — sẽ chặn khi tạo PO`
+                      : undefined}
+                    className={`border-t border-slate-100 hover:bg-blue-50/60 transition-colors ${
+                      hongKhongTaoDuocPO
+                        ? 'border-l-[3px] border-l-red-500 bg-red-50/40'
+                        : it.selectedVendorName
+                          ? 'border-l-[3px] border-l-emerald-500 bg-emerald-50/40'
+                          : idx % 2 ? 'bg-slate-50/40' : ''
                     }`}
                   >
                     <td className="px-3 py-2 font-mono font-bold text-[#1B365D] text-[10px]">{it.itemCode || '—'}</td>
                     <td className="px-3 py-2 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
-                    <td className="px-3 py-2 text-[9px] text-slate-600">
-                      {it.profile || '—'}
-                      {it.grade && <div className="text-[8px] text-slate-400">{it.grade}</div>}
+                    {/* Ô DUY NHẤT trong bảng từng không có max-w/truncate/nowrap, nên nó hứng
+                        trọn phần bị bóp khi cửa sổ hẹp. Đo 20/08: cửa sổ 1152px → ô rộng 61px,
+                        dòng cao 205px, bảng cao 19.062px = 48 màn hình. Riêng thẻ <div> bọc grade
+                        (thẻ khối → luôn xuống dòng) chiếm 120px trong số đó. Đổi sang <span> và
+                        chốt bề rộng: dòng còn 62px, bảng giảm 70%. Chi tiết đầy đủ ở title. */}
+                    <td className="px-3 py-2 text-[9px] text-slate-600 max-w-[168px]"
+                        title={[it.profile, it.grade].filter(Boolean).join(' · ') || undefined}>
+                      <div className="truncate">{it.profile || '—'}</div>
+                      {it.grade && <div className="truncate text-[8px] text-slate-400">{it.grade}</div>}
                     </td>
                     <td className="px-3 py-2 text-right font-mono">{fmtNum(it.qtyToBuy)} {it.uom}</td>
                     {bidDetail.vendors.map((v) => {
@@ -767,10 +833,29 @@ function ApproveTab({
                       return (
                         <td
                           key={`${it.id}-${v.id}`}
-                          className={`px-2 py-2 text-right font-mono text-[9px] ${
+                          onClick={() => {
+                            // 22/08 — trước đây muốn chọn NCC phải với sang ô thả xuống ở
+                            // cột cuối, sau 1-7 cột NCC. Nay bấm thẳng vào ô giá.
+                            if (isSaving || !offer || !(offer.unitPrice > 0)) return;
+                            onSelectItemVendor(it.id, isChosen ? null : v.vendorName);
+                          }}
+                          role={offer && offer.unitPrice > 0 ? 'button' : undefined}
+                          tabIndex={offer && offer.unitPrice > 0 ? 0 : undefined}
+                          onKeyDown={(e) => {
+                            if ((e.key === 'Enter' || e.key === ' ') && offer && offer.unitPrice > 0) {
+                              e.preventDefault();
+                              onSelectItemVendor(it.id, isChosen ? null : v.vendorName);
+                            }
+                          }}
+                          className={`px-2 py-2 text-right font-mono text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                            offer && offer.unitPrice > 0 && !isSaving ? 'cursor-pointer' : ''
+                          } ${
                             isChosen
                               ? 'bg-emerald-100 font-bold text-emerald-800'
-                              : isMin
+                              // Chỉ tô "rẻ nhất" khi dòng có TỪ 2 BÁO GIÁ TRỞ LÊN. Trước đây
+                              // 571/881 ô vàng là vô nghĩa: dòng chỉ có đúng 1 báo giá thì
+                              // không so với ai mà vẫn được tô.
+                              : isMin && soBaoGia >= 2
                                 ? 'bg-yellow-50 font-bold text-yellow-700'
                                 : ''
                           }`}
@@ -800,13 +885,19 @@ function ApproveTab({
                                 <div className="text-[8px] text-rose-500">+{chenh.pct.toFixed(1)}%</div>
                               )}
                             </div>
+                          ) : offer && (offer.scope || '').toUpperCase() === 'X' ? (
+                            // 264 ô toàn hệ là "NCC báo KHÔNG chào mục này" — trước đây hiện
+                            // dấu "—" giống hệt "chưa gửi giá", không phân biệt nổi.
+                            <span className="text-red-400" title="NCC báo không chào mục này">✕</span>
                           ) : (
-                            <span className="text-slate-300">—</span>
+                            <span className="text-slate-300" title="NCC chưa gửi giá cho mục này">—</span>
                           )}
                         </td>
                       );
                     })}
-                    <td className="px-3 py-2 bg-emerald-50/30">
+                    {/* Bỏ nền xanh cố định ở cột này: nó tô cho MỌI dòng kể cả chưa gán,
+                        nuốt mất chính tín hiệu "đã gán" của dòng. */}
+                    <td className="px-3 py-2">
                       <select
                         value={it.selectedVendorName || ''}
                         onChange={(e) => onSelectItemVendor(it.id, e.target.value || null)}
@@ -874,7 +965,9 @@ function ApproveTab({
                       <tr key={`${vg.vendorName}-${idx}`} className="border-t border-slate-100">
                         <td className="px-3 py-1.5 font-mono font-bold text-[#1B365D]">{it.itemCode || '—'}</td>
                         <td className="px-3 py-1.5 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
-                        <td className="px-3 py-1.5 text-[9px] text-slate-600">
+                        {/* chốt bề rộng như hai bảng trên — cùng nguyên nhân, cùng cách sửa */}
+                        <td className="px-3 py-1.5 text-[9px] text-slate-600 max-w-[168px] truncate"
+                            title={[it.profile, it.grade].filter(Boolean).join(' / ') || undefined}>
                           {it.profile || '—'}
                           {it.grade && <span className="ml-1 text-slate-400">/{it.grade}</span>}
                         </td>

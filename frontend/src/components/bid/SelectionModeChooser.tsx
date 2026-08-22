@@ -100,18 +100,23 @@ export function SelectionModeChooser({
         {SELECTION_MODES.map((m) => {
           const active = m.key === currentMode;
           const isSuggested = m.key === suggested;
+          // 22/08 — chế độ PER_GROUP đang được mời chào cả khi đợt chỉ có ĐÚNG 1 nhóm
+          // vật tư, lúc đó nó giống hệt PER_BID. Đo được 201/251 đợt chỉ có 1 nhóm, và
+          // trên thực tế 0/251 đợt từng dùng chế độ này. Nay chặn và nói rõ lý do.
+          const vuotNhom = m.key === 'PER_GROUP' && uniqueGroups < 2;
+          const khoa = disabled || saving || (vuotNhom && !active);
           return (
             <button
               key={m.key}
               type="button"
-              onClick={() => handleSelect(m.key)}
-              disabled={disabled || saving}
+              onClick={() => { if (!vuotNhom || active) handleSelect(m.key); }}
+              disabled={khoa}
+              title={vuotNhom ? 'Đợt này chỉ có 1 nhóm vật tư — chia theo nhóm sẽ ra đúng 1 lô, không khác gì chọn 1 NCC cho cả đợt' : m.bestFor}
               className={`text-left p-3 rounded-lg border-2 transition-all ${
                 active
                   ? 'border-blue-600 bg-blue-50 shadow-sm'
                   : 'border-slate-200 bg-white hover:border-slate-300'
-              } ${disabled || saving ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
-              title={m.bestFor}
+              } ${khoa ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
             >
               <div className="flex items-start gap-2">
                 <span
@@ -130,7 +135,12 @@ export function SelectionModeChooser({
                     >
                       {m.label}
                     </span>
-                    {isSuggested && !active && (
+                    {vuotNhom && !active && (
+                      <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold">
+                        chỉ 1 nhóm
+                      </span>
+                    )}
+                    {isSuggested && !active && !vuotNhom && (
                       <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold">
                         Gợi ý
                       </span>

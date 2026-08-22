@@ -23,6 +23,63 @@
 ---
 
 
+## 22/08/2026 — Module 3: chia lại danh mục duyệt (bước 1→9)
+
+Anh Hưng: danh mục quá dài · chia theo nhóm vật tư, nhà cung cấp · đổi màu khi chọn ·
+bổ sung chia/lọc theo dự án và theo nhóm. Điều tra 2 hướng + 1 vòng phản biện (bác 10 đề xuất,
+sửa 6 con số). Hồ sơ: `docs/MODULE3-BA-VAN-DE-20260820.md`.
+
+**Phát hiện đổi cả đề bài:** danh mục dài không phải vì thiếu phân nhóm — **154/251 đợt (61%)
+không có một dòng nào có đơn giá**, 153 trong số đó có đúng 0 bản ghi báo giá. Chia theo NCC
+chỉ có nghĩa ở 1/63 đợt lớn; chia theo nhóm vật tư chỉ được 24/63 (201/251 đợt chỉ 1 nhóm).
+Nên trục chính là VIỆC CẦN LÀM, còn dự án và nhóm vật tư làm trục phụ + bộ lọc.
+
+- `backend/src/controllers/bidAnalysisController.js` — sửa `orderBy` (211/251 đợt bidDate NULL
+  bị đẩy lên đầu theo thứ tự không ổn định); thêm `soNccCoGia`/`soDongDaGan`/`nhomVatTuTroi`
+  bằng 2 truy vấn gộp, không N+1.
+- `frontend/src/components/bid/BidListSidebar.tsx` — viết lại: ô tìm kiếm, 3 trục chia
+  (Việc / Dự án / Nhóm VT), 2 bộ lọc (13 dự án, 26 nhóm) kèm số đếm, 6 rổ gập được,
+  huy hiệu NCC hết nói dối (153 đợt khoe NCC mà 0 báo giá).
+- `frontend/src/app/duyet/page.tsx` — thead dính trong khung cuộn thật; chặn bảng rỗng;
+  **bấm thẳng ô giá để chọn NCC**; ô vàng "rẻ nhất" chỉ khi ≥2 báo giá (bỏ 571 ô vô nghĩa);
+  ✕ đỏ cho `scope='X'` (264 ô, trước hiện y hệt "chưa gửi giá"); vạch đỏ cho 46 dòng đã gán
+  mà đơn giá 0 — tính ngay lúc hiện thay vì đợi tạo PO thất bại; thêm trạng thái rê chuột.
+- `frontend/src/components/bid/SelectionModeChooser.tsx` — chặn PER_GROUP khi đợt chỉ 1 nhóm.
+- `frontend/src/lib/api.ts` — 4 trường mới cho BidAnalysisRow.
+
+Kiểm bằng mắt trên trình duyệt, có thử bấm một ô giá rồi **trả đúng nguyên trạng**
+(0/11 dòng, status OPEN; mốc toàn hệ 362 dòng đã gán không đổi). `npm test` 20/20 · `tsc` 0 lỗi.
+
+## 20/08/2026 (tiếp 3) — Module 3: vá 3 chỗ rẻ nhất, chẩn đoán đủ 3 vấn đề
+
+Anh Hưng nêu: bảng phụ cần chia ô · cần biết đang ở phần nào · "Duyệt PO xong làm gì tiếp??????".
+Điều tra 3 hướng + 1 vòng phản biện (bác 10 đề xuất sai). Hồ sơ: `docs/MODULE3-BA-VAN-DE-20260820.md`.
+
+**Đã sửa:**
+- `frontend/src/app/duyet/page.tsx` — chốt bề rộng ô Profile/Grade ở 3 bảng. Đó là ô DUY NHẤT
+  không có max-w/truncate/nowrap và bọc grade trong thẻ khối, nên hứng trọn phần bị bóp.
+  Đo trình duyệt: dòng 205→62px, bảng "1. Chọn NCC" 19.062→5.796px, bảng 2 12.114→5.418px.
+- `BidListSidebar.tsx` + `api.ts` — hiện `bidCode || legacyBidCode` (154/251 đợt đang trống)
+  và thêm mã dự án cạnh mã đợt.
+- `duyet/page.tsx` — vá lỗi im lặng: gán NCC cả nhóm báo thành công kể cả khi gán 0 dòng.
+
+**Đã làm tiếp sau khi anh Hưng chốt "PO là bước riêng":**
+- Trang mới `frontend/src/app/don-hang/page.tsx` — bước 3b "Đơn hàng (PO)". Danh sách PO, bung ra
+  xem từng dòng hàng, liên kết ngược về đợt báo giá. API `GET /api/v1/pos` đã có sẵn từ trước
+  nhưng 0 nơi gọi.
+- `Sidebar.tsx` thêm mục 3b giữa bước 3 và 4.
+- `duyet/page.tsx` — nút sau khi tạo PO trỏ `/don-hang` thay vì `/hop-dong` (biển chỉ sai đường:
+  module 4 gom theo contractNo mà PO không sinh contractNo).
+- `listController.js` — trả thêm actualProfile/actualGrade/notes/projectCode/currency/arrivedDate;
+  **vá bộ lọc dự án** vốn đi qua `bid.pr.project.code` mà prId NULL 251/251 → trả 0 dòng cho mọi PO.
+- KHÔNG tự sinh contractNo: anh Hưng chốt PO và hợp đồng là hai vật khác nhau.
+
+**Chẩn đoán, chưa sửa:** phân nhóm bất khả thi cho 35/63 đợt lớn (201/251 đợt chỉ 1 groupCode) ·
+bộ lọc dự án không tác dụng lên module 3 · **mạch sau PO đứt hẳn**: `createPoFromBid` không ghi
+`contractNo` nên 0/1.760 hợp đồng module 4 đến từ PO, `poCode` xuất hiện đúng 1 lần trong toàn
+giao diện, `fetchPOs`/`fetchGRNs`/`POST /receipts/receive` đã viết xong mà 0 nơi gọi, không có
+route huỷ PO trong khi lỗi 409 bảo "huỷ đơn cũ trước".
+
 ## 20/08/2026 (tiếp 2) — Nối từ điển vào mọi đường ghi mã
 
 - **Mới `backend/scripts/lib_ma_vat_tu.py`** — nơi DUY NHẤT giữ luật đổi mã. Bộ sinh và cả

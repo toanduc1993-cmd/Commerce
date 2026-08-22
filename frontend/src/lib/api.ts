@@ -446,6 +446,12 @@ export interface POContractDetail {
   deliveredQty: number;
   deliveredWeight: number;
   status: string;
+  actualProfile?: string | null;
+  actualGrade?: string | null;
+  notes?: string | null;
+  projectCode?: string | null;
+  currency?: string | null;
+  arrivedDate?: string | null;
 }
 
 export interface PORow {
@@ -459,6 +465,10 @@ export interface PORow {
   bid?: {
     id: string;
     prId?: string | null;
+    bidCode?: string | null;
+    legacyBidCode?: string | null;
+    subject?: string | null;
+    project?: { id: string; code: string; name: string } | null;
     pr?: {
       id: string;
       prRef: string;
@@ -623,6 +633,7 @@ export interface BidAnalysisRow {
   id: string;
   projectId?: string | null;
   bidCode?: string | null;
+  legacyBidCode?: string | null; // 154/251 đợt chỉ có mã này, bidCode NULL
   subject?: string | null;
   bidDate?: string | null;
   status: string;
@@ -635,6 +646,12 @@ export interface BidAnalysisRow {
   sourceFileName?: string | null;
   sourceFilePath?: string | null;
   sourceSheetName?: string | null;
+  // 22/08: ba con số để chia rổ và lọc danh sách. Đừng đếm NCC bằng vendors.length —
+  // 153 đợt có tên NCC mà 0 bản ghi báo giá nào, đếm kiểu đó là nói dối.
+  soNccCoGia?: number;
+  soDongDaGan?: number;
+  nhomVatTuTroi?: string | null;
+  nhomVatTuTroiLabel?: string | null;
   // F-BID-A Phase A v3
   selectionMode?: 'PER_BID' | 'PER_ITEM' | 'PER_GROUP' | 'AUTO_MIN_PRICE' | 'MANUAL_WEIGHTED';
   weightingCriteria?: { price?: number; quality?: number; paymentTerms?: number } | null;

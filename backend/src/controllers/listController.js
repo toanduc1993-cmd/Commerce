@@ -168,6 +168,13 @@ async function listPOs(req, res, next) {
           select: {
             id: true,
             prId: true,
+            // 20/08: dự án phải lấy THẲNG từ bid.project. Đường vòng qua bid.pr.project
+            // luôn rỗng vì prId NULL ở 251/251 đợt, nên bộ lọc projectCode bên dưới
+            // trả 0 dòng cho mọi PO. bid.projectId có dữ liệu ở 236/251 đợt.
+            bidCode: true,
+            legacyBidCode: true,
+            subject: true,
+            project: { select: { id: true, code: true, name: true } },
             pr: {
               select: {
                 id: true,
@@ -193,6 +200,15 @@ async function listPOs(req, res, next) {
             deliveredQty: true,
             deliveredWeight: true,
             status: true,
+            // 20/08: thiếu mấy cột này thì màn đơn hàng không nói được nó mua CÁI GÌ.
+            // ContractDetail không có itemCode/itemName — danh tính vật tư nằm ở
+            // actualProfile/actualGrade/notes (prDetailId hiện NULL với dòng sinh từ PO).
+            actualProfile: true,
+            actualGrade: true,
+            notes: true,
+            projectCode: true,
+            currency: true,
+            arrivedDate: true,
           },
         },
         grns: {
@@ -207,8 +223,9 @@ async function listPOs(req, res, next) {
     });
 
     // Filter theo projectCode nếu có
+    // Ưu tiên bid.project (có ở 236/251 đợt); pr.project chỉ là đường lui cho dữ liệu cũ.
     const filtered = projectCode
-      ? pos.filter((po) => po.bid?.pr?.project?.code === projectCode)
+      ? pos.filter((po) => (po.bid?.project?.code || po.bid?.pr?.project?.code) === projectCode)
       : pos;
 
     res.json({ success: true, data: filtered, total: filtered.length });
