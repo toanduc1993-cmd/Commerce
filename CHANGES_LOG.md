@@ -23,6 +23,99 @@
 ---
 
 
+## 23/08/2026 — Bảng ánh xạ NCC + tracklog dự án (bước 2 của 095)
+
+Anh Hưng chốt 4 việc sau khảo sát tracker Đức: giữ 908 dòng báo giá cũ · làm bảng ánh xạ
+NCC để anh bấm duyệt · chỉ làm 095 trước · lưu tracklog làm todo cho dự án sau.
+
+**Phát hiện nền:** bộ bóc E4B lấy `don_gia` từ CỘT DỰ TOÁN (luôn N/A) nên 908 dòng đã nạp
+trắng giá. Giá chào thật nằm ở khối riêng từng NCC (mỗi NCC 3 cột: Phạm vi · Đơn giá ·
+Thành tiền) từ cột L trở đi, cuối bảng có dòng Xếp hạng. Đo lại trên tracker 095:
+**1.231 ô đơn giá thật · 130 đợt · 129 đợt có xếp hạng sẵn · 57 tên NCC**.
+Đơn vị tiền đọc được từ tiêu đề cột (VND 944 ô · USD 247 ô), không phải đoán.
+
+**Files:**
+  - backend/scripts/ddl_anh_xa_ncc_20260823.sql — MỚI, bảng `da_anh_xa_ncc`
+  - backend/scripts/nap_anh_xa_ncc_20260823.py — MỚI, rút tên NCC + đề xuất ứng viên
+  - backend/src/controllers/anhXaNccController.js — MỚI, 3 endpoint
+  - backend/src/routes/procurementRoutes.js — đăng ký GET/PATCH/POST anh-xa-ncc
+  - frontend/src/app/anh-xa-ncc/page.tsx — MỚI, màn hình bấm duyệt
+  - frontend/src/lib/api.ts — thêm 3 hàm + kiểu dữ liệu
+  - frontend/src/components/layout/Sidebar.tsx — thêm mục "Ánh xạ nhà cung cấp"
+  - docs/TRACKLOG-DU-AN.md — MỚI, sổ theo dõi bước từng dự án + checklist chép lại
+
+**Thiết kế chống tự quyết thay người:**
+  - `vendor_codes` là MẢNG → cột chào chung của 2-3 NCC giữ đủ mã, không ép về một
+  - CHECK ở tầng CSDL: `(trang_thai='DA-DUYET') = (jsonb_array_length(vendor_codes)>0)`
+    → duyệt bắt buộc có mã, chưa duyệt bắt buộc chưa có mã. Đã thử: chặn đúng.
+  - PATCH kiểm mã phải tồn tại trong sổ 310 mã đã khoá trước khi ghi
+  - Nạp lại KHÔNG ghi đè `trang_thai`/`vendor_codes` → việc anh đã duyệt không bị mất
+  - Duyệt hàng loạt chỉ nhận ứng viên ≥92đ VÀ bỏ xa ứng viên sau ≥6đ; hoà điểm để người quyết
+
+**Số liệu:** 57 tên · 47 đơn + 10 cột chào chung · 39 tên có ứng viên mạnh ·
+tất cả vào bảng ở trạng thái CHO-DUYET, máy không tự chốt mã nào.
+
+**Cảnh báo gửi anh:** `NCC.FUJIMOTOOF.005` trong sổ mã tên là "FUJIMOTO offer" — "offer"
+không phải tên công ty, gần như chắc trùng `BLG.FUJIMOTO.011` "CÔNG TY TNHH FUJIMOTO
+SANGYO VIỆT NAM". Mã đã khoá nên KHÔNG gộp, chỉ gắn cờ để DA xử lý.
+
+**Verify:** `curl -s -o /dev/null -w '%{http_code}' localhost:3000/anh-xa-ncc` → 200 ·
+`npx tsc --noEmit` → sạch · 3 route trả 401/403 khi chưa đăng nhập
+**Rollback:** `DROP TABLE da_anh_xa_ncc;` + gỡ 3 route + xoá trang
+
+---
+
+## 22/08/2026 — XOÁ VÀ NẠP LẠI TOÀN BỘ DỮ LIỆU ERP
+
+Lệnh anh Hưng: xoá dữ liệu cũ, nạp bộ `04.DATA-CHUAN-SCMS/` + `DU-AN-095/` theo 5 bước.
+Hồ sơ đầy đủ: `docs/NAP-LAI-DU-LIEU-20260822.md`.
+
+**Bước 0 — sao lưu.** `backups/20260822_1436.sql.gz` (5,6 MB, đã gitignore). Đối chiếu ngược
+số dòng từng khối COPY với CSDL sống: khớp tuyệt đối 70/70 bảng · 128.042 dòng.
+
+**Bước 1 — xoá.** TRUNCATE 23 bảng nghiệp vụ, 5 chốt an toàn trong một giao dịch, chạy thử
+ROLLBACK trước rồi mới COMMIT. Đã cảnh báo trước: đây KHÔNG phải dữ liệu thử — mất 63 dự án,
+509.668.381.619 đ hợp đồng, 432.838.269.875 đ nhập kho. Anh Hưng xác nhận xoá sạch.
+Giữ nguyên cấu trúc · 4 trigger · User · 35 bảng `_backup_*` (71.107 dòng).
+
+**Bước 2 — nền dùng chung.** Vendor 310 · cờ thiếu MST 97 · MatCode 9.653 · DE-XUAT 5.
+MatCodeMap dựng lại 9.658 mã, 0 va chạm.
+
+**Bước 3 — dự án 095.** Dựng 7 bảng `da_*` (đều có cột `du_an` để dự án sau dùng lại).
+PrDetail 558 · lần dự trù 41 · lịch sử 973 · bảng nối 558 · báo giá 908 · phiếu nhập 546 ·
+hồ sơ scan 1.039 · cờ lệch tổng 80.
+
+**Bước 4 — kiểm.** 12/12 bảng đúng số dòng. Tổng tiền phiếu nhập 46.631.399.977 đ khớp tới đồng.
+107 liên kết chính thức / 451 chờ duyệt. Phép nối xuyên suốt I95-VTC01-004 chạy thông.
+
+**Bước 5 — lặp lại được.** Chạy lại lần 2, số dòng y hệt. Dự án sau: `--du-an 097 --ghi`.
+
+**Files:**
+  - backend/scripts/xoa_du_lieu_cu_20260822.sql — MỚI, xoá có 5 chốt
+  - backend/scripts/ddl_nen_20260822.sql — MỚI, bỏ Vendor_name_key + 4 cột MST
+  - backend/scripts/ddl_du_an_20260822.sql — MỚI, 7 bảng `da_*`
+  - backend/scripts/nap_nen_20260822.py — MỚI, Bước 2
+  - backend/scripts/nap_du_an_20260822.py — MỚI, Bước 3 (dùng lại cho mọi dự án)
+  - backend/scripts/kiem_sau_nap_20260822.sql — MỚI, Bước 4
+  - backend/prisma/schema.prisma — Vendor: bỏ @unique trên name, thêm 4 trường MST
+  - docs/NAP-LAI-DU-LIEU-20260822.md — MỚI, báo cáo nạp
+  - docs/tra-ve-DA-20260822/*.tsv — MỚI, 6 danh sách ngoại lệ trả DA/phòng TM
+
+**Hai điểm phải quyết trong lúc nạp** (chi tiết trong hồ sơ):
+  1. Bỏ ràng buộc duy nhất `Vendor_name_key` — sổ có 310 mã nhưng chỉ 308 tên gọi;
+     3 pháp nhân riêng trùng tên gọi, 2 cặp NCC nước ngoài trùng tên pháp lý.
+     Mã NCC mới là khoá. Lùi được bằng một lệnh CREATE UNIQUE INDEX.
+  2. Nạp đủ 9.653 mã kể cả 7.159 mã không có tên (script 18/08 loại bỏ chúng) —
+     Bước 2.3 yêu cầu "phần còn lại nạp kèm trạng thái". Đánh dấu `(chưa có tên)`.
+
+**Cảnh báo lớn:** `095-BAO-GIA-BID.tsv` KHÔNG có một đơn giá nào (908/908 là N/A hoặc None) —
+là danh sách item theo đợt, không phải bảng giá. Module 3 chưa so sánh được gì từ nó.
+
+**Verify:** `psql … -f backend/scripts/kiem_sau_nap_20260822.sql`
+**Rollback:** `gunzip -c backups/20260822_1436.sql.gz | psql …` (khôi phục toàn bộ 128.042 dòng)
+
+---
+
 ## 22/08/2026 — Module 3: chia lại danh mục duyệt (bước 1→9)
 
 Anh Hưng: danh mục quá dài · chia theo nhóm vật tư, nhà cung cấp · đổi màu khi chọn ·

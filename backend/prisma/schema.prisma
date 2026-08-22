@@ -556,7 +556,11 @@ model Quotation {
 model Vendor {
   id              String   @id @default(uuid())
   code            String?  @unique // Mã nội bộ (VD: NCC-001)
-  name            String   @unique // Tên công ty
+  /// KHÔNG unique (bỏ ràng buộc 22/08/2026): sổ mã NCC chính thức có 310 mã
+  /// nhưng chỉ 308 tên gọi khác nhau — ba pháp nhân riêng (MINH HẢO · TBV ·
+  /// VÂN NGỌC) cùng tên gọi "Công ty TNHH Thương mại & Dịch vụ", và hai cặp
+  /// NCC nước ngoài trùng tên pháp lý. Mã NCC mới là khoá, tên thì không.
+  name            String   // Tên công ty
   shortName       String?  // Tên gọi tắt (VSAN, GNEE, APEC)
   taxCode         String?  // Mã số thuế
   // Sổ mã NCC chính thức phòng TM (anh Hưng duyệt 17/08/2026) — 18/08/2026
@@ -584,12 +588,19 @@ model Vendor {
   // Status
   status          String   @default("ACTIVE") // ACTIVE | INACTIVE | BLACKLIST
   notes           String?
+  /// Sổ NCC-THIEU-MST-KE-HOACH-BO-SUNG.tsv (97 NCC) — 22/08/2026.
+  /// Có MST thì điền mstBoSung + ngày + nguồn, KHÔNG đổi mã NCC.
+  thieuMst        Boolean  @default(false)
+  mstBoSung       String?
+  ngayBoSungMst   DateTime? @db.Date
+  nguonBoSungMst  String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   accountingInbounds AccountingInbound[]
 
   @@index([name])
   @@index([taxCode])
+  @@index([thieuMst])
 }
 
 // Module 5: Kế hoạch thanh toán — mỗi row 1 entry trong sheet "Kế hoạch thanh toán"

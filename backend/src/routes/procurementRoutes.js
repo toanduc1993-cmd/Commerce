@@ -290,6 +290,12 @@ router.patch('/tech-comments/:prDetailId/status', verifyToken, updateThreadStatu
 const { danhSachCanHoiGia } = require('../controllers/canHoiGiaController');
 router.get('/can-hoi-gia', verifyToken, danhSachCanHoiGia);
 
+// ─── Ánh xạ tên NCC trong tracker → mã NCC đã khoá ───────────────────────────
+const anhXaNcc = require('../controllers/anhXaNccController');
+router.get('/anh-xa-ncc', verifyToken, anhXaNcc.danhSachAnhXa);
+router.patch('/anh-xa-ncc', verifyToken, anhXaNcc.capNhatAnhXa);
+router.post('/anh-xa-ncc/duyet-hang-loat', verifyToken, anhXaNcc.duyetHangLoat);
+
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const authCtrl = require('../controllers/authController');
 router.post('/admin/users', verifyToken, restrictTo('ADMIN'), authCtrl.createUser);

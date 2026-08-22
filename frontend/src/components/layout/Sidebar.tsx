@@ -65,6 +65,10 @@ const NAV_GROUPS: NavGroup[] = [
       // KHÔNG đánh số (anh Hưng chốt 14a): nó cắt ngang cả sáu bước chứ không nằm
       // trong chuỗi, nhét vào dãy 1→6 là sai logic quy trình.
       { icon: 'fact_check', label: 'Theo dõi mua hàng', path: '/theo-doi-mua-hang' },
+      // 23/08/2026 — bảng ánh xạ tên NCC trong tracker của anh Đức → mã NCC đã khoá.
+      // KHÔNG đánh số: đây là việc dọn dữ liệu một lần cho mỗi dự án trước khi nạp
+      // báo giá, không phải một bước trong chuỗi 1→6.
+      { icon: 'rule', label: 'Ánh xạ nhà cung cấp', path: '/anh-xa-ncc' },
     ],
   },
   {

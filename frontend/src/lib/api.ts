@@ -1797,3 +1797,77 @@ export async function fetchCanHoiGia(params?: { projectCode?: string; family?: s
   q.set('limit', String(params?.limit ?? 1000));
   return apiRequest(`/api/v1/can-hoi-gia?${q.toString()}`, { headers: getHeaders() });
 }
+
+// ─── Ánh xạ tên NCC trong tracker → mã NCC đã khoá (23/08/2026) ──────────────
+
+export interface UngVienNcc {
+  diem: number;
+  code: string;
+  name: string;
+  ly_do: string;
+}
+
+export interface DongAnhXaNcc {
+  tenTrongSheet: string;
+  loai: 'DON' | 'GHEP';
+  soDot: number;
+  soDongGia: number;
+  ungVien: UngVienNcc[];
+  vendorCodes: string[];
+  trangThai: 'CHO-DUYET' | 'DA-DUYET' | 'NGOAI-SO';
+  nguoiDuyet: string | null;
+  duyetLuc: string | null;
+  ghiChu: string | null;
+}
+
+export interface SoNccItem {
+  code: string;
+  name: string;
+  shortName: string | null;
+  groupCode: string | null;
+}
+
+export interface AnhXaNccResponse {
+  duAn: string;
+  tong: {
+    dong: number;
+    dongGia: number;
+    daDuyet: number;
+    choDuyet: number;
+    ngoaiSo: number;
+    dongGiaDaDuyet: number;
+  };
+  dong: DongAnhXaNcc[];
+  soNcc: SoNccItem[];
+}
+
+export async function fetchAnhXaNcc(duAn = '095'): Promise<AnhXaNccResponse> {
+  return apiRequest<AnhXaNccResponse>(`/api/v1/anh-xa-ncc?duAn=${encodeURIComponent(duAn)}`, {
+    headers: getHeaders(),
+  });
+}
+
+export async function capNhatAnhXaNcc(body: {
+  duAn: string;
+  tenTrongSheet: string;
+  vendorCodes: string[];
+  trangThai: 'DA-DUYET' | 'NGOAI-SO' | 'CHO-DUYET';
+  ghiChu?: string | null;
+}): Promise<{ ok: boolean }> {
+  return apiRequest('/api/v1/anh-xa-ncc', {
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function duyetHangLoatAnhXaNcc(
+  duAn: string,
+  nguong = 92
+): Promise<{ ok: boolean; soDuyet: number; chiTiet: { ten: string; code: string }[] }> {
+  return apiRequest('/api/v1/anh-xa-ncc/duyet-hang-loat', {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ duAn, nguong }),
+  });
+}
