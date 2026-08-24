@@ -290,6 +290,22 @@ router.patch('/tech-comments/:prDetailId/status', verifyToken, updateThreadStatu
 const { danhSachCanHoiGia } = require('../controllers/canHoiGiaController');
 router.get('/can-hoi-gia', verifyToken, danhSachCanHoiGia);
 
+// ─── CHECK MÃ — tra một vật tư trên cả 5 nguồn ──────────────────────────────
+const checkMa = require('../controllers/checkMaController');
+router.get('/check-ma', verifyToken, checkMa.checkMa);
+router.get('/check-ma/tong-quan', verifyToken, checkMa.tongQuan);
+
+// ─── Duyệt đề xuất cấp mã vật tư ────────────────────────────────────────────
+const capMa = require('../controllers/capMaController');
+router.get('/cap-ma', verifyToken, capMa.danhSachCapMa);
+router.patch('/cap-ma', verifyToken, capMa.capNhatCapMa);
+router.post('/cap-ma/duyet-hang-loat', verifyToken, capMa.duyetHangLoatCapMa);
+
+// ─── Báo giá NCC theo dự án (đọc da_bao_gia_chi_tiet) ────────────────────────
+const baoGiaDuAn = require('../controllers/baoGiaDuAnController');
+router.get('/bao-gia-du-an', verifyToken, baoGiaDuAn.baoGiaDuAn);
+router.patch('/bao-gia-du-an/chon', verifyToken, baoGiaDuAn.chonNcc);
+
 // ─── Ánh xạ tên NCC trong tracker → mã NCC đã khoá ───────────────────────────
 const anhXaNcc = require('../controllers/anhXaNccController');
 router.get('/anh-xa-ncc', verifyToken, anhXaNcc.danhSachAnhXa);

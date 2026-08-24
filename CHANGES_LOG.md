@@ -23,6 +23,665 @@
 ---
 
 
+## 24/08/2026 (đợt 2) — BÁO GIÁ 090 · CẤP MÃ 090+095 · NỐI 5 NGUỒN
+
+Anh Hưng: "anh duyệt 19 NCC rồi, em nạp báo giá 090 tiếp đi · Mã vật tư có kho
+chung rồi, em cấp mã cho 090 đi · Cấp luôn mã cho phần còn lại của 095 · Lưu ý
+cần tracklog và lưu mã của cả 5 phương án — LUÔN LUÔN lưu ý khi nạp danh mục mới."
+
+### Báo giá 090 — 220 dòng
+19 tên NCC, **18 đã duyệt** (còn `HANOIS/VINAS` cột chào chung). Nạp 220 dòng ·
+15 đợt · 135 item · 210 nối được mã NCC · 0 ngoài sổ · toàn VND.
+**80 ô không nạp**, có lý do: 78 ô sheet `Sàn nhựa Đại Việt` tổ chức theo MÃ BẢN VẼ
+(`13105R-R001-Z301-000`) chứ không theo mã PR.
+
+### Nối 437 vật tư 090 với kho chung — MỚI `noi_item_matcode_090_20260824.py`
+Chỉ nối được **12** đúng-một-mã + **18** ứng viên; **407 chưa có mã**.
+Nguyên nhân đo được, không phải lỗi vân tay: **sổ chung ghi tên KHÔNG kèm mác**
+("Thép tấm 10x2000x6000") còn PR 090 có mác EN ("1.0577/A36") nên vân tay đầy đủ
+không bao giờ khớp. Đã thêm lớp khớp nới bỏ chiều mác — chỉ ĐỀ XUẤT, không tự nối.
+
+### Vá lib_van_tay — số vật liệu châu Âu bị đọc thành kích thước
+`1.4122/C45` biến `RB90-L4500` thành cỡ `1.4122x45x90x4500`. Thêm `[12].xxxx`,
+`Sxxx J.`, `Cxx`, `8.8/10.9/12.9` vào danh sách "có chữ số nhưng không phải kích thước".
+Hồi quy: 1553 → 1554 vân tay, **số mã tra chéo giữ nguyên 1910** — không mất mã nào.
+
+### Cấp mã — 459 mã mới
+| dự án | đã cấp | còn chờ người |
+|---|---:|---|
+| 095 | **331** (213 cũ + 118 mới) | 33 (18 chưa có cụm · 15 nhiều cụm) |
+| 090 | **128** | 279 (152 chưa có cụm · 127 nhiều cụm) |
+
+Kho mã: 9.871 → **10.117**.
+
+**Bẫy bắt được trước khi hỏng:** đề xuất của 090 và 095 sinh độc lập nên có **8 mã
+trùng nhau** (`BL.M005.046` vừa cho I90-B121 vừa cho I95-VDK-031). Chốt an toàn chỉ
+*bỏ qua* chúng — tức 8 vật tư âm thầm không có mã. Đã đổi trình tự: duyệt 095 →
+SINH LẠI đề xuất 090 → duyệt 090. Sau đó kiểm: 0 mã trùng.
+
+### Vá tên mã — 446/459 mã mới không lên được 5 nguồn
+Lần ghi đầu, tên mã chỉ là tên trơn ("Bu lông", "Thép tấm") nên không tính được vân
+tay — **đúng bệnh của 7.159 mã cũ**. Bảng đề xuất có sẵn `profile`+`grade`, chỉ là
+không dùng. Đã vá ba chỗ: dữ liệu đã cấp (459 dòng), script SQL, và
+`capMaController.ghiVaoMatCode`. Sau vá: ERP **13 → 455** mã.
+
+### Nối 5 nguồn (việc BẮT BUỘC anh Hưng dặn)
+| | trước | sau |
+|---|---:|---:|
+| vật tư có vân tay | 1.555 | **1.899** |
+| mã tra chéo | 1.910 | **2.361** |
+| HUYEN · ERP · KETOAN · PR · SO_DA | 1413·4·286·199·5 | 1413·**455**·286·199·5 |
+
+### CÒN NỢ — đợt cấp mã này tự sinh ra trùng lặp
+Đo được: **50 vật tư mang toàn mã của đợt này trùng nhau** (117 mã) + **13 vật tư
+có mã mới trùng mã cũ** (26 mã) → **80 mã thừa do đợt này**. Ví dụ:
+`BL.M020.235` / `.237` / `.248` cùng là *Bolt-M20x80-8.8-Galv* (ISO4017 và DIN933
+là cùng một tiêu chuẩn, DIN933 đã bị ISO4017 thay thế).
+Nguyên nhân: trình đề xuất chạy theo TỪNG DÒNG PR, mà nhiều dòng PR là cùng một món.
+**Chưa gỡ** — 80 mã này đã được tham chiếu trong bảng nối, gỡ là phải trỏ lại dòng PR
+sang mã còn giữ, tức một phép GỘP, cần anh Hưng quyết.
+(89 vật tư / 231 mã trùng khác là nợ CÓ TỪ TRƯỚC, không phải do đợt này.)
+
+### Files
+- MỚI `backend/scripts/noi_item_matcode_090_20260824.py`
+- MỚI `backend/scripts/duyet_cap_ma_20260824.sql`
+- SỬA `backend/scripts/lib_van_tay.py` · `de_xuat_cap_ma` (chạy lại) ·
+  `backend/src/controllers/capMaController.js`
+- SỬA `docs/TRACKLOG-DU-AN.md` — thêm dự án 090, bước 4-5, 9 bẫy mới
+
+### Verify
+```
+psql -c "SELECT du_an,trang_thai,count(*) FROM da_cap_ma_de_xuat GROUP BY 1,2"
+psql -c "SELECT nguon,count(*) FROM ma_thong_nhat_nguon GROUP BY 1"
+```
+Đã thử tay trên `/check-ma`: gõ `BL.M020.237` ra đủ mã và **tự cảnh báo 3 mã trùng**.
+
+---
+
+## 24/08/2026 — DỰ ÁN 090 + TỶ GIÁ 26.500
+
+Anh Hưng giao: (1) đọc PR 090 làm cơ sở nạp · (2) bổ sung báo giá từ tracker anh Đức ·
+(3) đọc hợp đồng của cả hai dự án trong dữ liệu chị Ngần · (4) áp tỷ giá 26.500.
+Sau đó bổ sung: nối mã đủ 5 nguồn · nạp phần còn thiếu · so sánh–duyệt lấy từ
+bảng của Đức và scan của Ngần.
+Anh chốt: "đúng là 25-BRA-I-090, làm phương án b".
+
+### BƯỚC 0 — sao lưu
+`backups/20260824_2253.sql.gz` · 3,45 MB · 104.947 dòng · đã kiểm đọc được.
+
+### Danh tính 090 — chốt bằng bằng chứng, không bằng tên thư mục
+Vault có `INTERNAL/25-VPI-I-090`, chị Ngần có `01. DỰ ÁN 25-VPI-I-090` — cả hai là
+lỗi đánh máy. Ô D5 của PR ghi nguyên văn `Project Code/ Mã dự án: 25-BRA-I-090`,
+A7 ghi `BRADEN EUROPE B.V`; quét cả REV42 lẫn REV43 không ô nào chứa "VPI".
+
+### Việc 4 — tỷ giá, phương án (b)
+**Chặn được một sai số 26.500 lần.** Tiêu đề cột tracker ghi "Đơn giá (USD/KG)"
+nhưng 4 cột chứa LẪN giá VNĐ. Ví dụ cột L đợt "Giải tình EYANG" (ĐÔNG NAM):
+dòng sheet 21-25 là 1,65-6,40 (USD thật), dòng 31-38 là 33.636-51.545 (VNĐ,
+thành tiền hàng trăm triệu). Nhân mù thì 2,71 tỷ thành 71.861 tỷ.
+
+Đã dựng: bảng `ty_gia_du_an` (sổ tỷ giá, append-only) + cột `ty_gia_ap_dung`
+chụp xuống từng dòng + hai cột GENERATED `don_gia_vnd` / `thanh_tien_vnd`.
+Số ngoại tệ gốc KHÔNG bị đụng. Dòng chưa chắc trả NULL, không trả 0.
+
+| | dòng | VNĐ |
+|---|---:|---:|
+| VNĐ gốc, không đụng | 842 | 50.698.640.350 |
+| USD quy đổi @26.500 | 168 | 11.638.815.524 |
+| USD treo, cột lẫn tiền | 57 | chưa quy đổi |
+
+Cột `ty_gia` CŨ giữ nguyên nghĩa "tỷ giá NCC tự quy trong báo giá của họ"
+(4 dòng Gnee, tiêu đề ghi "Đơn giá Tính 26300 VNĐ/USD"). Không trộn hai thứ.
+
+### Việc 1 — PR 090 đã nạp
+`I-090-ENG-001-REV43(PR).xlsx` → **437 dòng** (A 137 · B 134 · C 166).
+Kiểm chéo: nhóm A cộng ra 1.411.176 kg, đúng bằng ô tổng phụ dòng 12 đã loại;
+nhóm C ra 230.189 kg, đúng ô tổng phụ dòng 285. Nhóm B = 0 kg vì là bu lông
+tính theo pcs, ô tổng phụ trong tệp cũng trống.
+REV43 mất sheet ẩn DATA nên có 972 ô `#REF!`, nhưng toàn bộ ở cột BH-BR
+(khối pha cắt); cột A-O sạch. Cần bảng pha cắt thì lấy ở REV42.
+
+### Khuôn mã item — tách theo dự án
+090 dùng mã HAI đoạn `I90-A1` (433), có đuôi chữ `I90-A5A` (3), và một mã ba
+đoạn `I90-C87-A` (1). Khuôn cũ đòi ba đoạn nên khớp **0/238** ô tracker 090.
+Không nới chung một khuôn — thử thì `I95-VTC01` (nhãn NHÓM) lọt vào như item.
+Tách `KHUON_MA` theo dự án. Đo lại: 090 **0 → 220 ô giá** (135 mã item);
+095 nạp lại ra **đúng số cũ** 1.067 dòng, VND 842 · USD 225, 912 xếp hạng.
+
+### Nguồn 3 suýt bị đổ rác
+Cột `remarks` mang hai thứ khác nhau: 095 phần lớn là mã kỹ thuật
+`VLC-PL10x2000x12000-SS400`, còn 090 toàn bộ 437 dòng là ghi chú người lập PR.
+Trình nối 5 nguồn đang lấy nguyên cột → sẽ nạp 437 câu ghi chú thành "mã".
+Đã thêm khuôn hình dạng `^[A-Z]{2,4}-\S+( \S+)?$`: 095 giữ 204 mã thật, chỉ
+loại chuỗi `VLC` cụt; 090 ra 0 và không lọt dòng nào.
+
+### Ba màn hình nối vào bộ chọn dự án
+`/anh-xa-ncc`, `/cap-ma`, `/bao-gia-du-an` trước ghi cứng `'095'` ở 8 chỗ nên
+có hai dự án cũng chỉ thấy một. Thêm `lib/duAnHienTai.ts`, nối vào
+`WorkspaceContext`, và sửa `useCallback(..., [])` thành `[duAn]` — thiếu chỗ này
+thì đổi dự án sẽ giữ nguyên số cũ.
+
+### Files
+- MỚI `backend/scripts/ddl_ty_gia_20260824.sql` · `chot_ty_gia_20260824.sql`
+- MỚI `backend/scripts/nap_pr_090_20260824.py`
+- MỚI `frontend/src/lib/duAnHienTai.ts`
+- SỬA `backend/scripts/nap_bao_gia_chi_tiet_20260823.py` (khuôn mã theo dự án)
+- SỬA `backend/scripts/nap_ma_thong_nhat_20260824.py` (khuôn lọc mã kỹ thuật)
+- SỬA 3 trang trong `frontend/src/app/`
+
+### Verify
+```
+psql -c "SELECT code, client FROM \"Project\""      → 2 dự án
+psql -c "SELECT count(*) FROM \"PrDetail\""          → 995 (558 + 437)
+psql -c "SELECT * FROM ty_gia_du_an"                  → 090 và 095, 26.500
+cd frontend && npx tsc --noEmit                       → sạch
+```
+
+### CHƯA XONG — và vì sao
+- **Báo giá 090**: 19 tên NCC đã vào bảng ở trạng thái CHO-DUYET. Trình nạp
+  DỪNG khi chưa có tên nào được duyệt — đây là cổng người duyệt cố ý, không
+  phải lỗi. Anh Hưng duyệt trên `/anh-xa-ncc` (chọn dự án 090) rồi mới nạp được.
+- **Hợp đồng chị Ngần**: 142/144 PDF của 090 là bản SCAN ẢNH, `pdftotext` trả 0
+  ký tự. Đọc được TÊN TỆP (145 tệp duy nhất → 43 hợp đồng, 29 đơn đặt hàng,
+  36 nhà cung cấp) nhưng KHÔNG đọc được số hợp đồng, ngày ký, giá trị, loại
+  tiền hay danh mục vật tư bên trong. Muốn chắc thì phải OCR.
+- **Nối 5 nguồn cho 090**: cả 437 vật tư CHƯA có mã ở bất kỳ nguồn nào
+  (matCode 0, mã kỹ thuật 0). Phải qua `/cap-ma` trước, mà bảng
+  `da_noi_item_matcode` chưa có dòng nào cho 090 — 095 có tệp DA bóc sẵn,
+  090 không có, nên phải tự dựng bước nối item↔matcode.
+- **Nhánh hạ nguồn của CẢ HAI dự án vẫn rỗng**: ContractDetail, PurchaseOrder,
+  PaymentSchedule, Quotation, BidAnalysis, GRN, Inventory = 0 dòng.
+
+### Rollback
+`gunzip -c backups/20260824_2253.sql.gz | psql "$DATABASE_URL"`
+
+---
+
+## 24/08/2026 — UI/UX: một khung cho mọi trang
+
+Anh Hưng: "em sửa phần UI và UX của các trang lại cho chuyên nghiệp nhé."
+
+### Đo trước khi sửa
+
+| Chỗ hỏng | Số đo |
+|---|---|
+| Trang bị thanh menu ĐÈ LÊN nội dung | **6** (thiếu `ml-64`) |
+| Kiểu dựng khung khác nhau cùng tồn tại | **4** |
+| Màu nền vùng nội dung khác nhau | **2** (`#f4f6fb` và `slate-50`) |
+| Trang có trong menu nhưng KHÔNG dựng menu | **1** (`/lich-su-mua-hang`) |
+| Chỗ dùng cỡ chữ dưới ngưỡng (9 / 10 / 10,5px) | **432** |
+| `npm run build` | **hỏng sẵn**, dừng ở bước dựng trang tĩnh |
+
+Gốc của cả sáu lỗi đè là một: thanh menu `position: fixed` nên KHÔNG chiếm chỗ
+trong dòng chảy. Đặt nó vào `flex` rồi trông đợi `flex-1` tự né là sai, mà mỗi
+trang mới lại chép tay đúng cái khung sai đó.
+
+### Đã làm
+
+**1 · Khung dùng chung** — `components/layout/AppShell.tsx` (mới).
+`AppShell` lo khoảng chừa, nền, bề rộng tối đa, đầu trang dính, thanh công cụ,
+và ba trạng thái đang tải / lỗi / rỗng. `AppFrame` là bản trần cho màn chia đôi
+(`/duyet`) và màn có TopNav riêng (`/mua-hang`). Kèm `StatCard`, `EmptyState`.
+**23 trang** dùng khung này; grep `ml-64` trong `app/` và `components/` giờ ra 0.
+
+**2 · Lớp thành phần** — `app/globals.css`.
+Bộ token đã đủ từ 14/08 nhưng không trang nào dùng. Thêm `.card` `.btn` `.input`
+`.select` `.chip` `.tbl` `.note` `.kpi` `.empty` `.page-head`, tất cả chỉ đọc biến
+đã khai, không có số lạ. Thêm 4 biến còn thiếu: `--color-canvas`,
+`--color-surface-card`, `--color-muted`, `--color-brand-hover`.
+Thêm một vòng nét focus duy nhất cho mọi thứ bấm được, và tôn trọng
+`prefers-reduced-motion`.
+
+**3 · Thanh menu** — 21 mục, màn 800px chỉ hiện 13, cụt ngang không dấu hiệu gì.
+Nay: nhóm gấp/mở được (nhớ trong `localStorage`, nhóm chứa trang đang mở luôn
+bung), mục cao 44px → 36px, dải mờ ở mép báo còn nội dung khuất. Tách 3 mục dọn
+dữ liệu (ánh xạ NCC / cấp mã / check mã) ra nhóm riêng — trước chúng nằm lẫn
+trong chuỗi 1→6 nên đọc như thể có 16 bước.
+
+**4 · Sàn cỡ chữ 11px** — trả 428 chỗ dùng 9 / 10 / 10,5px về một sàn.
+Chưa lên 12px như tài liệu đặt: bảng dày (ma trận so giá `/duyet`, bảng thanh
+toán 16 cột) sẽ tràn ngang, muốn lên nữa phải dựng lại bề rộng cột.
+
+**5 · Việt hoá nhãn** — 38 tiêu đề cột + ~25 nhãn khác. Giữ nguyên ký hiệu
+thương mại quốc tế: L/C, ETD, ETA, T/T, DP, QC, PO, PR, RFQ, MST, VAT.
+
+**6 · Vá `npm run build`** (hỏng sẵn, không phải do đợt này).
+Kiểm chứng: trả lại bản gốc `/kiem-tra-ton-kho` thì build vẫn gãy, chỉ đổi sang
+`/lich-su-mua-hang`. Next 16 bắt `useSearchParams()` phải nằm trong ranh giới
+Suspense; 6 trang thiếu. Đã bọc, mỗi trang có khung chờ đúng bằng khung thật.
+
+### Files
+
+- `frontend/src/components/layout/AppShell.tsx` — MỚI: AppShell · AppFrame · StatCard · EmptyState
+- `frontend/src/components/layout/Sidebar.tsx` — nhóm gấp/mở, tách nhóm dọn dữ liệu, nén chiều cao
+- `frontend/src/app/globals.css` — lớp `@layer components`, 4 biến mới
+- 23 trang trong `frontend/src/app/*/page.tsx` — chuyển sang AppShell/AppFrame
+- `frontend/src/components/mua-hang/TrangVatTu.tsx` — chuyển sang AppFrame
+- 40 tệp `.tsx` — nâng sàn cỡ chữ
+
+### Verify
+
+```
+cd frontend && npx tsc --noEmit          # sạch
+cd frontend && npm run build             # ✓ 29/29 trang, XANH LẦN ĐẦU
+cd frontend && npx eslint src            # 11 lỗi — đều CÓ SẴN, đã đối chiếu với HEAD
+```
+Đã soát mắt 23 trang ở 1440×900 và 1280×800.
+
+### Rollback
+
+`git checkout -- frontend/src` (chưa commit).
+
+### Còn nợ
+
+- Sàn cỡ chữ dừng ở 11px, tài liệu đặt 12px — cần dựng lại bề rộng cột mới lên được.
+- 11 lỗi eslint có sẵn: `react/no-unescaped-entities` (6), `setState` trong effect (4),
+  `react-hooks/purity` (1). Không đụng trong đợt này.
+- `/dashboard` vẫn dùng thẻ KPI riêng có biểu tượng, chưa gộp về `StatCard`.
+
+---
+
+## 24/08/2026 — NGUỒN 5: mã thống nhất + màn hình CHECK MÃ
+
+Anh Hưng: bốn nguồn logic cấp mã chạy song song, dựng nguồn thứ 5 sửa lỗi của cả bốn,
+phủ 100% vật tư, tra ngược được về bất kỳ nguồn nào.
+
+**Files:**
+  - backend/scripts/lib_van_tay.py — MỚI, vân tay vật tư
+  - backend/scripts/ddl_ma_thong_nhat_20260824.sql — MỚI, 2 bảng
+  - backend/scripts/nap_ma_thong_nhat_20260824.py — MỚI, nạp từ 4 nguồn
+  - backend/src/controllers/checkMaController.js — MỚI, 2 endpoint
+  - frontend/src/app/check-ma/page.tsx — MỚI, màn hình CHECK MÃ
+  - frontend/src/lib/api.ts · Sidebar.tsx
+  - docs/NGUON-5-MA-THONG-NHAT-20260824.md — MỚI
+
+**Vân tay** `<LOẠI>|<CỠ>|<MÁC>|<VẬT LIỆU>` — lấy ý tưởng tự-mô-tả của nguồn 3 (PR),
+khuôn mã ngắn của nguồn 1, tên chuẩn hoá của nguồn 2, vết kiểm toán của nguồn 4.
+Cùng vân tay ⇒ cùng vật tư.
+
+**Kết quả:** 1.552 vật tư nhận diện được · 1.919 mã tra chéo · 196 vật tư nối ≥2 nguồn ·
+**118 vật tư đang mang nhiều mã trong cùng một hệ** — lỗi mà bốn nguồn cũ không nguồn nào
+tự thấy.
+
+**Năm lỗi tự tìm ra khi dựng:** thiếu chiều vật liệu (inox/thường bị gộp) · hệ inch
+`3/4"` đọc thành `3x4` · ký hiệu tiêu chuẩn `A194` lọt vào kích thước · chỉ lấy 3 số nên
+thép L dài 6000 và 12000 gộp làm một · **chữ số của chính mã lọt vào cỡ** —
+`VLC.P008.001` đẻ vân tay `PL|8x1500x12000x008.001|…`, lỗi này CHE GIẤU trùng lặp,
+sửa xong số vật tư trùng mã nhảy 57 → 118.
+
+**Một báo động giả đã siết:** mã dấu chấm và mã PR là hai HỆ khác nhau, không phải cấp
+trùng. Cảnh báo chỉ kêu khi trùng trong cùng một hệ.
+
+**Giới hạn nói thẳng:** phủ 100% vật tư CÓ MÔ TẢ. 7.159 mã lịch sử không có tên ở bất kỳ
+đâu thì không logic nào tính được vân tay.
+
+**Verify:** gõ `VLC-L100X100X10x12000-SS400` ra đủ 3 nguồn · 0 vân tay lẫn chữ số của mã ·
+0 vân tay mồ côi · `npx tsc --noEmit` sạch · `/check-ma` 200
+**Rollback:** `DROP TABLE ma_thong_nhat_nguon, ma_thong_nhat;` + gỡ route + xoá trang
+
+---
+
+## 24/08/2026 — Sửa nốt lớp danh từ: 144 mã tất định + 7 kết luận đúng
+
+Anh Hưng: "em sửa nốt cho anh nhé".
+
+**Files:** backend/scripts/lib_suy_cum.py · backend/scripts/ap_cum_chuan_20260824.py
+
+**Sáu lỗi sửa trong đợt này, mỗi lỗi tự tìm bằng cách soi kết quả:**
+
+1. **Danh từ chỉ neo ở ĐẦU chuỗi** → `2_1/2"_BLIND_FLANGE` trượt hết (mở đầu bằng cỡ),
+   rơi xuống tên Việt "BÍCH" → mặt bích BỊT bị gán cụm mặt bích RỖNG. Nay quét cả chuỗi,
+   lấy danh từ xuất hiện SỚM NHẤT, cùng vị trí thì mẫu dài thắng — nên "blind flange"
+   thắng "flange", "nut bit" thắng "nut".
+2. **Dấu ngăn không tách từ** → "BLIND_FLANGE" dính liền. Đưa `_ - / " . #` về khoảng trắng.
+3. **Chữ số sau danh từ chặn ranh giới** → `ELBOW90`, `TEE50` không khớp. Nới `(?![a-z])`.
+4. **Danh từ làm định ngữ bị nhận nhầm là loại chính** → `HEX WASHER HEAD SCREW` gán
+   long đen, trong khi đó là con VÍT có mũ hình long đen. Bỏ qua danh từ đi liền trước
+   `head/type/style/shape`.
+5. **Họ cần cỡ mà không gắn cỡ** → `BL.M.001` sai khuôn. Và lấy "số đầu tiên" thì
+   `UBOLT_DN40_M10` ra `M040` (đường kính ống) thay vì `M010` (cỡ ren). Nay họ `BL.M`/
+   `BL.RE` lấy đúng cỡ ren.
+6. **Lớp độ-giống luôn trả về gì đó, kể cả khi sổ không có chỗ hợp** → "LINER CLAMP"
+   bị đẩy vào `VLP.SON` (sơn), "ladder tread" vào `BAH.KIBH` (kính bảo hộ). Cả 5 ca đều
+   dưới 0,25. Đặt SÀN 0,25: dưới sàn thì kết luận "sổ chưa có cụm hợp, cần đặt cụm mới" —
+   đó cũng là kết luận ĐÚNG, còn hơn gán bậy.
+
+**Thêm 3 luật có bằng chứng trong sổ** cho loại mà tên Việt–Anh không giống nhau về mặt
+chữ nên độ-giống không bắc cầu được: `expanded metal → VLC.TDGI` (sổ: "Thép dập giãn") ·
+`union → VTS.RCRE` ("Rắc co ren DN50") · `ladder → VLC.BT` ("Bậc thang dập lỗ nổi").
+Việc này gỡ 8 dòng khỏi diện gắn cờ.
+
+**Kết quả cuối:** 144/151 có mã tất định · 7 dòng kết luận cần đặt cụm mới ·
+**0 va chạm · 0 trùng nhau · 0 sai khuôn**. Ba lớp: danh từ 96 · luật kích thước 21 ·
+độ giống 27.
+
+**Soát tay toàn bộ theo cụm:** phụ kiện ống 17 · long đen inox 16 · ê cu 15 · gioăng 10 ·
+grating 8 · mặt bích rỗng 7 · mặt bích bịt 5 — đều đúng loại vật tư.
+
+**7 dòng còn lại** là vật tư sổ chưa từng có: lưới cước xanh ×2 · liner clamp Techline ×3 ·
+flexolet ×1 · tubing 3/8" ×1.
+
+**Verify:** 144 mã, 0 va chạm/trùng/sai khuôn · soi tay NUT/WASHER/FLANGE/ELBOW/TEE/
+BOLT/SCREW/PL/RB đều đúng loại
+**Rollback:** `python3 scripts/de_xuat_cap_ma_20260823.py --du-an 095 --ghi`
+
+---
+
+## 24/08/2026 — CỤM CHUẨN: sinh mã tất định, 151/151
+
+Anh Hưng chốt: "lấy cụm trội của sổ làm cụm CHUẨN cho mỗi loại vật tư".
+
+**Đổi bài toán.** Hai vòng trước em đo "máy có đoán trúng cụm người xưa chọn không" —
+đoán LỊCH SỬ, mà lịch sử mâu thuẫn nên trần luôn dưới 100%. Với item chưa có mã thì
+không tồn tại đáp án có sẵn; `VLC.T012` và `VLC.TT12` đều đúng. Nên chuyển từ ĐOÁN
+sang ĐỊNH NGHĨA: chốt cụm chuẩn thì mã thành hàm tất định của quy cách.
+
+**Files:**
+  - backend/scripts/dung_bang_cum_chuan_20260824.py — MỚI, dựng bảng cụm chuẩn từ sổ
+  - backend/scripts/ap_cum_chuan_20260824.py — MỚI, áp bảng, sinh mã
+  - backend/scripts/lib_suy_cum.py — thêm lớp danh từ chỉ loại + lọc chú thích hoá học
+  - docs/BANG-CUM-CHUAN-20260824.tsv — MỚI, 425 cụm chuẩn, soát được bằng mắt
+  - docs/QUY-LUAT-MA-VAT-TU-20260824.md — thêm Phần 3
+
+**Ba lớp, lớp trên thắng, mỗi dòng để lại một câu căn cứ đọc trong một giây:**
+  1. Luật kích thước (21 dòng) — PL/CHS/RB/L/C/U/RHS/SHS/H + số
+  2. Danh từ chỉ loại (68 dòng) — NUT/WASHER/FLANGE/ELBOW… + biến thể inox
+  3. Độ giống với vật tư trong sổ (62 dòng)
+
+**Kết quả: 151/151 = 100% có mã · 0 va chạm · 0 trùng nhau · 0 sai khuôn.**
+
+**Ba lỗi tự tìm ra và sửa trong lúc làm:**
+1. Khớp chuỗi con: "nut" lọt vào giữa từ khác nên `nut → VLP.GRGA 20%`, `ecu → COC.LCUA
+   100%`. Sửa thành khớp theo ranh giới từ.
+2. Chú thích `(% C min 0.04%)` lấn át từ chỉ loại — `3"_FLANGE` bị gán `VLC.O003`
+   (thép ống), `PL2(14Ga)` gán `VLC.O002`. Lọc chú thích trước khi lấy đặc trưng.
+   Chỉ số tổng GIẢM 82,6% → 80,9% nhưng vật tư gán ĐÚNG hơn — chú thích giúp trúng
+   lịch sử nhưng làm sai loại vật tư.
+3. 15 dòng `NUT-…` bị gán `BL.BULO` (bu lông) vì chuỗi giống bu lông hệ inch. Ê cu
+   thành bu lông là sai vật tư. Thêm lớp danh từ: nay `NUT-1/2"-A563` → `BL.ECU`,
+   `NUT-3/4"-TP309S` → `BL.ECIN` (inox tự tách đúng).
+
+**Chứng minh 100% ĐOÁN TRÚNG LỊCH SỬ là bất khả thi** — sáu phép đo, đều là giới hạn
+của SỔ: 2,6% mô tả y hệt trỏ hai cụm · 10,2% họ chỉ xuất hiện một lần · 6,1% họ có 1-2
+ví dụ · 67/230 họ (29%) dính cặp không phân biệt nổi · trùng 100% từ đặc trưng
+(`BL.M`↔`BL.U`, `VLC.T`↔`VLC.TT`) · ê cu nằm ở ba cụm.
+
+**Còn sai sót đã biết:** `BLIND_FLANGE` (mặt bích bịt) đang gán `VLP.MBTH` (mặt bích
+rỗng) — sai PHÂN LOẠI PHỤ, cùng họ mặt bích. Vì quy cách bắt đầu bằng chữ số
+(`2_1/2"_BLIND_FLANGE`) nên luật danh-từ-đứng-đầu không bắt được, rơi xuống tên
+tiếng Việt "BÍCH". Chưa sửa, nêu để anh biết.
+
+**Verify:** 151/151 có mã · 0 va chạm/trùng/sai khuôn · soi tay nhóm NUT, WASHER,
+FLANGE, ELBOW, PL đều đúng loại
+**Rollback:** `python3 scripts/de_xuat_cap_ma_20260823.py --du-an 095 --ghi`
+
+---
+
+## 24/08/2026 — Bộ suy cụm HỌC TỪ DỮ LIỆU: độ phủ 100%
+
+Anh Hưng: "em tự tìm cách học từ những gì đang có để phát triển cho phần mới, chứ cứ
+mới lại hỏi thế này thì anh tự đặt mã còn nhanh hơn em đi nghĩ rồi hỏi."
+
+**Nhận sai hướng cũ.** Em viết luật bằng tay rồi chỗ nào không viết được thì đẩy sang
+anh — trong khi sổ đã chứa sẵn câu trả lời (`BL.ECU` đang có "Ê cu/ Nuts",
+`VLP.GIOA` đang có gioăng). Làm lại theo hướng học từ ví dụ.
+
+**Files:**
+  - backend/scripts/lib_suy_cum.py — MỚI, thư viện hai lớp + bảng gộp họ đồng nghĩa
+  - backend/scripts/de_xuat_cum_hoc_20260824.py — MỚI, bộ sinh đề xuất
+  - frontend/src/app/cap-ma/page.tsx — nhãn ba mức đổi sang dải TIN CẬY thực đo
+  - docs/QUY-LUAT-MA-VAT-TU-20260824.md — viết lại, thêm Phần 2
+
+**Bộ học 5.087 cặp (mô tả → mã), 443 họ cụm** — gom mọi nguồn, kể cả hai nguồn trước
+đây bỏ quên: `MatCode.nameKetoan` (2.114 mô tả thứ hai, độc lập) và diễn giải kế toán
+trong `da_phieu_nhap_ke_toan` (406).
+
+**Kiến trúc:** lớp 1 luật kích thước tất định → lớp 2 láng giềng gần nhất trên đặc trưng
+từ + n-gram ký tự 3–4, trọng số IDF, bỏ phiếu 5 láng giềng. Luôn trả về một cụm.
+
+**Tách đôi bài toán** thay vì đoán một cục: họ cụm là phân loại (học được), con số kích
+thước là trích xuất (tất định). Đoán một cục 60,6% → tách ra riêng họ đạt 78,1%.
+
+**Kiểm chéo 5 phần, chia theo MÃ** (chia theo dòng sẽ rò rỉ vì một mã có 2-3 mô tả):
+78,1% → **82,6%** sau khi gộp 21 cặp họ đồng nghĩa → **91,8%** nếu bỏ 10% họ chỉ xuất
+hiện một lần. Theo mật độ: ≥50 ví dụ **95,9%** · 10-49 **91,1%** · 3-9 **90,3%** ·
+1-2 **63,7%** · 0 ví dụ **0%**.
+
+**Điểm tin cậy hiệu chuẩn đúng:** ≥0,8 → 90,0% · 0,6-0,8 → 61,2% · 0,4-0,6 → 37,2% ·
+<0,4 → 12,8%.
+
+**Kết quả trên 151 dòng thật:** nhận cụm **151/151 = 100%** · mã đầy đủ 138/151 = 91,4% ·
+**0 va chạm · 0 trùng nhau · 0 sai khuôn**. Chia theo tin: 30 ≥0,8 · 64 vừa · 57 thấp.
+Đã nạp hết vào `/cap-ma`, không còn dòng trắng.
+
+**Chứng minh 100% ĐỘ CHÍNH XÁC là bất khả thi** — ba phép đo, đều là giới hạn của SỔ
+chứ không phải của thuật toán: 2,6% mô tả y hệt trỏ hai cụm khác nhau · 10,0% họ chỉ
+xuất hiện đúng một lần · 21 cặp họ đồng nghĩa (`VLC.T`↔`VLC.TT`, `VLP.SON`↔`VLP.SOHP`…).
+
+**Ca sai đáng nhớ:** `3"_FLANGE_#150_SORF` → `VLC.O003` vì đọc *3 inch* thành đường kính
+ống. Tin cậy 0,38, nằm đúng nhóm thấp — lý do phải giữ điểm tin cậy.
+
+**Verify:** `npx tsc --noEmit` sạch · `/cap-ma` 200 · 213 mã đã duyệt còn nguyên
+**Rollback:** chạy lại `de_xuat_cap_ma_20260823.py --ghi` để về đề xuất luật-tay cũ
+
+---
+
+## 24/08/2026 — Nối 213 mã anh Hưng vừa duyệt vào dữ liệu dự án
+
+Anh Hưng duyệt trọn nhóm "cụm rõ" trên `/cap-ma` — 213/364 mã. Còn 151 (92 nhiều cụm
+cạnh tranh + 59 chưa có cụm) anh xử lý tiếp.
+
+**Phát hiện khi update:** mã đã vào đủ `MatCode` + `MatCodeMap` + cột gạch nối (9.658 →
+9.871 ở cả hai bảng) nhưng **bảng nối và dòng PR chưa biết gì** — 364 dòng vẫn ghi
+`CHUA-CO-MA`, 213 dòng `PrDetail.matCode` vẫn NULL. Duyệt mã và nối mã là hai việc khác nhau.
+
+**Files:**
+  - backend/scripts/noi_ma_da_cap_20260824.sql — MỚI, nối mã + nới ràng buộc
+
+**Thêm trạng thái `CAP-MOI`.** Ràng buộc cũ buộc
+`(ket_qua='NOI-DUY-NHAT') = (mat_code IS NOT NULL)` — chỉ dòng MÁY NỐI TRÙNG mới được
+mang mã. Gán nhãn đó cho 213 mã cấp mới là khai man nguồn gốc. Nay cột sinh
+`chinh_thuc` tính cả `CAP-MOI`, ràng buộc nới theo, lai lịch giữ nguyên.
+
+**Kết quả:** liên kết chính thức 107 → **320/558** · `PrDetail` có mã (cả hai hệ)
+107 → **320** · còn 238 chờ (151 chưa có mã + 87 đa ứng viên) · **0 mã mồ côi**.
+Cân đối 107 + 213 + 151 + 87 = 558 ✓. Bốn chốt an toàn trong script đều đạt.
+
+**213 dòng cho sổ DA** xuất ra `docs/tra-ve-DA-20260823/ma-cap-moi-095-dan-vao-so-DA.tsv`,
+đánh số tiếp từ 7. Phần mềm KHÔNG ghi vào vault.
+
+**Verify:** dải bước trên `/bao-gia-du-an` tự cập nhật theo số thật.
+**Rollback:** `UPDATE da_noi_item_matcode SET ket_qua='CHUA-CO-MA', mat_code=NULL WHERE ket_qua='CAP-MOI';`
++ `UPDATE "PrDetail" SET "matCode"=NULL WHERE "matCodeSource"='CAP-MA-DA-20260824';`
+
+---
+
+## 23/08/2026 — Cấp mã vật tư cho 364 item chưa có mã
+
+Anh Hưng: "danh mục vật tư chưa có mã thì em tạo đi."
+
+**Phân định trước khi làm:** 451 item chưa nối được mã chia làm hai nhóm KHÁC HẲN nhau.
+364 dòng `CHUA-CO-MA` là chưa có mã nào phù hợp — đây mới là nhóm cần cấp. 87 dòng
+`DA-UNG-VIEN` thì mã ĐÃ TỒN TẠI, chỉ là máy thấy nhiều ứng viên; cấp mã mới cho nhóm
+này là đẻ ra mã trùng vật tư đã có. Nhóm 87 cần người chọn, không cấp mới.
+
+**Files:**
+  - backend/scripts/ddl_cap_ma_20260823.sql — MỚI, bảng `da_cap_ma_de_xuat`
+  - backend/scripts/de_xuat_cap_ma_20260823.py — MỚI, bộ sinh đề xuất
+  - backend/scripts/xuat_ma_cho_so_DA_20260823.py — MỚI, xuất dòng cho DA dán vào sổ
+  - backend/src/controllers/capMaController.js — MỚI, 3 endpoint
+  - backend/src/routes/procurementRoutes.js — đăng ký /cap-ma
+  - frontend/src/app/cap-ma/page.tsx — MỚI, màn hình duyệt
+  - frontend/src/lib/api.ts — 3 hàm + kiểu
+  - frontend/src/components/layout/Sidebar.tsx — mục "Cấp mã vật tư"
+
+**Kết quả 364 dòng:** 213 máy đề xuất được (cụm rõ, tiền lệ rõ) · 92 nhiều cụm cạnh
+tranh · 59 chưa có cụm nào hợp. **0 va chạm** với 9.658 mã đang có, 0 trùng nhau,
+0 sai khuôn. Nạp lại không nhân đôi.
+
+**Máy KHÔNG làm ba việc:** không đẻ cụm mới · không chọn giữa các cụm đang cạnh tranh ·
+không ghi vào sổ DA trong vault.
+
+**Ba lỗi tự phát hiện khi làm:**
+1. Biểu thức `\bM(\d{1,2})\b` không khớp `BOLT-M12x40` vì sau `12` là chữ `x` nên mất
+   ranh giới từ → báo nhầm 85% "chưa có quy ước". Sửa thành lookahead `[xX×\-\s.]`.
+   Đặt được tăng 35 → 92 dòng.
+2. Bỏ sót tiền lệ bu lông hệ inch → cụm `BL.BULO` (sổ DA vừa cấp BL.BULO.364, cụm có
+   90 mã). Thêm luật: 92 → 213 dòng.
+3. **`max(số)+1` sinh ra `BL.BULO.27131` và `VLC.P010.7301`** — vô nghĩa. Nguyên nhân:
+   7.159 mã lịch sử không tên nạp 22/08 mang số lạc khổ (BL.BULO có 4 mã 5 chữ số
+   14070–27130 bên cạnh dải sống 3 chữ số 008–364). Sửa: chỉ nối tiếp dải có BỀ RỘNG
+   PHỔ BIẾN NHẤT. Đối chứng ba lần với sổ DA đều khớp — sổ cấp BL.BULO.364 → em nối 365;
+   VLC.P010.313 → 314; VLC.BODA.80 → 81.
+
+**Lỗ hổng tự vá:** bấm "Bỏ duyệt" ban đầu chỉ đổi trạng thái, mã đã ghi vào danh mục
+nằm lại thành mã mồ côi. Nay gỡ luôn khỏi `MatCode` + `MatCodeMap`, nhưng CHỈ gỡ mã do
+chính đợt cấp này sinh ra và CHƯA chỗ nào dùng (kiểm PrDetail, bảng nối, phiếu nhập).
+
+**Hai hệ mã:** mã mới cấp vào ĐỦ CẢ HAI — dấu chấm cho kế toán, gạch nối cho hệ thống.
+Ghi từ điển `MatCodeMap` TRƯỚC rồi mới ghi `MatCode`, vì trigger đọc từ điển để điền
+cột gạch nối. Luật đổi mã cũ vẫn chỉ nằm ở `lib_ma_vat_tu.py`; ở đây mã do chính ta
+sinh, đã qua CHECK khuôn nên phép thay `.`→`-` là không mơ hồ, vẫn kiểm va chạm.
+
+**Verify:** duyệt thử I95-VDK-015 → VLC.P020.104 + VLC-P020-104, mappingStatus DE-XUAT,
+có trong từ điển soDoan=3. Bỏ duyệt → biến khỏi cả 3 chỗ, MatCode và MatCodeMap về đúng
+9.658. Đã xoá dòng thử; bảng để 364 CHO-DUYET cho anh Hưng bắt đầu từ trang trắng.
+`npx tsc --noEmit` sạch · `/cap-ma` 200.
+**Rollback:** `DROP TABLE da_cap_ma_de_xuat;` + `DELETE FROM "MatCode" WHERE source='CAP_MA_DA_20260823';`
+
+---
+
+## 23/08/2026 — Sửa mất thanh menu + chia lại Báo giá theo đúng mạch việc
+
+Anh Hưng: "mở ra thì bị mất thanh menu bar: báo giá nhà cung cấp, ánh xạ nhà cung cấp.
+… em cần làm theo danh sách các báo giá đã up … Sau đó chuyển sang chọn NCC căn cứ vào báo giá."
+
+**Lỗi 1 — mất thanh menu.** App KHÔNG có layout chung dựng Sidebar; root layout chỉ bọc
+provider, mỗi trang tự bọc vỏ `<div className="flex h-screen"><Sidebar /><main>…</main></div>`.
+Hai trang mới của em thiếu vỏ này nên mở ra trắng menu. Đã thêm cho cả
+`/bao-gia-du-an` và `/anh-xa-ncc`. (Đối chứng: `/don-hang` sẵn có cũng bị Sidebar che
+nội dung ở khung 800px — đó là hành vi chung của app ở khung hẹp, không phải lỗi mới.)
+
+**Lỗi 2 — sai mạch việc.** Em dựng màn hình xoay quanh ITEM, trong khi việc thật xoay
+quanh ĐỢT BÁO GIÁ: có hồ sơ báo giá đã nhận trước, rồi mới căn cứ vào đó chọn NCC.
+Chia lại thành hai thẻ đúng thứ tự:
+  · Thẻ 1 · DANH SÁCH BÁO GIÁ — 88 đợt: NCC chào, số item, số dòng giá, tiền tệ,
+    đã chốt bao nhiêu, cờ nghi vấn/ngoài sổ. Mở một đợt xem toàn bộ giá của đợt đó,
+    có nút "Chọn nhà cung cấp cho đợt này →" nhảy thẳng sang thẻ 2 kèm bộ lọc đợt.
+  · Thẻ 2 · CHỌN NHÀ CUNG CẤP — mặc định lọc "Còn phải chọn", bấm Chọn ngay trên
+    dòng báo giá. Lọc thêm theo đợt / phân mục / tìm item.
+
+**Files:**
+  - backend/scripts/ddl_chon_ncc_20260823.sql — MỚI, bảng `da_chon_ncc`
+  - backend/src/controllers/baoGiaDuAnController.js — thêm danh sách đợt + endpoint chọn
+  - backend/src/routes/procurementRoutes.js — PATCH /api/v1/bao-gia-du-an/chon
+  - frontend/src/app/bao-gia-du-an/page.tsx — viết lại 2 thẻ + vỏ Sidebar
+  - frontend/src/app/anh-xa-ncc/page.tsx — thêm vỏ Sidebar
+  - frontend/src/lib/api.ts — DotBaoGia, DaChon, chonNccTheoBaoGia
+
+**`da_chon_ncc` khoá ngoại trỏ vào ĐÚNG DÒNG báo giá** (du_an+nguon_tep+dot+so_dong+cot),
+không chỉ lưu mã NCC. Nhờ vậy không chốt được một báo giá không tồn tại, và luôn truy
+được về đúng ô trong workbook đã căn cứ. Endpoint còn chặn chọn nhầm ô của item khác,
+và không cho chốt NCC chưa có mã trong sổ.
+
+Bước 5 của dải bước nay lấy số thật: `{đã chốt}/{item so sánh được}`.
+
+**Verify:** chốt thử I95-VTC01-084 → đợt "Giải tình MCL" ô L15 → MCL 0,593 USD/KG hạng 1,
+ghi đúng vào CSDL, đếm trên màn hình chạy 194→193 và 0→1. Đã xoá dòng thử sau khi kiểm
+(đó là thao tác của em, không phải quyết định của anh Hưng) — `da_chon_ncc` về 0 dòng.
+`npx tsc --noEmit` sạch · cả hai trang 200.
+**Rollback:** `DROP TABLE da_chon_ncc;` + hoàn 2 trang
+
+---
+
+## 23/08/2026 — Màn hình Báo giá dự án: 1.067 dòng giá hiện lên được
+
+Anh Hưng: "anh chưa thấy hiện báo giá, em cho hiện báo giá và các bước tương ứng đi".
+
+**Chẩn đoán:** cả 4 bảng Module 3 đọc (`BidAnalysis` · `BidQuoteItem` · `BidQuoteVendor` ·
+`BidQuoteOffer`) đều **0 dòng** — bị xoá trong đợt nạp lại 22/08. Giá thật nằm ở
+`da_bao_gia_chi_tiet`, chưa màn hình nào đọc. Nên mở `/duyet` hay `/bao-gia` đều trắng.
+
+**Files:**
+  - backend/src/controllers/baoGiaDuAnController.js — MỚI
+  - backend/src/routes/procurementRoutes.js — GET /api/v1/bao-gia-du-an
+  - frontend/src/app/bao-gia-du-an/page.tsx — MỚI, màn hình chính
+  - frontend/src/lib/api.ts — fetchBaoGiaDuAn + kiểu dữ liệu
+  - frontend/src/components/layout/Sidebar.tsx — mục "2b · Báo giá dự án"
+  - frontend/src/components/bid/BidListSidebar.tsx — sửa trạng thái rỗng của /duyet
+
+**Dải "các bước tương ứng" tính từ số liệu thật, không cắm cứng:**
+Nhập PR 558 → Nối mã vật tư 107/558 (451 chờ duyệt, tô hổ phách) → Ánh xạ NCC 48/57
+(bấm sang được) → Báo giá 1.067 dòng · 382 item · 194 so sánh được → Chọn NCC "chưa giao".
+
+**"Rẻ nhất" chỉ so TRONG CÙNG một đơn vị tiền và cùng cơ sở tính**, và bỏ dòng gắn cờ
+nghi vấn. Đo trên item I95-VTC01-084: hai dấu rẻ nhất nằm ở hai nhóm riêng — MCL
+0,59 USD/KG và Hùng Nguyên 16.909 VND/KG. Dòng NGỌC HIẾU 0,67 "VND/KG" tô vàng và
+KHÔNG được chấm rẻ nhất dù là số nhỏ nhất màn hình — đúng cái bẫy cần tránh.
+Chỉ tô rẻ nhất khi nhóm đơn vị đó có từ 2 báo giá trở lên; một mình một đơn vị thì
+không có gì để so.
+
+**Sửa trạng thái rỗng của /duyet:** trước đây mọi trường hợp trắng bảng đều báo
+"Không có đợt nào khớp bộ lọc" — sai nguyên nhân khi thực tế là KHÔNG CÓ dữ liệu.
+Nay tách hai ca: lọc quá tay thì giữ nguyên câu cũ; không có dữ liệu thì nói thẳng
+và cho nút sang Báo giá dự án.
+
+**Mỗi dòng giá truy được về đúng một ô** trong workbook (cột `Ô nguồn`, vd `L15`, `P13`)
+— cãi nhau còn có bằng chứng.
+
+**Verify:** `/bao-gia-du-an` 200 · `/duyet` 200 · `npx tsc --noEmit` sạch ·
+xem tận mắt trên trình duyệt: 1.067 / 382 / 194 / 912 khớp số trong CSDL
+**Rollback:** xoá trang + route + hoàn `BidListSidebar.tsx`
+
+---
+
+## 23/08/2026 — Bóc giá chào theo khối NCC: 1.067 dòng, Module 3 có cái để so sánh
+
+Anh Hưng duyệt xong 57 tên ánh xạ (48 duyệt → 38 mã · 9 ngoài sổ). Bóc lại 130 đợt của
+tracker 095 theo ĐÚNG khối nhà cung cấp thay vì cột dự toán.
+
+**Kết quả:** `da_bao_gia_chi_tiet` 1.067 dòng · 88 đợt · 382 item có giá ·
+**194 item so sánh được từ 2 NCC trở lên** · 1.061 (99,4%) nối được mã NCC ·
+912 dòng mang xếp hạng phòng TM tự chấm · 0 item mồ côi · 0 mã NCC lạ · nạp lại không
+nhân đôi. `da_bao_gia` giữ nguyên 908 dòng (lệnh anh Hưng), có chốt CHECK trong DDL.
+
+**Đính chính:** con số "1.231 ô đơn giá" nêu 22/08 là thổi phồng — đếm lẫn dòng Xếp hạng.
+Phân rã đúng 1.231 = 1.071 ô giá item + 154 ô Xếp hạng + 2 Tổng + 2 "Phục Vụ SX" + 2 ô gộp.
+Cũng đính chính: giá NGỌC HIẾU 13.636,36 nêu hôm qua là của item -008, không phải -004.
+
+**Ba lỗi của chính bộ bóc, tự phát hiện và sửa trong lúc làm:**
+1. Biểu thức lọc item `-\d+$` loại nhầm `I95-VTC02-022A` (item có thật trong PrDetail)
+   → nới thành `-\d+[A-Z]?$`, thu thêm 2 ô giá.
+2. Tiêu đề "Đơn giá Tính 26300 VNĐ/USD" bị đọc thành USD — thực ra là giá ĐÃ QUY RA VNĐ,
+   phần "VNĐ/USD" là TỶ GIÁ. Bắt mẫu tỷ giá trước khi xét chữ 'usd'; thêm cột `ty_gia`.
+   4 dòng chuyển đúng từ USD sang VND.
+3. Cảnh báo "bỏ 42 cột" gây hiểu nhầm — 41 cột rỗng không mất gì. Sửa để chỉ báo cột
+   THẬT SỰ làm rơi giá: còn đúng 1 cột, 4 ô.
+
+**Cố ý không nạp 4 ô** ở sheet "WINWIN grating" cột AE: đó là bảng báo giá gốc của NCC
+dán vào từ cột Z, LỆCH ĐÚNG MỘT DÒNG so với khối chuẩn (r12 cột A là VTC03-001 GRATING
+32X5 nhưng AA12 là GRATING 44X5) — ghép vào sẽ gán sai giá cho từng item. Bốn giá đó đã
+có sẵn, đúng dòng, ở khối chuẩn K/L/M của chính WINWIN.
+
+**8 dòng gắn cờ `nghi_van`** — nguồn sai nhãn, không phải bóc sai: sheet "Giải tình MCL"
+cột O ghi "Đơn giá trước VAT (VNĐ/KG)" nhưng giá 0,667 cùng độ lớn với MCL 0,625 USD/KG
+và APEC 0,674 USD/KG trong cùng đợt cùng item → nhãn VNĐ gần như chắc sai. KHÔNG sửa số,
+chỉ gắn cờ để không đầu độc màn hình so sánh (0,667 đ/kg sẽ luôn thắng "rẻ nhất").
+
+**Files:**
+  - backend/scripts/ddl_bao_gia_chi_tiet_20260823.sql — MỚI
+  - backend/scripts/nap_bao_gia_chi_tiet_20260823.py — MỚI
+  - docs/TRACKLOG-DU-AN.md — cập nhật bước 2
+  - docs/tra-ve-DA-20260823/ — 3 danh sách ngoại lệ (KHÔNG commit, kho công khai)
+
+**Không quy đổi tiền tệ.** VND 842 · USD 225 dòng, khác cả cơ sở tính (KG/PSC/CIF) và
+tình trạng VAT. Quy đổi cần tỷ giá + quyết định nghiệp vụ, không phải việc của bộ nạp.
+
+**Verify:** `psql -c "SELECT count(*) FROM da_bao_gia_chi_tiet"` → 1067 · `da_bao_gia` → 908
+**Rollback:** `DROP TABLE da_bao_gia_chi_tiet;`
+
+---
+
 ## 23/08/2026 — Bảng ánh xạ NCC + tracklog dự án (bước 2 của 095)
 
 Anh Hưng chốt 4 việc sau khảo sát tracker Đức: giữ 908 dòng báo giá cũ · làm bảng ánh xạ

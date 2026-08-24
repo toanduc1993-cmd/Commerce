@@ -98,3 +98,9 @@ coverage/
 # Uploaded files
 uploads/
 tmp/
+
+# 24/08/2026 — KHO NÀY CÔNG KHAI, hai thứ dưới đây không được đẩy lên.
+# Nhật ký lỗi phía trình duyệt: có địa chỉ IP và vết gọi nội bộ.
+backend/errors/
+# Tệp trả về phòng Dự án: chứa TÊN NHÀ CUNG CẤP và ĐƠN GIÁ THẬT của từng đợt chào.
+docs/tra-ve-DA-*/
