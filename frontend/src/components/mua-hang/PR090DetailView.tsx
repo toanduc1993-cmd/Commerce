@@ -188,14 +188,14 @@ const fmt = (v: number, dec = 2) =>
 
 // ─── TABLE CELL BASE STYLE ────────────────────────────────────────────────────
 
-const TD = 'border border-slate-300 text-right text-[9px] px-1 py-0.5 whitespace-nowrap';
+const TD = 'border border-slate-300 text-right text-[11px] px-1 py-0.5 whitespace-nowrap';
 const TH =
   'border border-slate-400 text-center text-[8.5px] font-black px-1 py-1 bg-[#1B365D] text-white whitespace-nowrap';
 const TH2 =
   'border border-slate-400 text-center text-[8px] font-bold px-1 py-0.5 bg-[#2a5298] text-white whitespace-nowrap';
 const TH_FAB =
   'border border-slate-400 text-center text-[7.5px] font-black px-1 py-1 bg-[#0f4c81] text-white whitespace-nowrap max-w-[70px]';
-const TD_LEFT = 'border border-slate-300 text-left text-[9px] px-1 py-0.5 whitespace-nowrap';
+const TD_LEFT = 'border border-slate-300 text-left text-[11px] px-1 py-0.5 whitespace-nowrap';
 const TD_STICKY = `${TD_LEFT} sticky bg-white z-10`;
 
 // ─── BA CỘT DÍNH BÊN TRÁI ─────────────────────────────────────────────────────
@@ -225,7 +225,7 @@ const pin = (k: keyof typeof STICKY_W) => ({
   maxWidth: STICKY_W[k],
 });
 const GROUP_ROW =
-  'bg-[#dbeafe] border border-slate-400 text-[9px] font-black text-[#1B365D] px-2 py-1.5';
+  'bg-[#dbeafe] border border-slate-400 text-[11px] font-black text-[#1B365D] px-2 py-1.5';
 
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 
@@ -272,7 +272,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
       <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2">
         <span className="material-symbols-outlined text-[48px] opacity-30">inventory_2</span>
         <div className="text-sm font-medium">Chưa có dữ liệu PR</div>
-        <div className="text-[10px]">Upload file PR hoặc chọn dự án khác để xem</div>
+        <div className="text-[11px]">Tải tệp PR lên, hoặc chọn dự án khác để xem</div>
       </div>
     );
   }
@@ -285,23 +285,23 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
           <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">
             Format PR 090:
           </span>
-          <div className="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-600">
+          <div className="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600">
             {grandTotalItems} mã vật tư
           </div>
-          <div className="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-600">
+          <div className="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600">
             {fmt(grandTotalWeight / 1000, 1)} tấn
           </div>
-          <div className="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-600">
+          <div className="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600">
             {groups.length} nhóm
           </div>
           <div
-            className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#1B365D]/10 text-[#1B365D]"
+            className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1B365D]/10 text-[#1B365D]"
             title={duAnDangHien.map(([m, n]) => `${m}: ${n} mã`).join('\n')}
           >
             {duAnDangHien.length} dự án
           </div>
           {duAnDangHien.length > 0 && duAnDangHien.length <= 6 && (
-            <div className="flex items-center gap-1 text-[9px] text-slate-500">
+            <div className="flex items-center gap-1 text-[11px] text-slate-500">
               <span className="material-symbols-outlined text-[12px] text-slate-400">folder</span>
               {duAnDangHien.map(([m, n]) => (
                 <span key={m} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono">
@@ -315,7 +315,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
         <div className="ml-auto flex items-center gap-2">
           <button
             onClick={() => setShowAllRevs((v) => !v)}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-bold border transition-all ${
+            className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold border transition-all ${
               showAllRevs
                 ? 'bg-[#1B365D] text-white border-[#1B365D]'
                 : 'bg-white border-slate-300 text-slate-600 hover:border-[#1B365D]'
@@ -339,7 +339,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
       {/* ── Main table area ───────────────────────────────────────────────── */}
       <div className="flex-1 overflow-auto">
         <div className="min-w-max">
-          <table className="border-collapse text-[9px]" style={{ tableLayout: 'auto' }}>
+          <table className="border-collapse text-[11px]" style={{ tableLayout: 'auto' }}>
             {/* ═══════════════ HEADER ═══════════════ */}
             <thead className="sticky top-0 z-20">
               {/* ── Row 1: Column group headers ─── */}
@@ -517,10 +517,10 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                       </td>
                       <td className="border border-slate-400 bg-[#dbeafe]" />
                       <td className="border border-slate-400 bg-[#dbeafe]" />
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalNetQty)}
                       </td>
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalNetWeight)}
                       </td>
                       <td className="border border-slate-400 bg-[#dbeafe]" />
@@ -528,7 +528,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                       {visibleRevs.map((rev) => (
                         <Fragment key={`grp-${group.code}-rev${rev}`}>
                           <td
-                            className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1"
+                            className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1"
                           >
                             {fmt(
                               group.items.reduce(
@@ -538,7 +538,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                             )}
                           </td>
                           <td
-                            className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1"
+                            className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1"
                           >
                             {fmt(
                               group.items.reduce(
@@ -549,10 +549,10 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           </td>
                         </Fragment>
                       ))}
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalQty)}
                       </td>
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalWeight)}
                       </td>
                       <td className="border border-slate-400 bg-[#dbeafe]" />
@@ -650,7 +650,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           <div className="truncate">{item.profile}</div>
                         </td>
                         <td className={`${TD_LEFT} w-28 font-bold text-[#1B365D]`}>{item.grade}</td>
-                        <td className="border border-slate-300 text-center text-[9px] px-1 py-0.5 w-14">
+                        <td className="border border-slate-300 text-center text-[11px] px-1 py-0.5 w-14">
                           {item.unit}
                         </td>
                         <td className={`${TD} w-20`}>{fmt(item.unitWeight)}</td>
@@ -724,16 +724,16 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
               <tr className="bg-[#1B365D] text-white">
                 <td
                   colSpan={6}
-                  className="border border-[#2a5298] sticky left-0 z-10 bg-[#1B365D] text-[9px] font-black px-2 py-2"
+                  className="border border-[#2a5298] sticky left-0 z-10 bg-[#1B365D] text-[11px] font-black px-2 py-2"
                 >
                   TỔNG CỘNG / GRAND TOTAL
                 </td>
                 <td className="border border-[#2a5298]" />
                 <td className="border border-[#2a5298]" />
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.netQty, 0), 0))}
                 </td>
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(
                     groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.netWeight, 0), 0)
                   )}
@@ -743,7 +743,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                 {visibleRevs.map((rev) => (
                   <Fragment key={`grand-rev${rev}`}>
                     <td
-                      className="border border-[#2a5298] text-right text-[9px] font-black px-1"
+                      className="border border-[#2a5298] text-right text-[11px] font-black px-1"
                     >
                       {fmt(
                         groups.reduce(
@@ -759,7 +759,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                     </td>
                     <td
                       key={`grand-rev${rev}-kg`}
-                      className="border border-[#2a5298] text-right text-[9px] font-black px-1"
+                      className="border border-[#2a5298] text-right text-[11px] font-black px-1"
                     >
                       {fmt(
                         groups.reduce(
@@ -775,12 +775,12 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                     </td>
                   </Fragment>
                 ))}
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(
                     groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.totalQty, 0), 0)
                   )}
                 </td>
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(
                     groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.totalWeight, 0), 0)
                   )}

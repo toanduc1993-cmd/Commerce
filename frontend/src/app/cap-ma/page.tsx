@@ -1,0 +1,396 @@
+'use client';
+
+/**
+ * /cap-ma — Duyệt đề xuất cấp mã vật tư cho item chưa có mã
+ *
+ * Mã vật tư là mã ĐÃ KHOÁ. Máy chỉ đề xuất theo đúng luật đầu sổ cấp mã DA
+ * (<TIỀN TỐ>.<CỤM>.<SỐ>, dùng lại cụm có sẵn, số nối tiếp dải đang dùng);
+ * anh Hưng bấm duyệt thì mới thành mã, và vào danh mục ở trạng thái DE-XUAT.
+ *
+ * Máy KHÔNG đẻ cụm mới và KHÔNG chọn giữa các cụm đang cạnh tranh — hai việc đó
+ * là phân loại nghiệp vụ, phải người quyết.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
+import { useWorkspace } from '@/context/WorkspaceContext';
+import { maNganDuAn } from '@/lib/duAnHienTai';
+import {
+  fetchCapMa,
+  capNhatCapMa,
+  duyetHangLoatCapMa,
+  type CapMaResponse,
+  type DongCapMa,
+} from '@/lib/api';
+
+type Loc = 'CHAC' | 'CUM-MO-HO' | 'CHUA-CO-QUY-UOC' | 'DA-DUYET' | 'TAT-CA';
+
+const NHAN_CHAC: Record<string, { chu: string; lop: string; ta: string }> = {
+  // Ba mức = ba dải TIN CẬY đã hiệu chuẩn bằng kiểm chéo 5 phần trên 5.087 cặp
+  // (mô tả → mã) học từ chính sổ. Con số trong ngoặc là độ chính xác THỰC ĐO.
+  CHAC: {
+    chu: 'Tin cao',
+    lop: 'badge-success',
+    ta: 'Tin cậy ≥ 0,8 — đo thực tế đúng 90%. Luật kích thước thì đúng 100%. Duyệt hàng loạt được.',
+  },
+  'CUM-MO-HO': {
+    chu: 'Tin vừa',
+    lop: 'badge-warning',
+    ta: 'Tin cậy 0,4–0,8 — đo thực tế đúng 37–61%. Có đề xuất nhưng anh nên liếc qua trước khi duyệt.',
+  },
+  'CHUA-CO-QUY-UOC': {
+    chu: 'Tin thấp',
+    lop: 'badge-danger',
+    ta: 'Tin cậy < 0,4 — đo thực tế chỉ đúng 13%. Vẫn có đề xuất và các vật tư giống nhất, nhưng phải xem kỹ.',
+  },
+  'THIEU-CUM': {
+    chu: 'Thiếu cụm',
+    lop: 'badge-danger',
+    ta: 'Suy được loại và kích thước nhưng cụm tương ứng chưa tồn tại.',
+  },
+};
+
+export default function CapMaPage() {
+  // Dự án lấy từ bộ chọn ở thanh menu. Trước 24/08 ghi cứng '095' vì chỉ có
+  // một dự án; nay có thêm 25-BRA-I-090 nên ghi cứng là mất một nửa dữ liệu.
+  const { project } = useWorkspace();
+  const duAn = maNganDuAn(project?.code);
+
+  const [d, setD] = useState<CapMaResponse | null>(null);
+  const [dangTai, setDangTai] = useState(true);
+  const [loi, setLoi] = useState<string | null>(null);
+  const [loc, setLoc] = useState<Loc>('CHAC');
+  const [phanMuc, setPhanMuc] = useState('');
+  const [tim, setTim] = useState('');
+  const [dangLuu, setDangLuu] = useState<string | null>(null);
+  const [nhapTay, setNhapTay] = useState<Record<string, string>>({});
+
+  const nap = useCallback(async () => {
+    setDangTai(true);
+    try {
+      setD(await fetchCapMa(duAn));
+      setLoi(null);
+    } catch (e) {
+      setLoi(e instanceof Error ? e.message : 'Không tải được đề xuất');
+    } finally {
+      setDangTai(false);
+    }
+    // [duAn]: đổi dự án ở thanh menu thì phải nạp lại, không giữ số cũ.
+  }, [duAn]);
+
+  useEffect(() => {
+    void nap();
+  }, [nap]);
+
+  async function luu(item: string, trangThai: DongCapMa['trangThai'], maChot?: string | null) {
+    setDangLuu(item);
+    try {
+      await capNhatCapMa({ duAn, item, trangThai, maChot });
+      await nap();
+      setLoi(null);
+    } catch (e) {
+      setLoi(e instanceof Error ? e.message : 'Lưu không được');
+    } finally {
+      setDangLuu(null);
+    }
+  }
+
+  async function duyetHet() {
+    setDangLuu('__hangloat__');
+    try {
+      const r = await duyetHangLoatCapMa(duAn);
+      await nap();
+      setLoi(
+        r.boQua.length
+          ? `Duyệt ${r.soDuyet} mã · bỏ qua ${r.boQua.length} vì mã đã tồn tại`
+          : null
+      );
+    } catch (e) {
+      setLoi(e instanceof Error ? e.message : 'Duyệt hàng loạt không được');
+    } finally {
+      setDangLuu(null);
+    }
+  }
+
+  const dsPhanMuc = useMemo(() => {
+    const s = new Set<string>();
+    d?.dong.forEach((x) => x.phanMuc && s.add(x.phanMuc));
+    return [...s].sort();
+  }, [d]);
+
+  const hienThi = useMemo(() => {
+    if (!d) return [];
+    const q = tim.trim().toLowerCase();
+    return d.dong.filter((x) => {
+      if (loc === 'DA-DUYET') {
+        if (x.trangThai !== 'DA-DUYET') return false;
+      } else if (loc !== 'TAT-CA') {
+        if (x.trangThai !== 'CHO-DUYET') return false;
+        if (loc === 'CHUA-CO-QUY-UOC') {
+          if (x.doChac !== 'CHUA-CO-QUY-UOC' && x.doChac !== 'THIEU-CUM') return false;
+        } else if (x.doChac !== loc) return false;
+      }
+      if (phanMuc && x.phanMuc !== phanMuc) return false;
+      if (q && !`${x.item} ${x.tenVatTu} ${x.profile ?? ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [d, loc, phanMuc, tim]);
+
+  const t = d?.tong;
+  const soChac = t?.theoDoChac['CHAC'] ?? 0;
+  const soMoHo = t?.theoDoChac['CUM-MO-HO'] ?? 0;
+  const soChuaCo = (t?.theoDoChac['CHUA-CO-QUY-UOC'] ?? 0) + (t?.theoDoChac['THIEU-CUM'] ?? 0);
+
+  return (
+    <AppShell
+      eyebrow="Dọn danh mục"
+      title={`Cấp mã vật tư — dự án ${duAn}`}
+      subtitle={
+        <>
+          Mã vật tư là mã đã khoá. Máy học từ <strong>5.087 mô tả của các mã đã có</strong> để đề
+          xuất cụm, rồi nối tiếp số theo dải đang dùng —{' '}
+          <span className="mono">&lt;TIỀN TỐ&gt;.&lt;CỤM&gt;.&lt;SỐ&gt;</span>. Mỗi dòng kèm điểm
+          tin cậy đã hiệu chuẩn. <strong>Anh bấm duyệt thì mới thành mã</strong>; mã duyệt xong vào
+          danh mục ở trạng thái <span className="mono">DE-XUAT</span>, chờ nhập master.
+        </>
+      }
+      loading={dangTai && !d}
+      loadingText="Đang tải đề xuất cấp mã…"
+      actions={
+        <button
+          type="button"
+          onClick={() => void duyetHet()}
+          disabled={dangLuu === '__hangloat__' || soChac === 0}
+          className="btn btn-success"
+          title="Chỉ duyệt nhóm tin cậy ≥ 0,8 — đo thực tế đúng 90%, đã kiểm 0 va chạm"
+        >
+          <span className="material-symbols-outlined text-[16px]">done_all</span>
+          Duyệt hết nhóm tin cao ({soChac})
+        </button>
+      }
+      toolbar={
+        <div className="flex flex-wrap items-center gap-2">
+          {([
+            ['CHAC', 'Tin cao — duyệt ngay', soChac],
+            ['CUM-MO-HO', 'Tin vừa', soMoHo],
+            ['CHUA-CO-QUY-UOC', 'Tin thấp', soChuaCo],
+            ['DA-DUYET', 'Đã duyệt', t?.daDuyet ?? 0],
+            ['TAT-CA', 'Tất cả', t?.dong ?? 0],
+          ] as [Loc, string, number][]).map(([k, nhan, dem]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={loc === k}
+              onClick={() => setLoc(k)}
+              className="chip"
+            >
+              {nhan} <span className="opacity-60 tabular-nums">{dem}</span>
+            </button>
+          ))}
+
+          <select
+            value={phanMuc}
+            onChange={(e) => setPhanMuc(e.target.value)}
+            aria-label="Lọc theo phân mục"
+            className="select"
+          >
+            <option value="">Mọi phân mục</option>
+            {dsPhanMuc.map((pm) => (
+              <option key={pm} value={pm}>
+                {pm}
+              </option>
+            ))}
+          </select>
+
+          <input
+            value={tim}
+            onChange={(e) => setTim(e.target.value)}
+            aria-label="Tìm item"
+            placeholder="Tìm item, tên, quy cách…"
+            className="input ml-auto w-60"
+          />
+        </div>
+      }
+    >
+      {t && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StatCard label="Item chưa có mã" value={t.dong} hint={`của dự án ${duAn}`} />
+          <StatCard label="Tin cao — duyệt ngay" value={soChac} hint="đo thực tế đúng 90%" tone="success" />
+          <StatCard
+            label="Cần anh liếc qua"
+            value={soMoHo + soChuaCo}
+            hint={`${soMoHo} tin vừa · ${soChuaCo} tin thấp`}
+            tone="warning"
+          />
+          <StatCard label="Đã duyệt" value={t.daDuyet} hint="đã vào danh mục" tone="brand" />
+        </div>
+      )}
+
+      {loi && <div className="note note-warning" role="alert">{loi}</div>}
+
+      {loc !== 'TAT-CA' && loc !== 'DA-DUYET' && NHAN_CHAC[loc] && (
+        <p className="text-caption text-[var(--color-muted)]">{NHAN_CHAC[loc].ta}</p>
+      )}
+
+      <div className="tbl-wrap">
+            <table className="tbl min-w-max">
+              <thead>
+                <tr>
+                  <th>Mục</th>
+                  <th>Vật tư</th>
+                  <th>Quy cách</th>
+                  <th>Mã đề xuất</th>
+                  <th>Căn cứ</th>
+                  <th className="num">Duyệt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hienThi.map((x) => (
+                  <Dong
+                    key={x.item}
+                    x={x}
+                    dangLuu={dangLuu === x.item}
+                    nhapTay={nhapTay[x.item] ?? ''}
+                    setNhapTay={(v) => setNhapTay({ ...nhapTay, [x.item]: v })}
+                    onDuyet={(ma) => void luu(x.item, 'DA-DUYET', ma)}
+                    onTuChoi={() => void luu(x.item, 'TU-CHOI')}
+                    onBoDuyet={() => void luu(x.item, 'CHO-DUYET')}
+                  />
+                ))}
+                {hienThi.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="p-0">
+                      <EmptyState
+                        icon="filter_alt_off"
+                        title="Không có dòng nào trong mục này"
+                        hint="Đổi bộ lọc phía trên, hoặc xoá từ khoá tìm kiếm."
+                      />
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+      </div>
+    </AppShell>
+  );
+}
+
+function Dong({
+  x,
+  dangLuu,
+  nhapTay,
+  setNhapTay,
+  onDuyet,
+  onTuChoi,
+  onBoDuyet,
+}: {
+  x: DongCapMa;
+  dangLuu: boolean;
+  nhapTay: string;
+  setNhapTay: (v: string) => void;
+  onDuyet: (ma: string) => void;
+  onTuChoi: () => void;
+  onBoDuyet: () => void;
+}) {
+  const chac = NHAN_CHAC[x.doChac];
+  const daXong = x.trangThai !== 'CHO-DUYET';
+  return (
+    <tr
+      className={`align-top ${
+        x.trangThai === 'DA-DUYET'
+          ? 'bg-[var(--color-success-soft)]/60'
+          : x.trangThai === 'TU-CHOI'
+            ? 'bg-[var(--color-surface-container-low)] text-[var(--color-muted)]'
+            : ''
+      } ${dangLuu ? 'opacity-50' : ''}`}
+    >
+      <td className="mono whitespace-nowrap">
+        {x.item}
+        {x.phanMuc && (
+          <div className="mt-0.5">
+            <span className="badge badge-brand">{x.phanMuc}</span>
+          </div>
+        )}
+      </td>
+      <td className="max-w-[16rem]">
+        <div className="truncate">{x.tenVatTu}</div>
+        {x.grade && <div className="text-[var(--color-muted)]">{x.grade}</div>}
+      </td>
+      <td className="mono text-[var(--color-muted)] max-w-[18rem] truncate">{x.profile}</td>
+
+      <td>
+        {x.maChot ? (
+          <span className="mono text-body font-semibold text-[var(--color-success)]">{x.maChot}</span>
+        ) : x.maDeXuat ? (
+          <span className="mono text-body font-medium">{x.maDeXuat}</span>
+        ) : (
+          <div className="flex flex-col gap-1">
+            {x.ungVien.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {x.ungVien.map((u) => (
+                  <button
+                    key={u.cum}
+                    type="button"
+                    onClick={() => setNhapTay(`${u.cum}.`)}
+                    title={`${u.soMa} mã đang có · ví dụ ${u.vidu ?? '—'}`}
+                    className="chip mono"
+                  >
+                    {u.cum} <span className="opacity-60">{u.soMa}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!daXong && (
+              <input
+                value={nhapTay}
+                onChange={(e) => setNhapTay(e.target.value.toUpperCase())}
+                placeholder="VLC.P010.314"
+                aria-label="Nhập mã bằng tay"
+                className="input mono w-40" style={{ height: 'var(--control-sm)' }}
+              />
+            )}
+          </div>
+        )}
+      </td>
+
+      <td className="max-w-[20rem]">
+        <span className={`badge ${chac.lop}`}>{chac.chu}</span>
+        <div className="text-[var(--color-muted)] mt-0.5">{x.lyDo}</div>
+        {x.nguoiDuyet && (
+          <div className="text-[var(--color-muted)] mt-0.5">
+            {x.trangThai === 'DA-DUYET' ? 'duyệt bởi' : 'từ chối bởi'} {x.nguoiDuyet}
+          </div>
+        )}
+      </td>
+
+      <td className="text-right whitespace-nowrap">
+        {daXong ? (
+          <button type="button" onClick={onBoDuyet} disabled={dangLuu} className="btn btn-ghost btn-sm">
+            Bỏ duyệt
+          </button>
+        ) : (
+          <div className="flex gap-1 justify-end">
+            <button
+              type="button"
+              onClick={() => onDuyet(x.maDeXuat ?? nhapTay.trim())}
+              disabled={dangLuu || !(x.maDeXuat || nhapTay.trim())}
+              className="btn btn-success btn-sm"
+            >
+              <span className="material-symbols-outlined text-[14px]">check</span>
+              Duyệt
+            </button>
+            <button
+              type="button"
+              onClick={onTuChoi}
+              disabled={dangLuu}
+              className="btn btn-secondary btn-sm"
+              title="Không cấp mã cho item này"
+            >
+              Không cấp
+            </button>
+          </div>
+        )}
+      </td>
+    </tr>
+  );
+}

@@ -16,7 +16,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import { toast, Toaster } from 'react-hot-toast';
 import {
   fetchLuoiPhanBo,
@@ -410,123 +410,105 @@ export default function TrangPhanBoCheTao() {
   const TH = 'px-2 py-2 text-left font-medium text-slate-500 bg-slate-50 border-b border-slate-200';
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      <Toaster position="top-right" />
-      <Sidebar />
-
-      <main className="flex-1 ml-64 flex flex-col min-w-0">
-        {/* ── Đầu trang — đứng yên ── */}
-        <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0">
-          <div className="flex items-center gap-2 text-caption text-slate-400 mb-1">
-            <span>Bước 1</span>
-            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span>1a. Yêu cầu mua (PR)</span>
-            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span className="font-medium text-slate-600">Phân bổ chế tạo</span>
+    <AppShell
+      step="1a"
+      eyebrow="Yêu cầu mua (PR)"
+      title="Phân Bổ Chế Tạo"
+      subtitle={
+        <>
+          Chia vật tư trong yêu cầu mua theo hạng mục chế tạo của dự án. Mỗi ô ghi{' '}
+          <b>số lượng</b>, <b>khối lượng</b> và <b>ngày cần vật tư tại công trường</b> — mốc ngày
+          này là căn cứ đo tiến độ.
+        </>
+      }
+      variant="fill"
+      actions={
+        <>
+          <select
+            value={duAnId}
+            aria-label="Chọn dự án"
+            onChange={(e) => {
+              if (sua.size > 0 && !window.confirm('Còn thay đổi chưa lưu. Đổi dự án sẽ bỏ hết. Tiếp tục?')) return;
+              setDuAnId(e.target.value);
+            }}
+            className="select w-72"
+          >
+            {duAns.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.code} — {d.name}
+              </option>
+            ))}
+          </select>
+          {sua.size > 0 && (
+            <button onClick={boSua} disabled={dangLuu} className="btn btn-secondary">
+              Bỏ thay đổi
+            </button>
+          )}
+          <button onClick={luu} disabled={sua.size === 0 || dangLuu} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[16px]">
+              {dangLuu ? 'progress_activity' : 'save'}
+            </span>
+            {dangLuu ? 'Đang lưu…' : sua.size > 0 ? `Lưu ${sua.size} ô` : 'Lưu'}
+          </button>
+        </>
+      }
+      toolbar={
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="relative">
+            <span className="material-symbols-outlined text-[16px] absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)] pointer-events-none">
+              search
+            </span>
+            <input
+              value={tim}
+              onChange={(e) => setTim(e.target.value)}
+              aria-label="Tìm vật tư"
+              placeholder="Tìm mã vật tư, quy cách, số phiếu…"
+              className="input w-72 pl-9"
+            />
           </div>
-
-          <div className="flex items-end justify-between gap-6 flex-wrap">
-            <div>
-              <h1 className="text-h1">Phân Bổ Chế Tạo</h1>
-              <p className="text-caption text-slate-500 mt-1 max-w-2xl">
-                Chia vật tư trong yêu cầu mua theo hạng mục chế tạo của dự án. Mỗi ô ghi{' '}
-                <b>số lượng</b>, <b>khối lượng</b> và <b>ngày cần vật tư tại công trường</b> —
-                mốc ngày này là căn cứ đo tiến độ.
-              </p>
-            </div>
-
-            <div className="flex items-end gap-3 flex-wrap">
-              <label className="text-caption text-slate-500">
-                Dự án
-                <select
-                  value={duAnId}
-                  onChange={(e) => {
-                    if (sua.size > 0 && !window.confirm('Còn thay đổi chưa lưu. Đổi dự án sẽ bỏ hết. Tiếp tục?')) return;
-                    setDuAnId(e.target.value);
-                  }}
-                  className="mt-1 block w-72 rounded-lg border border-slate-300 px-3 py-2 text-body bg-white"
-                >
-                  {duAns.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.code} — {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {sua.size > 0 && (
-                <button
-                  onClick={boSua}
-                  disabled={dangLuu}
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-slate-500 transition-colors disabled:opacity-50"
-                >
-                  Bỏ thay đổi
-                </button>
-              )}
+          <div className="flex gap-1">
+            {([
+              ['tat_ca', 'Tất cả'],
+              ['chua', 'Chưa phân bổ'],
+              ['roi', 'Đã phân bổ'],
+            ] as const).map(([k, nhan]) => (
               <button
-                onClick={luu}
-                disabled={sua.size === 0 || dangLuu}
-                className="px-4 py-2 rounded-lg bg-[#1B365D] text-white text-body hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                key={k}
+                aria-pressed={locTrangThai === k}
+                onClick={() => setLocTrangThai(k)}
+                className="chip"
               >
-                <span className="material-symbols-outlined text-[16px] align-middle mr-1">
-                  {dangLuu ? 'progress_activity' : 'save'}
-                </span>
-                {dangLuu ? 'Đang lưu…' : sua.size > 0 ? `Lưu ${sua.size} ô` : 'Lưu'}
+                {nhan}
               </button>
-            </div>
+            ))}
           </div>
 
-          {/* Thanh lọc + số liệu */}
-          <div className="flex items-center gap-3 flex-wrap mt-4">
-            <div className="relative">
-              <span className="material-symbols-outlined text-[16px] absolute left-2 top-1/2 -translate-y-1/2 text-slate-400">
-                search
+          <div className="flex items-center gap-4 text-caption text-[var(--color-muted)] ml-auto">
+            <span>
+              <b className="text-[var(--color-on-surface)] tabular-nums">{dongLoc.length}</b>
+              {dongLoc.length !== dongs.length && <span>/{dongs.length}</span>} vật tư
+            </span>
+            <span>
+              <b className="text-[var(--color-on-surface)] tabular-nums">{hangMucs.length}</b> hạng mục
+            </span>
+            <span>
+              <b className="text-[var(--color-on-surface)] tabular-nums">{thongKe.soODaPhanBo}</b> ô đã phân bổ
+            </span>
+            {thongKe.soQuaHan > 0 && (
+              <span className="text-[var(--color-danger)] font-semibold">
+                {thongKe.soQuaHan} vật tư quá hạn
               </span>
-              <input
-                value={tim}
-                onChange={(e) => setTim(e.target.value)}
-                placeholder="Tìm mã vật tư, quy cách, số phiếu…"
-                className="w-72 rounded-lg border border-slate-300 pl-8 pr-3 py-1.5 text-caption"
-              />
-            </div>
-            <div className="flex rounded-lg border border-slate-300 overflow-hidden text-caption">
-              {([
-                ['tat_ca', 'Tất cả'],
-                ['chua', 'Chưa phân bổ'],
-                ['roi', 'Đã phân bổ'],
-              ] as const).map(([k, nhan]) => (
-                <button
-                  key={k}
-                  onClick={() => setLocTrangThai(k)}
-                  className={`px-3 py-1.5 transition-colors ${
-                    locTrangThai === k ? 'bg-[#1B365D] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  {nhan}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-4 text-caption text-slate-500 ml-auto">
-              <span>
-                <b className="text-slate-700">{dongLoc.length}</b>
-                {dongLoc.length !== dongs.length && <span className="text-slate-400">/{dongs.length}</span>} vật tư
+            )}
+            {thongKe.soDongVuot > 0 && (
+              <span className="text-[var(--color-danger)] font-semibold">
+                {thongKe.soDongVuot} vật tư vượt trần
               </span>
-              <span>
-                <b className="text-slate-700">{hangMucs.length}</b> hạng mục
-              </span>
-              <span>
-                <b className="text-slate-700">{thongKe.soODaPhanBo}</b> ô đã phân bổ
-              </span>
-              {thongKe.soQuaHan > 0 && (
-                <span className="text-red-600 font-semibold">{thongKe.soQuaHan} vật tư quá hạn</span>
-              )}
-              {thongKe.soDongVuot > 0 && (
-                <span className="text-red-600 font-semibold">{thongKe.soDongVuot} vật tư vượt trần</span>
-              )}
-            </div>
+            )}
           </div>
         </div>
+      }
+    >
+      <Toaster position="top-right" />
 
         {/* ── Lưới ── */}
         {dangTai ? (
@@ -613,7 +595,7 @@ export default function TrangPhanBoCheTao() {
                       >
                         <span className="font-mono">{d.docNo ?? d.prRef}</span>
                         {d.revNo != null && d.revNo > 0 && (
-                          <span className="ml-1 text-[10px] px-1 rounded bg-amber-100 text-amber-700 font-semibold">
+                          <span className="ml-1 text-[11px] px-1 rounded bg-amber-100 text-amber-700 font-semibold">
                             R{d.revNo}
                           </span>
                         )}
@@ -809,7 +791,7 @@ export default function TrangPhanBoCheTao() {
             </div>
           </div>
         )}
-      </main>
-    </div>
+      
+    </AppShell>
   );
 }

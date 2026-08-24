@@ -372,7 +372,7 @@ export function CreateRfqModal({
             <div className="px-6 py-1 border-b border-slate-200 bg-slate-50 text-caption text-slate-500 flex items-center gap-2">
               <span className="material-symbols-outlined text-[14px] align-middle">info</span>
               <span>
-                Mẹo: <kbd className="px-1 bg-white border border-slate-300 rounded text-[10px]">Shift</kbd>+click để chọn cả 1 dải hàng;
+                Mẹo: <kbd className="px-1 bg-white border border-slate-300 rounded text-[11px]">Shift</kbd>+click để chọn cả 1 dải hàng;
                 dropdown <strong>📌 Theo PR Ref</strong> để chọn nhanh tất cả items của 1 PR.
               </span>
             </div>
@@ -405,7 +405,7 @@ export function CreateRfqModal({
                       <th className="px-2 py-2 text-left label">Quy cách</th>
                       <th className="px-2 py-2 text-right label">SL</th>
                       <th className="px-2 py-2 text-left label">ĐV</th>
-                      <th className="px-2 py-2 text-left label">PR ref</th>
+                      <th className="px-2 py-2 text-left label">Số phiếu PR</th>
                       <th className="px-2 py-2 text-left label">Nhóm</th>
                       <th className="px-2 py-2 text-center label">Khẩn</th>
                     </tr>

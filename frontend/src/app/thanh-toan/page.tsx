@@ -8,9 +8,9 @@
  * Upload Excel để parse + import.
  */
 
-import { useEffect, useState, useRef } from 'react';
+import { Suspense, useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchPaymentSchedules,
   uploadPaymentSchedulesFile,
@@ -39,7 +39,7 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
   OVERDUE: { label: 'Quá hạn', cls: 'bg-red-100 text-red-700 border-red-300' },
 };
 
-export default function ThanhToanPage() {
+function ThanhToanNoiDung() {
   const router = useRouter();
   const [schedules, setSchedules] = useState<PaymentScheduleRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -85,7 +85,7 @@ export default function ThanhToanPage() {
     searchFields: ['supplier', 'saleContract'],
     columns: {
       supplier: { type: 'text', label: 'NCC' },
-      saleContract: { type: 'text', label: 'Sale Contract' },
+      saleContract: { type: 'text', label: 'Hợp đồng bán' },
       projectCode: {
         type: 'select',
         label: 'Dự án',
@@ -176,11 +176,31 @@ export default function ThanhToanPage() {
   const paidCount = filtered.filter((s) => s.status === 'PAID').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      step="6"
+      eyebrow="Quy trình mua sắm"
+      title="Kế Hoạch Thanh Toán"
+      subtitle="Lịch thanh toán theo tháng · phương thức T/T, LC, DP · theo dõi hạn L/C."
+      actions={
+        <>
+          <div className="w-72">
+            <TableSearch
+              value={search}
+              onChange={setSearch}
+              placeholder="Tìm NCC, hợp đồng bán…"
+              resultCount={hienThi.length}
+              totalCount={schedules.length}
+            />
+          </div>
+          <button onClick={() => setShowUpload(true)} className="btn btn-success">
+            <span className="material-symbols-outlined text-[16px]">upload</span>
+            Tải lên
+          </button>
+        </>
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
 
         {/* ── Lọc theo hợp đồng đến từ module Theo dõi mua hàng ─────────────────
             15/08/2026 (đợt 3) — trước đây trang này không nhận tham số nào, nên nút
@@ -201,38 +221,12 @@ export default function ThanhToanPage() {
             </button>
           </div>
         )}
-        <div className="flex items-end justify-between">
-          <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Kế Hoạch Thanh Toán</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Lịch thanh toán theo tháng · Phương thức T/T, LC, DP · Quản lý L/C deadline
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-72">
-              <TableSearch
-                value={search}
-                onChange={setSearch}
-                placeholder="Tìm NCC, sale contract..."
-                resultCount={hienThi.length}
-                totalCount={schedules.length}
-              />
-            </div>
-            <button
-              onClick={() => setShowUpload(true)}
-              className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow"
-            >
-              <span className="material-symbols-outlined text-[14px]">upload</span>
-              Upload
-            </button>
-          </div>
-        </div>
 
         {/* Summary by month */}
         <div className="grid grid-cols-4 gap-4">
           {[
             {
-              l: 'Tổng entries',
+              l: 'Số dòng thanh toán',
               v: schedules.length,
               sub: `${paidCount} đã thanh toán`,
               i: 'payments',
@@ -241,21 +235,21 @@ export default function ThanhToanPage() {
             {
               l: 'Tổng giá trị (USD)',
               v: fmtMoney(totalValue, 'USD'),
-              sub: 'Lọc hiện tại',
+              sub: 'theo bộ lọc đang bật',
               i: 'attach_money',
               c: '#198754',
             },
             {
               l: 'Tháng cần TT',
               v: summary.length,
-              sub: 'Period khác nhau',
+              sub: 'kỳ khác nhau',
               i: 'calendar_month',
               c: '#0d6efd',
             },
             {
               l: 'NCC cần TT',
               v: new Set(schedules.map((s) => s.supplier)).size,
-              sub: 'Vendors',
+              sub: 'nhà cung cấp',
               i: 'domain',
               c: '#fd7e14',
             },
@@ -269,9 +263,9 @@ export default function ThanhToanPage() {
                 {k.i}
               </span>
               <div>
-                <div className="text-[10px] font-black uppercase text-slate-400">{k.l}</div>
+                <div className="text-[11px] font-black uppercase text-slate-400">{k.l}</div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">{k.v}</div>
-                <div className="text-[10px] text-slate-400">{k.sub}</div>
+                <div className="text-[11px] text-slate-400">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -290,7 +284,7 @@ export default function ThanhToanPage() {
                     : 'bg-slate-50 border-slate-200 hover:border-[#1B365D]'
                 }`}
               >
-                <div className="text-[10px] font-bold uppercase">Tất cả</div>
+                <div className="text-[11px] font-bold uppercase">Tất cả</div>
                 <div className="text-sm font-black">{schedules.length} mục</div>
               </button>
               {summary.map((s) => (
@@ -303,9 +297,9 @@ export default function ThanhToanPage() {
                       : 'bg-slate-50 border-slate-200 hover:border-[#1B365D]'
                   }`}
                 >
-                  <div className="text-[10px] font-bold uppercase">{s.month}</div>
+                  <div className="text-[11px] font-bold uppercase">{s.month}</div>
                   <div className="text-sm font-black">{s.count} mục</div>
-                  <div className="text-[9px] opacity-70">{fmtMoney(s.totalValue, 'USD')}</div>
+                  <div className="text-[11px] opacity-70">{fmtMoney(s.totalValue, 'USD')}</div>
                 </button>
               ))}
             </div>
@@ -320,7 +314,7 @@ export default function ThanhToanPage() {
               <button
                 key={s}
                 onClick={() => setFilterStatus(s)}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all ${
+                className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${
                   filterStatus === s
                     ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)]'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-[var(--color-brand)]'
@@ -370,30 +364,30 @@ export default function ThanhToanPage() {
 
         {/* Table — y format Excel "Kế hoạch thanh toán" */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[10px]">
+          <table className="w-full text-[11px]">
             <thead className="bg-[#1B365D] text-white">
               <tr>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">STT</th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">SUPPLIER</th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">
-                  Sale Contract
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">STT</th>
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Nhà cung cấp</th>
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">
+                  Hợp đồng bán
                 </th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Dự án</th>
-                <th className="px-2 py-2 text-right text-[9px] font-black uppercase">
-                  Value (USD)
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Dự án</th>
+                <th className="px-2 py-2 text-right text-[11px] font-black uppercase">
+                  Giá trị (USD)
                 </th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Payment</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Sign Date</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">L/C</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">ETD</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">ETA</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Doc</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">KH TT</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">
-                  L/C deadline
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Phương thức</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Ngày ký</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">L/C</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">ETD</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">ETA</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Chứng từ</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">KH TT</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">
+                  Hạn L/C
                 </th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Note</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Ghi chú</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">
                   Trạng thái
                 </th>
                 <th className="px-2 py-2"></th>
@@ -425,39 +419,39 @@ export default function ThanhToanPage() {
                   >
                     <td className="px-2 py-1.5 text-center font-mono text-slate-400">{idx + 1}</td>
                     <td className="px-2 py-1.5 font-bold text-[#1B365D]">{s.supplier}</td>
-                    <td className="px-2 py-1.5 font-mono text-[9px] text-slate-600">
+                    <td className="px-2 py-1.5 font-mono text-[11px] text-slate-600">
                       {s.saleContract || '—'}
                     </td>
-                    <td className="px-2 py-1.5 font-mono text-[9px]">{s.projectCode || '—'}</td>
+                    <td className="px-2 py-1.5 font-mono text-[11px]">{s.projectCode || '—'}</td>
                     <td className="px-2 py-1.5 text-right font-mono font-bold text-emerald-700">
                       {fmtMoney(s.value, s.currency)}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">
+                    <td className="px-2 py-1.5 text-center text-[11px]">
                       <span className="px-1.5 py-0.5 bg-slate-100 rounded font-bold">
                         {s.paymentMethod || '—'}
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">{fmtDate(s.signDate)}</td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">{fmtDate(s.lcDate)}</td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">{fmtDate(s.etd)}</td>
-                    <td className="px-2 py-1.5 text-center text-[9px] font-bold">
+                    <td className="px-2 py-1.5 text-center text-[11px]">{fmtDate(s.signDate)}</td>
+                    <td className="px-2 py-1.5 text-center text-[11px]">{fmtDate(s.lcDate)}</td>
+                    <td className="px-2 py-1.5 text-center text-[11px]">{fmtDate(s.etd)}</td>
+                    <td className="px-2 py-1.5 text-center text-[11px] font-bold">
                       {fmtDate(s.eta)}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">
+                    <td className="px-2 py-1.5 text-center text-[11px]">
                       {fmtDate(s.documentDate)}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px] font-bold text-[#0d6efd]">
+                    <td className="px-2 py-1.5 text-center text-[11px] font-bold text-[#0d6efd]">
                       {s.paymentMonth || '—'}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px] text-red-600">
+                    <td className="px-2 py-1.5 text-center text-[11px] text-red-600">
                       {fmtDate(s.lcDeadline)}
                     </td>
-                    <td className="px-2 py-1.5 text-[9px] text-slate-500 max-w-[180px] truncate">
+                    <td className="px-2 py-1.5 text-[11px] text-slate-500 max-w-[180px] truncate">
                       {s.notes || ''}
                     </td>
                     <td className="px-2 py-1.5 text-center">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.cls}`}
+                        className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${status.cls}`}
                       >
                         {status.label}
                       </span>
@@ -479,7 +473,7 @@ export default function ThanhToanPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      
 
       {/* Upload Modal */}
       {showUpload && (
@@ -487,8 +481,8 @@ export default function ThanhToanPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
             <div className="bg-[#1B365D] px-6 py-4 flex items-center justify-between">
               <div>
-                <div className="text-white font-black text-sm">Upload Kế Hoạch Thanh Toán</div>
-                <div className="text-blue-200 text-[10px]">
+                <div className="text-white font-black text-sm">Tải lên kế hoạch thanh toán</div>
+                <div className="text-blue-200 text-[11px]">
                   Excel có sheet &ldquo;Kế hoạch thanh toán&rdquo;
                 </div>
               </div>
@@ -552,6 +546,16 @@ export default function ThanhToanPage() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function ThanhToanPage() {
+  return (
+    <Suspense fallback={<AppShell step="6" eyebrow="Quy trình mua sắm" title="Kế Hoạch Thanh Toán" loading>{null}</AppShell>}>
+      <ThanhToanNoiDung />
+    </Suspense>
   );
 }

@@ -7,9 +7,9 @@
  * Phân biệt DOM/IMP với fields đầy đủ.
  */
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import { fetchContracts, type ContractRow } from '@/lib/api';
 import { PROJECTS } from '@/context/ProjectContext';
 import { toast, Toaster } from 'react-hot-toast';
@@ -28,7 +28,7 @@ const fmtMoney = (v: number, currency = 'VND') => {
   return v.toLocaleString('vi-VN');
 };
 
-export default function HopDongPage() {
+function HopDongNoiDung() {
   const router = useRouter();
   const [contracts, setContracts] = useState<ContractRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -104,11 +104,25 @@ export default function HopDongPage() {
   const impCount = contracts.filter((c) => c.contractType === 'IMPORT').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      step="4"
+      eyebrow="Quy trình mua sắm"
+      title="Quản Lý Hợp Đồng"
+      subtitle="Gộp từ dòng hợp đồng · phân biệt Trong nước (DOM) và Nhập khẩu (IMP)."
+      actions={
+        <div className="w-80">
+          <TableSearch
+            value={search}
+            onChange={setSearch}
+            placeholder="Tìm số HĐ, nhà cung cấp…"
+            resultCount={hienThi.length}
+            totalCount={contracts.length}
+          />
+        </div>
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
 
         {/* ── Lọc theo hợp đồng đến từ module Theo dõi mua hàng ─────────────────
             15/08/2026 (đợt 3) — trước đây trang này không nhận tham số nào, nên nút
@@ -129,23 +143,6 @@ export default function HopDongPage() {
             </button>
           </div>
         )}
-        <div className="flex items-end justify-between">
-          <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Quản Lý Hợp Đồng</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Aggregate từ ContractDetail · Phân biệt Trong nước (DOM) / Nhập khẩu (IMP)
-            </p>
-          </div>
-          <div className="w-80">
-            <TableSearch
-              value={search}
-              onChange={setSearch}
-              placeholder="Tìm số HĐ, vendor..."
-              resultCount={hienThi.length}
-              totalCount={contracts.length}
-            />
-          </div>
-        </div>
 
         {/* KPIs */}
         <div className="grid grid-cols-4 gap-4">
@@ -188,9 +185,9 @@ export default function HopDongPage() {
                 {k.i}
               </span>
               <div>
-                <div className="text-[10px] font-black uppercase text-slate-400">{k.l}</div>
+                <div className="text-[11px] font-black uppercase text-slate-400">{k.l}</div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">{k.v}</div>
-                <div className="text-[10px] text-slate-400">{k.sub}</div>
+                <div className="text-[11px] text-slate-400">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -204,7 +201,7 @@ export default function HopDongPage() {
               <button
                 key={t}
                 onClick={() => setFilterType(t)}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all ${
+                className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${
                   filterType === t
                     ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)]'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-[var(--color-brand)]'
@@ -252,23 +249,23 @@ export default function HopDongPage() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[10px]">
+          <table className="w-full text-[11px]">
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="w-6"></th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Loại</th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Số HĐ</th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Vendor</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Ngày ký</th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Dự án</th>
-                <th className="px-2 py-2 text-right text-[9px] font-black uppercase">Items</th>
-                <th className="px-2 py-2 text-right text-[9px] font-black uppercase">SL</th>
-                <th className="px-2 py-2 text-right text-[9px] font-black uppercase">KL (kg)</th>
-                <th className="px-2 py-2 text-right text-[9px] font-black uppercase">
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Loại</th>
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Số HĐ</th>
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Nhà cung cấp</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Ngày ký</th>
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Dự án</th>
+                <th className="px-2 py-2 text-right text-[11px] font-black uppercase">Số mục</th>
+                <th className="px-2 py-2 text-right text-[11px] font-black uppercase">SL</th>
+                <th className="px-2 py-2 text-right text-[11px] font-black uppercase">KL (kg)</th>
+                <th className="px-2 py-2 text-right text-[11px] font-black uppercase">
                   Tổng (chưa VAT)
                 </th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Hàng về</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">QC</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Hàng về</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">QC</th>
               </tr>
             </thead>
             <tbody>
@@ -318,10 +315,10 @@ export default function HopDongPage() {
                         {c.contractNo}
                       </td>
                       <td className="px-2 py-1.5 font-bold">{c.vendorName || '—'}</td>
-                      <td className="px-2 py-1.5 text-center text-[9px]">
+                      <td className="px-2 py-1.5 text-center text-[11px]">
                         {fmtDate(c.contractDate)}
                       </td>
-                      <td className="px-2 py-1.5 font-mono text-[9px]">
+                      <td className="px-2 py-1.5 font-mono text-[11px]">
                         {c.projectCodes.join(', ')}
                       </td>
                       <td className="px-2 py-1.5 text-right font-mono">{c.itemCount}</td>
@@ -334,7 +331,7 @@ export default function HopDongPage() {
                       <td className="px-2 py-1.5 text-right font-mono font-bold text-emerald-700">
                         {fmtMoney(c.totalNoVAT, c.currency || 'VND')}
                       </td>
-                      <td className="px-2 py-1.5 text-center text-[9px]">
+                      <td className="px-2 py-1.5 text-center text-[11px]">
                         {c.arrivedDate ? fmtDate(c.arrivedDate) : '—'}
                       </td>
                       <td className="px-2 py-1.5 text-center">
@@ -352,7 +349,7 @@ export default function HopDongPage() {
                       <tr className="bg-blue-50/30">
                         <td colSpan={12} className="p-4 border-t border-dashed border-blue-200">
                           {c.contractType === 'IMPORT' && (
-                            <div className="mb-3 grid grid-cols-4 gap-3 text-[10px]">
+                            <div className="mb-3 grid grid-cols-4 gap-3 text-[11px]">
                               <div>
                                 <span className="text-slate-400">Quốc gia: </span>
                                 <strong>{c.vendorCountry || '—'}</strong>
@@ -387,10 +384,10 @@ export default function HopDongPage() {
                               </div>
                             </div>
                           )}
-                          <div className="text-[10px] font-black uppercase text-slate-500 mb-1">
+                          <div className="text-[11px] font-black uppercase text-slate-500 mb-1">
                             Chi tiết line items ({c.lineItems.length})
                           </div>
-                          <table className="w-full text-[10px]">
+                          <table className="w-full text-[11px]">
                             <thead>
                               <tr className="text-slate-500">
                                 <th className="text-left py-1">Mã VT</th>
@@ -411,7 +408,7 @@ export default function HopDongPage() {
                                     {li.itemCode}
                                   </td>
                                   <td className="py-1">{li.itemName}</td>
-                                  <td className="py-1 font-mono text-[9px] text-slate-500">
+                                  <td className="py-1 font-mono text-[11px] text-slate-500">
                                     {li.actualProfile || '—'}
                                   </td>
                                   <td className="py-1 text-right font-mono">
@@ -445,7 +442,17 @@ export default function HopDongPage() {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function HopDongPage() {
+  return (
+    <Suspense fallback={<AppShell step="4" eyebrow="Quy trình mua sắm" title="Quản Lý Hợp Đồng" loading>{null}</AppShell>}>
+      <HopDongNoiDung />
+    </Suspense>
   );
 }

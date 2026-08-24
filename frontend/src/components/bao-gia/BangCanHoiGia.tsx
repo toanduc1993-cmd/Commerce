@@ -42,7 +42,7 @@ function ONccDeXuat({ ds }: { ds: DongCanHoiGia['nccDeXuat'] }) {
         <span
           key={v.id}
           title={`${v.name}\nNhóm ${v.groupCode} · ${v.soLanGiao} lần giao · ${(v.tongTien / 1e9).toFixed(1)} tỷ đ\nGần nhất ${ngay(v.lanCuoi) ?? '—'}`}
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] text-slate-700 whitespace-nowrap max-w-[150px]"
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-[11px] text-slate-700 whitespace-nowrap max-w-[150px]"
         >
           {/* Tên gọi từ sổ mã NCC có thể là tên pháp lý dài; cắt cho gọn hàng,
               tên đầy đủ vẫn đọc được khi rê chuột. */}
@@ -50,7 +50,7 @@ function ONccDeXuat({ ds }: { ds: DongCanHoiGia['nccDeXuat'] }) {
           <span className="text-slate-400 font-mono">{(v.tongTien / 1e9).toFixed(0)}t</span>
         </span>
       ))}
-      {ds.length > 3 && <span className="text-[10px] text-slate-400">+{ds.length - 3}</span>}
+      {ds.length > 3 && <span className="text-[11px] text-slate-400">+{ds.length - 3}</span>}
     </div>
   );
 }
@@ -150,15 +150,15 @@ export function BangCanHoiGia() {
           <tbody className="divide-y divide-slate-100">
             {rows.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
-                <td className="px-3 py-1.5 font-mono text-[10px] text-slate-500 whitespace-nowrap">{r.projectCode}</td>
-                <td className="px-3 py-1.5 font-mono text-[10px] whitespace-nowrap">{r.itemCode}</td>
-                <td className="px-3 py-1.5 font-mono text-[10px] text-[#1B365D] whitespace-nowrap">
+                <td className="px-3 py-1.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">{r.projectCode}</td>
+                <td className="px-3 py-1.5 font-mono text-[11px] whitespace-nowrap">{r.itemCode}</td>
+                <td className="px-3 py-1.5 font-mono text-[11px] text-[#1B365D] whitespace-nowrap">
                   {r.matCode ?? <span className="text-slate-300">—</span>}
                 </td>
                 <td className="px-3 py-1.5 max-w-[220px] truncate" title={r.itemName}>{r.itemName}</td>
-                <td className="px-3 py-1.5 font-mono text-[10px] max-w-[160px] truncate" title={r.profile ?? ''}>{r.profile}</td>
-                <td className="px-3 py-1.5 text-[10px] whitespace-nowrap">{r.grade}</td>
-                <td className="px-3 py-1.5 text-[10px]">{r.uom}</td>
+                <td className="px-3 py-1.5 font-mono text-[11px] max-w-[160px] truncate" title={r.profile ?? ''}>{r.profile}</td>
+                <td className="px-3 py-1.5 text-[11px] whitespace-nowrap">{r.grade}</td>
+                <td className="px-3 py-1.5 text-[11px]">{r.uom}</td>
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">
                   {r.toBuyQty?.toLocaleString('vi-VN') ?? '—'}
                 </td>

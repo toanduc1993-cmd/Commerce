@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import { fetchDashboardStats, type DashboardStats } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
 
@@ -74,27 +74,19 @@ export default function DashboardPage() {
     })();
   }, [router]);
 
-  if (isLoading) {
+  // Hai trạng thái đang tải / không có số liệu do AppShell dựng, để mọi trang
+  // hiện giống nhau thay vì mỗi trang một kiểu chữ xám.
+  if (isLoading || !stats) {
     return (
-      <div className="flex min-h-screen bg-[#f4f6fb]">
-        <Sidebar />
-        <div className="flex-1 ml-64 flex items-center justify-center text-slate-400">
-          <span className="material-symbols-outlined animate-spin mr-2">progress_activity</span>
-          Đang tải dashboard…
-        </div>
-      </div>
-    );
-  }
-
-  if (!stats) {
-    return (
-      <div className="flex min-h-screen bg-[#f4f6fb]">
-        <Sidebar />
-        <div className="flex-1 ml-64 flex flex-col items-center justify-center text-slate-400 gap-2">
-          <span className="material-symbols-outlined text-[48px] opacity-30">warning</span>
-          Không tải được dashboard stats — kiểm tra backend
-        </div>
-      </div>
+      <AppShell
+        eyebrow="Tổng quan"
+        title="Bảng Điều Khiển"
+        loading={isLoading}
+        loadingText="Đang tải bảng điều khiển…"
+        error={isLoading ? null : 'Không đọc được số liệu tổng hợp — kiểm tra máy chủ.'}
+      >
+        {null}
+      </AppShell>
     );
   }
 
@@ -104,18 +96,13 @@ export default function DashboardPage() {
   const maxVendorValue = Math.max(...stats.topVendors.map((v) => v.value), 1);
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      eyebrow="Tổng quan"
+      title="Bảng Điều Khiển"
+      subtitle={`Tổng hợp số liệu thời gian thực · ${new Date().toLocaleString('vi-VN')}`}
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-2xl font-black text-[#1B365D]">Bảng Điều Khiển</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Tổng hợp KPI thời gian thực · {new Date().toLocaleString('vi-VN')}
-          </p>
-        </div>
 
         {/* Top KPI cards (4) */}
         <div className="grid grid-cols-4 gap-4">
@@ -161,13 +148,13 @@ export default function DashboardPage() {
                 {k.icon}
               </span>
               <div className="min-w-0">
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
                 <div className="text-3xl font-black text-[#1B365D] leading-tight mt-0.5">
                   {k.value}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -206,13 +193,13 @@ export default function DashboardPage() {
                 {k.icon}
               </span>
               <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-1">
                   {k.value}
                 </div>
-                <div className="text-[9px] text-slate-400">{k.detail}</div>
+                <div className="text-[11px] text-slate-400">{k.detail}</div>
               </div>
             </div>
           ))}
@@ -224,7 +211,7 @@ export default function DashboardPage() {
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-black text-[#1B365D]">PO theo trạng thái</h2>
-              <span className="text-[9px] text-slate-400">Bar chart</span>
+              <span className="text-[11px] text-slate-400">Biểu đồ cột</span>
             </div>
             {stats.pos.breakdown.length === 0 ? (
               <div className="text-center py-8 text-slate-300 text-xs">Chưa có PO nào</div>
@@ -234,7 +221,7 @@ export default function DashboardPage() {
                   const pct = (p.totalValue / maxPOValue) * 100;
                   return (
                     <div key={p.status}>
-                      <div className="flex items-center justify-between text-[10px] mb-1">
+                      <div className="flex items-center justify-between text-[11px] mb-1">
                         <span className="font-bold text-slate-600">
                           {PO_STATUS_LABEL[p.status] || p.status}
                           <span className="ml-1 text-slate-400">({p.count})</span>
@@ -263,17 +250,17 @@ export default function DashboardPage() {
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-black text-[#1B365D]">Top 5 nhà cung cấp</h2>
-              <span className="text-[9px] text-slate-400">Theo giá trị HĐ</span>
+              <span className="text-[11px] text-slate-400">Theo giá trị HĐ</span>
             </div>
             {stats.topVendors.length === 0 ? (
-              <div className="text-center py-8 text-slate-300 text-xs">Chưa có vendor nào</div>
+              <div className="text-center py-8 text-slate-300 text-xs">Chưa có nhà cung cấp nào</div>
             ) : (
               <div className="space-y-3">
                 {stats.topVendors.map((v, idx) => {
                   const pct = (v.value / maxVendorValue) * 100;
                   return (
                     <div key={v.name}>
-                      <div className="flex items-center justify-between text-[10px] mb-1">
+                      <div className="flex items-center justify-between text-[11px] mb-1">
                         <span className="font-bold text-slate-600">
                           <span className="text-slate-400 mr-1">#{idx + 1}</span>
                           {v.name}
@@ -300,29 +287,29 @@ export default function DashboardPage() {
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-sm font-black text-[#1B365D]">Phân bổ theo nhóm vật tư</h2>
-            <span className="text-[9px] text-slate-400">
+            <span className="text-[11px] text-slate-400">
               Tổng {stats.groupBreakdown.reduce((s, g) => s + g.itemCount, 0)} mã vật tư
             </span>
           </div>
           <table className="w-full text-[11px]">
             <thead className="bg-slate-50">
               <tr>
-                <th className="px-4 py-2 text-left text-[9px] font-black uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2 text-left text-[11px] font-black uppercase tracking-wider text-slate-500">
                   Nhóm
                 </th>
-                <th className="px-4 py-2 text-left text-[9px] font-black uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2 text-left text-[11px] font-black uppercase tracking-wider text-slate-500">
                   Tên
                 </th>
-                <th className="px-4 py-2 text-right text-[9px] font-black uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2 text-right text-[11px] font-black uppercase tracking-wider text-slate-500">
                   Số mã
                 </th>
-                <th className="px-4 py-2 text-right text-[9px] font-black uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2 text-right text-[11px] font-black uppercase tracking-wider text-slate-500">
                   KL yêu cầu
                 </th>
-                <th className="px-4 py-2 text-right text-[9px] font-black uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2 text-right text-[11px] font-black uppercase tracking-wider text-slate-500">
                   KL cần mua
                 </th>
-                <th className="px-4 py-2 text-left text-[9px] font-black uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2 text-left text-[11px] font-black uppercase tracking-wider text-slate-500">
                   Tỉ trọng
                 </th>
               </tr>
@@ -340,7 +327,7 @@ export default function DashboardPage() {
                 return (
                   <tr key={g.groupCode} className="border-t border-slate-100 hover:bg-slate-50">
                     <td className="px-4 py-2.5">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#1B365D] text-white">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-[#1B365D] text-white">
                         {g.groupCode}
                       </span>
                     </td>
@@ -370,7 +357,7 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      
+    </AppShell>
   );
 }

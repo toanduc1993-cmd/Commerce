@@ -102,7 +102,7 @@ export function BidCodeDisplay({
           )}
           {legacyBidCode && (
             <span
-              className="badge badge-warning text-[10px]"
+              className="badge badge-warning text-[11px]"
               title="Mã legacy — chưa migrate sang format mới"
             >
               Legacy

@@ -1871,3 +1871,229 @@ export async function duyetHangLoatAnhXaNcc(
     body: JSON.stringify({ duAn, nguong }),
   });
 }
+
+// ─── Báo giá NCC theo dự án (23/08/2026) ─────────────────────────────────────
+
+export interface BaoGiaDong {
+  dot: string;
+  nccSheet: string;
+  vendorCodes: string[];
+  nccTen: string;
+  nccKhop: 'KHOP' | 'NGOAI-SO' | 'CHUA-DUYET';
+  phamVi: string | null;
+  donGia: number;
+  thanhTien: number | null;
+  tienTe: string | null;
+  coSo: string | null;
+  truocVat: boolean | null;
+  tyGia: number | null;
+  xepHang: number | null;
+  nghiVan: string | null;
+  o: string;
+  reNhat: boolean;
+  duocChon: boolean;
+}
+
+export interface BaoGiaItem {
+  item: string;
+  ten: string | null;
+  phanMuc: string | null;
+  profile: string | null;
+  grade: string | null;
+  uom: string | null;
+  reqQty: number | null;
+  reqWeight: number | null;
+  matCode: string | null;
+  ketQuaNoi: string | null;
+  soNcc: number;
+  soDot: number;
+  coNghiVan: boolean;
+  daChon: DaChon | null;
+  baoGia: BaoGiaDong[];
+}
+
+export interface BuocDuAn {
+  ma: string;
+  ten: string;
+  xong: boolean;
+  soLieu: string;
+  canhBao?: boolean;
+  duongDan?: string;
+}
+
+export interface DotBaoGia {
+  dot: string;
+  dongGia: number;
+  soItem: number;
+  soNcc: number;
+  nghiVan: number;
+  ngoaiSo: number;
+  coHang: number;
+  tienTe: string[];
+  ncc: string[];
+  daChon: number;
+}
+
+export interface DaChon {
+  dot: string;
+  o: string;
+  nguoiChon: string;
+  chonLuc: string;
+  ghiChu: string | null;
+}
+
+export interface BaoGiaDuAnResponse {
+  duAn: string;
+  tong: {
+    dongGia: number;
+    soDot: number;
+    soItem: number;
+    soItemSoSanh: number;
+    coXepHang: number;
+    nghiVan: number;
+    ngoaiSo: number;
+    daChon: number;
+  };
+  buoc: BuocDuAn[];
+  dot: DotBaoGia[];
+  item: BaoGiaItem[];
+}
+
+export async function fetchBaoGiaDuAn(duAn = '095'): Promise<BaoGiaDuAnResponse> {
+  return apiRequest<BaoGiaDuAnResponse>(
+    `/api/v1/bao-gia-du-an?duAn=${encodeURIComponent(duAn)}`,
+    { headers: getHeaders() },
+    20000
+  );
+}
+
+export async function chonNccTheoBaoGia(body: {
+  duAn: string;
+  item: string;
+  dot: string;
+  o: string;
+  ghiChu?: string | null;
+}): Promise<{ ok: boolean }> {
+  return apiRequest('/api/v1/bao-gia-du-an/chon', {
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(body),
+  });
+}
+
+// ─── Duyệt đề xuất cấp mã vật tư (23/08/2026) ────────────────────────────────
+
+export interface UngVienCum {
+  cum: string;
+  soMa: number;
+  vidu: string | null;
+}
+
+export interface DongCapMa {
+  item: string;
+  tenVatTu: string;
+  profile: string | null;
+  grade: string | null;
+  uom: string | null;
+  phanMuc: string | null;
+  cum: string | null;
+  maDeXuat: string | null;
+  lyDo: string;
+  doChac: 'CHAC' | 'CUM-MO-HO' | 'CHUA-CO-QUY-UOC' | 'THIEU-CUM';
+  ungVien: UngVienCum[];
+  trangThai: 'CHO-DUYET' | 'DA-DUYET' | 'TU-CHOI';
+  maChot: string | null;
+  nguoiDuyet: string | null;
+  duyetLuc: string | null;
+  ghiChu: string | null;
+}
+
+export interface CapMaResponse {
+  duAn: string;
+  tong: {
+    dong: number;
+    daDuyet: number;
+    choDuyet: number;
+    tuChoi: number;
+    theoDoChac: Record<string, number>;
+  };
+  dong: DongCapMa[];
+}
+
+export async function fetchCapMa(duAn = '095'): Promise<CapMaResponse> {
+  return apiRequest<CapMaResponse>(`/api/v1/cap-ma?duAn=${encodeURIComponent(duAn)}`, {
+    headers: getHeaders(),
+  }, 20000);
+}
+
+export async function capNhatCapMa(body: {
+  duAn: string;
+  item: string;
+  maChot?: string | null;
+  trangThai: 'DA-DUYET' | 'TU-CHOI' | 'CHO-DUYET';
+  ghiChu?: string | null;
+}): Promise<{ ok: boolean }> {
+  return apiRequest('/api/v1/cap-ma', {
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function duyetHangLoatCapMa(
+  duAn: string
+): Promise<{ ok: boolean; soDuyet: number; boQua: { item: string; ma: string; vi: string }[] }> {
+  return apiRequest('/api/v1/cap-ma/duyet-hang-loat', {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ duAn }),
+  }, 60000);
+}
+
+// ─── CHECK MÃ — tra vật tư trên cả 5 nguồn (24/08/2026) ──────────────────────
+
+export interface MaNguon {
+  nguon: 'HUYEN' | 'KETOAN' | 'PR' | 'SO_DA' | 'ERP';
+  ma: string;
+  ten: string | null;
+  ghiChu: string | null;
+}
+
+export interface KetQuaCheckMa {
+  vanTay: string;
+  loai: string;
+  co: string | null;
+  mac: string | null;
+  vatLieu: string | null;
+  tenChuan: string | null;
+  maHeThong: string | null;
+  soMa: number;
+  soNguon: number;
+  canhBao: string | null;
+  nguon: MaNguon[];
+}
+
+export interface CheckMaResponse {
+  q: string;
+  cachTra: string | null;
+  ketQua: KetQuaCheckMa[];
+}
+
+export interface TongQuanMa {
+  tong: {
+    vat_tu: number; ma: number; noi_nhieu_nguon: number;
+    trung_ma: number; tong_matcode: number; khong_ten: number;
+  };
+  theoNguon: { nguon: string; so_ma: number; so_vat_tu: number }[];
+  trung: { van_tay: string; ten_chuan: string | null; so_ma: number; cac_ma: string }[];
+}
+
+export async function checkMa(q: string): Promise<CheckMaResponse> {
+  return apiRequest<CheckMaResponse>(`/api/v1/check-ma?q=${encodeURIComponent(q)}`, {
+    headers: getHeaders(),
+  }, 20000);
+}
+
+export async function fetchTongQuanMa(): Promise<TongQuanMa> {
+  return apiRequest<TongQuanMa>('/api/v1/check-ma/tong-quan', { headers: getHeaders() }, 20000);
+}

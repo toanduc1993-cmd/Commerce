@@ -78,9 +78,9 @@ const G = {
 };
 
 // Cell base classes
-const TD = 'border border-slate-300 text-right text-[9px] font-mono px-1 py-0.5 whitespace-nowrap';
-const TD_TEXT = 'border border-slate-300 text-left text-[9px] px-1 py-0.5';
-const TD_CENTER = 'border border-slate-300 text-center text-[9px] px-1 py-0.5';
+const TD = 'border border-slate-300 text-right text-[11px] font-mono px-1 py-0.5 whitespace-nowrap';
+const TD_TEXT = 'border border-slate-300 text-left text-[11px] px-1 py-0.5';
+const TD_CENTER = 'border border-slate-300 text-center text-[11px] px-1 py-0.5';
 const TD_DATE = 'border border-slate-300 text-center text-[8.5px] px-1 py-0.5';
 
 const TH = (color: string) =>
@@ -189,7 +189,7 @@ const ToggleBtn = React.memo(function ToggleBtn({ groupKey, isOpen, onToggle }: 
       className="inline-flex items-center justify-center ml-1 opacity-70 hover:opacity-100"
       title={isOpen ? 'Ẩn nhóm cột' : 'Hiện nhóm cột'}
     >
-      <span className="material-symbols-outlined text-[10px] leading-none">
+      <span className="material-symbols-outlined text-[11px] leading-none">
         {isOpen ? 'chevron_left' : 'chevron_right'}
       </span>
     </button>
@@ -280,7 +280,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
     return (
       <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2">
         <span className="material-symbols-outlined text-[48px] opacity-30">inventory_2</span>
-        <div className="text-sm">Chưa có dữ liệu — upload PR để bắt đầu</div>
+        <div className="text-sm">Chưa có dữ liệu — tải PR lên để bắt đầu</div>
       </div>
     );
   }
@@ -289,7 +289,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
     <div className="flex flex-col h-full">
       {/* Table area — scroll horizontal + vertical */}
       <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-auto min-h-0">
-        <table className="border-collapse text-[9px]" style={{ minWidth: 'max-content' }}>
+        <table className="border-collapse text-[11px]" style={{ minWidth: 'max-content' }}>
           <thead className="sticky top-0 z-30">
             {/* ═══ ROW 1: Group headers ═══ */}
             <tr>
@@ -381,7 +381,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('netQty')}
                   title="Hiện nhóm Net Quantity"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -418,7 +418,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('totalOrdered')}
                   title="Hiện nhóm Total Ordered"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -449,7 +449,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('remain')}
                   title="Hiện nhóm Remain Stock"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -472,7 +472,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('toBuy')}
                   title="Hiện nhóm KL phải mua"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -503,7 +503,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('domContract')}
                   title="Hiện nhóm DOM Contract"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -526,7 +526,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('domPurchased')}
                   title="Hiện nhóm Đã mua trong nước"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -549,7 +549,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('domQC')}
                   title="Hiện nhóm QC DOM"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -572,7 +572,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('impContract')}
                   title="Hiện nhóm IMP Contract"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -595,7 +595,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('impPurchased')}
                   title="Hiện nhóm Đã mua nhập khẩu"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -618,7 +618,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('impQC')}
                   title="Hiện nhóm QC IMP"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -641,7 +641,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('totalBought')}
                   title="Hiện nhóm Tổng đã mua"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -664,7 +664,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   onClick={() => toggleGroup('diff')}
                   title="Hiện nhóm So sánh vs PR"
                 >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
+                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
                     chevron_right
                   </span>
                 </th>
@@ -723,7 +723,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* Remain sub-headers */}
               {colGroupVis.remain ? (
                 <>
-                  <th className={TH2}>Report No</th>
+                  <th className={TH2}>Số biên bản</th>
                   <th className={TH2}>
                   <div className="flex items-center justify-center gap-0.5">
                     Q.Ty
@@ -737,7 +737,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
                   <th className={TH2}>Ngày ACC</th>
-                  <th className={TH2}>Remarks</th>
+                  <th className={TH2}>Ghi chú</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -788,8 +788,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     <ColF col="domSignDate" tableFilters={tableFilters} />
                   </div>
                 </th>
-                  <th className={TH2}>Handover Q.Ty</th>
-                  <th className={TH2}>Handover Weight</th>
+                  <th className={TH2}>SL bàn giao</th>
+                  <th className={TH2}>KL bàn giao</th>
                   <th className={TH2}>
                   <div className="flex items-center justify-center gap-0.5">
                     Đơn giá NoVAT
@@ -817,8 +817,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* DOM purchased sub-headers */}
               {colGroupVis.domPurchased ? (
                 <>
-                  <th className={TH2}>Q.Ty</th>
-                  <th className={TH2}>Weight</th>
+                  <th className={TH2}>SL</th>
+                  <th className={TH2}>KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -827,10 +827,10 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* DOM QC sub-headers */}
               {colGroupVis.domQC ? (
                 <>
-                  <th className={TH2}>Report No</th>
-                  <th className={TH2}>Insp Date</th>
-                  <th className={TH2}>KL Acc</th>
-                  <th className={TH2}>Result</th>
+                  <th className={TH2}>Số biên bản</th>
+                  <th className={TH2}>Ngày kiểm</th>
+                  <th className={TH2}>KL luỹ kế</th>
+                  <th className={TH2}>Kết quả</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -862,8 +862,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     <ColF col="impSignDate" tableFilters={tableFilters} />
                   </div>
                 </th>
-                  <th className={TH2}>Handover Q.Ty</th>
-                  <th className={TH2}>Handover Weight</th>
+                  <th className={TH2}>SL bàn giao</th>
+                  <th className={TH2}>KL bàn giao</th>
                   <th className={TH2}>
                   <div className="flex items-center justify-center gap-0.5">
                     Đơn giá (USD)
@@ -901,8 +901,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* IMP purchased sub-headers */}
               {colGroupVis.impPurchased ? (
                 <>
-                  <th className={TH2}>Q.Ty</th>
-                  <th className={TH2}>Weight</th>
+                  <th className={TH2}>SL</th>
+                  <th className={TH2}>KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -911,10 +911,10 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* IMP QC sub-headers */}
               {colGroupVis.impQC ? (
                 <>
-                  <th className={TH2}>Report No</th>
-                  <th className={TH2}>Insp Date</th>
-                  <th className={TH2}>KL Acc</th>
-                  <th className={TH2}>Result</th>
+                  <th className={TH2}>Số biên bản</th>
+                  <th className={TH2}>Ngày kiểm</th>
+                  <th className={TH2}>KL luỹ kế</th>
+                  <th className={TH2}>Kết quả</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -923,8 +923,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* Total Bought sub-headers */}
               {colGroupVis.totalBought ? (
                 <>
-                  <th className={TH2}>Q.Ty</th>
-                  <th className={TH2}>Weight</th>
+                  <th className={TH2}>SL</th>
+                  <th className={TH2}>KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -933,8 +933,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* Diff sub-headers */}
               {colGroupVis.diff ? (
                 <>
-                  <th className={TH2}>Diff Q.Ty</th>
-                  <th className={TH2}>Diff Weight</th>
+                  <th className={TH2}>Lệch SL</th>
+                  <th className={TH2}>Lệch KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -952,7 +952,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   <tr>
                     <td
                       colSpan={100}
-                      className="bg-[#dbeafe] border border-slate-400 py-1 text-[10px] font-black text-[#1B365D]"
+                      className="bg-[#dbeafe] border border-slate-400 py-1 text-[11px] font-black text-[#1B365D]"
                     >
                       {/* 15/08/2026 — dính phải đặt ở LỚP CON, không phải ở ô.
                           Ô này rộng bằng cả bảng (4.009px) nên `sticky left-0` trên chính nó
@@ -960,7 +960,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           Cho lớp con dính thì nhãn đứng yên ở mép trái suốt lúc cuộn. */}
                       <div className="sticky left-0 inline-block px-3">
                         {code} — {groupName}
-                        <span className="ml-3 text-[9px] font-normal text-slate-500">
+                        <span className="ml-3 text-[11px] font-normal text-slate-500">
                           ({tong} mã vật tư)
                         </span>
                       </div>
@@ -1399,7 +1399,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
             {conNua && (
               <tr>
                 <td colSpan={100} className="border border-slate-300 bg-slate-50 py-2">
-                  <div className="sticky left-0 inline-flex items-center gap-2 px-3 text-[10px] text-slate-500">
+                  <div className="sticky left-0 inline-flex items-center gap-2 px-3 text-[11px] text-slate-500">
                     <span className="material-symbols-outlined text-[13px] animate-pulse">expand_more</span>
                     Đang hiện {daHien.toLocaleString('vi-VN')} / {tongDong.toLocaleString('vi-VN')} dòng
                     — cuộn tiếp để tải thêm

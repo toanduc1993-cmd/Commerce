@@ -12,7 +12,7 @@
 import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchBidAnalyses,
   uploadBidAnalysesFile,
@@ -138,53 +138,33 @@ function BaoGiaContent() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      step="2"
+      eyebrow="Quy trình mua sắm"
+      title="Báo Giá Vật Tư"
+      subtitle="Tạo yêu cầu chào giá → theo dõi nhà cung cấp gửi về → tải lên và quản lý báo giá đã nhận."
+      actions={
+        tab === 'requests' ? (
+          <>
+            <button onClick={() => setShowImport(true)} className="btn btn-secondary">
+              <span className="material-symbols-outlined text-[18px]">upload_file</span>
+              Nạp hàng loạt
+            </button>
+            <button onClick={() => setShowCreate(true)} className="btn btn-primary">
+              <span className="material-symbols-outlined text-[18px]">add</span>
+              Tạo RFQ mới
+            </button>
+          </>
+        ) : (
+          <button onClick={() => setShowUpload(true)} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[18px]">upload</span>
+            Tải lên báo giá
+          </button>
+        )
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
-        {/* Header */}
-        <div className="flex items-end justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-caption text-slate-400">
-              <span>Quy trình mua sắm</span>
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-              <span className="font-semibold text-[var(--color-brand)]">Bước 2–3: Yêu cầu & Nhận báo giá</span>
-            </div>
-            <h1 className="text-h1 mt-1">Báo Giá Vật Tư</h1>
-            <p className="text-caption text-slate-500 mt-0.5">
-              Tạo RFQ → Theo dõi NCC gửi báo giá → Upload & quản lý báo giá nhận được
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {tab === 'requests' ? (
-              <>
-                <button
-                  onClick={() => setShowImport(true)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-md bg-white border border-[var(--color-brand)] text-[var(--color-brand)] text-body font-semibold hover:bg-[var(--color-brand-soft)] shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-[18px]">upload_file</span>
-                  Import batch
-                </button>
-                <button
-                  onClick={() => setShowCreate(true)}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-md bg-[var(--color-brand)] text-white text-body font-semibold hover:opacity-90 shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-[18px]">add</span>
-                  Tạo RFQ mới
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => setShowUpload(true)}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-md bg-[var(--color-brand)] text-white text-body font-semibold hover:opacity-90 shadow-sm"
-              >
-                <span className="material-symbols-outlined text-[18px]">upload</span>
-                Upload Báo Giá
-              </button>
-            )}
-          </div>
-        </div>
 
         {/* Modals */}
         {showCreate && (
@@ -236,7 +216,7 @@ function BaoGiaContent() {
             >
               {t.label}
               {t.count !== null && (
-                <span className="ml-1.5 text-[10px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">
+                <span className="ml-1.5 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">
                   {t.count}
                 </span>
               )}
@@ -406,7 +386,7 @@ function BaoGiaContent() {
         )}
         </>
         )}
-      </div>
+      
 
       {/* Upload Modal (tab received) */}
       {showUpload && (
@@ -417,8 +397,8 @@ function BaoGiaContent() {
               style={{ background: 'var(--color-brand)' }}
             >
               <div>
-                <div className="text-white font-black text-sm">Upload Báo Giá</div>
-                <div className="text-blue-200 text-[10px]">
+                <div className="text-white font-black text-sm">Tải lên báo giá</div>
+                <div className="text-blue-200 text-[11px]">
                   Excel "Theo dõi dự án" — sẽ parse tất cả sheets BID ANALYSIS
                 </div>
               </div>
@@ -492,7 +472,7 @@ function BaoGiaContent() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }
 

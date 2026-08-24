@@ -50,14 +50,14 @@ export function AlertTable({ data, loading, onChanged }: Props) {
         <table className="w-full text-meta">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              <th className="px-3 py-2 text-left">Canonical key</th>
+              <th className="px-3 py-2 text-left">Khoá chuẩn</th>
               <th className="px-3 py-2 text-left">Mức</th>
-              <th className="px-3 py-2 text-left">Flag</th>
+              <th className="px-3 py-2 text-left">Cờ</th>
               <th className="px-3 py-2 text-right">BID dự toán</th>
               <th className="px-3 py-2 text-right">PQLDA</th>
-              <th className="px-3 py-2 text-right">Invoice (n)</th>
+              <th className="px-3 py-2 text-right">Hoá đơn (n)</th>
               <th className="px-3 py-2 text-right">Δ PQLDA−Inv</th>
-              <th className="px-3 py-2 text-center">Action</th>
+              <th className="px-3 py-2 text-center">Thao tác</th>
             </tr>
           </thead>
           <tbody>

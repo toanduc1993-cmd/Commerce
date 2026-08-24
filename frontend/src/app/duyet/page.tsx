@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState, Suspense, Fragment } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppFrame } from '@/components/layout/AppShell';
 import { BidListSidebar } from '@/components/bid/BidListSidebar';
 import { SelectionModeChooser } from '@/components/bid/SelectionModeChooser';
 import { STATUS_CFG } from '@/lib/bid-status';
@@ -229,11 +229,10 @@ function DuyetContent() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppFrame>
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 flex h-screen overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Single shared sidebar — 1 component thay B4+B5 identical */}
         <BidListSidebar
           bids={bidList}
@@ -278,7 +277,7 @@ function DuyetContent() {
                         return (
                           <span
                             title={lech ? `${cfg.description}\nNHƯNG chưa dòng nào được duyệt — nhãn này không phản ánh dữ liệu` : cfg.description}
-                            className={`px-2 py-0.5 rounded border text-[10px] font-bold ${lech ? 'bg-rose-100 text-rose-700 border-rose-300' : cfg.color}`}
+                            className={`px-2 py-0.5 rounded border text-[11px] font-bold ${lech ? 'bg-rose-100 text-rose-700 border-rose-300' : cfg.color}`}
                           >
                             {lech ? '⚠ ' : ''}{cfg.label}
                             <span className="ml-1 font-mono font-normal">{daDuyet}/{tong}</span>
@@ -408,7 +407,7 @@ function DuyetContent() {
           )}
         </div>
       </div>
-    </div>
+    </AppFrame>
   );
 }
 
@@ -447,7 +446,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wider">
+                  <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                     {v.vendorType === 'IMPORT' ? '🌏 Nhập khẩu' : '🇻🇳 Trong nước'} · {currencyOf(v)}
                   </div>
                   <div className="text-sm font-bold text-[#1B365D]">{v.vendorName}</div>
@@ -476,7 +475,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
           Chỉ hiện mục có báo giá
         </label>
         {soMucRong > 0 && (
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[11px] text-slate-400">
             ({soMucRong} mục chưa NCC nào báo giá{chiHienCoBaoGia ? ' — đang ẩn' : ''})
           </span>
         )}
@@ -484,22 +483,22 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
 
       {/* Ma trận so sánh */}
       <div className="overflow-auto">
-        <table className="w-full text-[10px]">
+        <table className="w-full text-[11px]">
           <thead className="bg-[#1B365D] text-white sticky top-0 z-10">
             <tr>
-              <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Mã</th>
-              <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Mô tả</th>
-              <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Quy cách</th>
-              <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Mác</th>
-              <th className="px-2 py-2 text-right text-[9px] font-black uppercase">SL mua</th>
-              <th className="px-2 py-2 text-right text-[9px] font-black uppercase">SL PR</th>
-              <th className="px-2 py-2 text-right text-[9px] font-black uppercase bg-[#0d2b4e]">Dự toán</th>
-              <th className="px-2 py-2 text-right text-[9px] font-black uppercase bg-[#0d2b4e]">Đã mua</th>
+              <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Mã</th>
+              <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Mô tả</th>
+              <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Quy cách</th>
+              <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Mác</th>
+              <th className="px-2 py-2 text-right text-[11px] font-black uppercase">SL mua</th>
+              <th className="px-2 py-2 text-right text-[11px] font-black uppercase">SL PR</th>
+              <th className="px-2 py-2 text-right text-[11px] font-black uppercase bg-[#0d2b4e]">Dự toán</th>
+              <th className="px-2 py-2 text-right text-[11px] font-black uppercase bg-[#0d2b4e]">Đã mua</th>
               {vendors.map((v) => (
                 <th
                   key={v.id}
                   colSpan={4}
-                  className={`px-2 py-2 text-center text-[9px] font-black uppercase ${
+                  className={`px-2 py-2 text-center text-[11px] font-black uppercase ${
                     v.isWinner ? 'bg-emerald-700' : 'bg-[#2a5298]'
                   }`}
                 >
@@ -507,7 +506,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
                   <span className="ml-1 font-normal opacity-70">({currencyOf(v)})</span>
                 </th>
               ))}
-              <th className="px-2 py-2 text-left text-[9px] font-black uppercase">NCC duyệt</th>
+              <th className="px-2 py-2 text-left text-[11px] font-black uppercase">NCC duyệt</th>
             </tr>
             <tr>
               <th colSpan={8} className="bg-[#1d3f6b]"></th>
@@ -525,12 +524,12 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
           <tbody>
             {dsMuc.map((it, idx) => (
               <tr key={it.id} className={`border-t border-slate-100 ${idx % 2 ? 'bg-slate-50/30' : ''}`}>
-                <td className="px-2 py-1.5 font-mono font-bold text-[#1B365D] text-[10px]">{it.itemCode || '—'}</td>
+                <td className="px-2 py-1.5 font-mono font-bold text-[#1B365D] text-[11px]">{it.itemCode || '—'}</td>
                 <td className="px-2 py-1.5 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
                 {/* chốt bề rộng như bảng duyệt — cùng lý do, đo cùng ngày */}
-                <td className="px-2 py-1.5 font-mono text-[9px] text-slate-600 max-w-[130px] truncate"
+                <td className="px-2 py-1.5 font-mono text-[11px] text-slate-600 max-w-[130px] truncate"
                     title={it.profile || ''}>{it.profile || '—'}</td>
-                <td className="px-2 py-1.5 font-mono text-[9px] max-w-[110px] truncate"
+                <td className="px-2 py-1.5 font-mono text-[11px] max-w-[110px] truncate"
                     title={it.grade || ''}>{it.grade || '—'}</td>
                 <td className="px-2 py-1.5 text-right font-mono">{fmtNum(it.qtyToBuy)}</td>
                 <td className="px-2 py-1.5 text-right font-mono text-slate-500">{fmtNum(it.qtyPR)}</td>
@@ -553,11 +552,11 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
                     : 'NCC không báo giá mục này';
                   return (
                     <Fragment key={`${it.id}-${v.id}`}>
-                      <td className={`px-1 py-1.5 text-center text-[9px] ${v.isWinner ? 'bg-emerald-50' : ''}`}>
+                      <td className={`px-1 py-1.5 text-center text-[11px] ${v.isWinner ? 'bg-emerald-50' : ''}`}>
                         {offer?.scope || '—'}
                       </td>
                       <td
-                        className={`px-1 py-1.5 text-right font-mono text-[9px] ${
+                        className={`px-1 py-1.5 text-right font-mono text-[11px] ${
                           reNhat ? 'bg-yellow-100 font-bold text-emerald-700' : ''
                         } ${v.isWinner ? 'bg-emerald-50' : ''} ${khongChao ? 'text-slate-300' : ''}`}
                         title={chuThich}
@@ -583,7 +582,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
                         {chenh ? `+${chenh.pct.toFixed(1)}%` : reNhat ? 'rẻ nhất' : '—'}
                       </td>
                       <td
-                        className={`px-1 py-1.5 text-right font-mono text-[9px] font-semibold ${
+                        className={`px-1 py-1.5 text-right font-mono text-[11px] font-semibold ${
                           v.isWinner ? 'bg-emerald-50 text-emerald-700' : ''
                         }`}
                       >
@@ -592,7 +591,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
                     </Fragment>
                   );
                 })}
-                <td className="px-2 py-1.5 text-[9px]">
+                <td className="px-2 py-1.5 text-[11px]">
                   {it.selectedVendorName ? (
                     <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded font-bold">
                       {it.selectedVendorName}
@@ -606,7 +605,7 @@ function CompareTab({ bidDetail }: { bidDetail: BidAnalysisRow }) {
           </tbody>
         </table>
       </div>
-      <p className="px-6 py-3 text-[10px] text-slate-400">
+      <p className="px-6 py-3 text-[11px] text-slate-400">
         Bảng này chỉ để xem. Dấu <b>*</b> = NCC có ghi điều kiện giao hàng hoặc ghi chú — rê chuột để đọc.
         Muốn duyệt NCC, chuyển sang tab <b>Duyệt + PO</b>.
       </p>
@@ -649,19 +648,19 @@ function ApproveTab({
         <div className="px-6 pt-4">
           <div className="grid grid-cols-4 gap-3">
             <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
-              <div className="text-[9px] font-black uppercase text-slate-400">Tổng items</div>
+              <div className="text-[11px] font-black uppercase text-slate-400">Tổng items</div>
               <div className="text-xl font-black text-[#1B365D] mt-0.5">{summary.summary.totalItems}</div>
             </div>
             <div className="bg-emerald-50 rounded-lg p-3 border border-emerald-200">
-              <div className="text-[9px] font-black uppercase text-emerald-600">Đã duyệt</div>
+              <div className="text-[11px] font-black uppercase text-emerald-600">Đã duyệt</div>
               <div className="text-xl font-black text-emerald-700 mt-0.5">{summary.summary.assignedItems}</div>
             </div>
             <div className="bg-amber-50 rounded-lg p-3 border border-amber-200">
-              <div className="text-[9px] font-black uppercase text-amber-600">Chờ duyệt</div>
+              <div className="text-[11px] font-black uppercase text-amber-600">Chờ duyệt</div>
               <div className="text-xl font-black text-amber-700 mt-0.5">{summary.summary.pendingItems}</div>
             </div>
             <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
-              <div className="text-[9px] font-black uppercase text-blue-600">Tổng giá trị</div>
+              <div className="text-[11px] font-black uppercase text-blue-600">Tổng giá trị</div>
               <div className="text-xl font-black text-blue-700 mt-0.5">{fmtMoney(summary.summary.totalApprovedValue)}</div>
             </div>
           </div>
@@ -675,7 +674,7 @@ function ApproveTab({
             <div className="text-[11px] font-black text-rose-800 mb-1.5">
               Không tạo được đơn hàng — {invalidLines.length} dòng chưa hợp lệ
             </div>
-            <ul className="text-[10px] text-rose-700 space-y-0.5 max-h-40 overflow-auto">
+            <ul className="text-[11px] text-rose-700 space-y-0.5 max-h-40 overflow-auto">
               {invalidLines.map((l, i) => (
                 <li key={`${l.itemCode}-${i}`}>
                   <span className="font-mono font-bold">{l.itemCode || '(không mã)'}</span>
@@ -683,7 +682,7 @@ function ApproveTab({
                 </li>
               ))}
             </ul>
-            <p className="text-[10px] text-rose-600 mt-1.5">
+            <p className="text-[11px] text-rose-600 mt-1.5">
               Đổi sang NCC có báo giá cho dòng đó, hoặc bỏ duyệt dòng đó rồi tạo lại.
             </p>
           </div>
@@ -727,7 +726,7 @@ function ApproveTab({
           <h2 className="text-sm font-black text-[#1B365D] uppercase tracking-wide">
             {mode === 'PER_ITEM' ? '1. Chọn NCC cho từng dòng' : '1. Kết quả theo từng dòng'}
           </h2>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[11px] text-slate-400">
             {mode === 'PER_ITEM'
               ? 'Chọn ở cột "NCC duyệt" — bảng tổng hợp tự cập nhật bên dưới'
               : 'Vẫn sửa tay được từng dòng nếu cần'}
@@ -764,20 +763,20 @@ function ApproveTab({
           <table className="w-full min-w-max text-[11px]">
             <thead className="bg-[#1B365D] text-white sticky top-0 z-10">
               <tr>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase">Item</th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase">Mô tả</th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase">Profile / Grade</th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase">SL mua</th>
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase">Mục</th>
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase">Mô tả</th>
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase">Quy cách / Mác</th>
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase">SL mua</th>
                 {bidDetail.vendors.map((v) => (
                   <th
                     key={v.id}
-                    className="px-2 py-2 text-right text-[9px] font-black uppercase bg-[#2a5298]"
+                    className="px-2 py-2 text-right text-[11px] font-black uppercase bg-[#2a5298]"
                     title={v.vendorName}
                   >
                     {v.vendorName.length > 18 ? v.vendorName.slice(0, 15) + '…' : v.vendorName}
                   </th>
                 ))}
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase bg-emerald-700 min-w-[180px]">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase bg-emerald-700 min-w-[180px]">
                   NCC duyệt
                 </th>
               </tr>
@@ -810,14 +809,14 @@ function ApproveTab({
                           : idx % 2 ? 'bg-slate-50/40' : ''
                     }`}
                   >
-                    <td className="px-3 py-2 font-mono font-bold text-[#1B365D] text-[10px]">{it.itemCode || '—'}</td>
+                    <td className="px-3 py-2 font-mono font-bold text-[#1B365D] text-[11px]">{it.itemCode || '—'}</td>
                     <td className="px-3 py-2 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
                     {/* Ô DUY NHẤT trong bảng từng không có max-w/truncate/nowrap, nên nó hứng
                         trọn phần bị bóp khi cửa sổ hẹp. Đo 20/08: cửa sổ 1152px → ô rộng 61px,
                         dòng cao 205px, bảng cao 19.062px = 48 màn hình. Riêng thẻ <div> bọc grade
                         (thẻ khối → luôn xuống dòng) chiếm 120px trong số đó. Đổi sang <span> và
                         chốt bề rộng: dòng còn 62px, bảng giảm 70%. Chi tiết đầy đủ ở title. */}
-                    <td className="px-3 py-2 text-[9px] text-slate-600 max-w-[168px]"
+                    <td className="px-3 py-2 text-[11px] text-slate-600 max-w-[168px]"
                         title={[it.profile, it.grade].filter(Boolean).join(' · ') || undefined}>
                       <div className="truncate">{it.profile || '—'}</div>
                       {it.grade && <div className="truncate text-[8px] text-slate-400">{it.grade}</div>}
@@ -847,7 +846,7 @@ function ApproveTab({
                               onSelectItemVendor(it.id, isChosen ? null : v.vendorName);
                             }
                           }}
-                          className={`px-2 py-2 text-right font-mono text-[9px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                          className={`px-2 py-2 text-right font-mono text-[11px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                             offer && offer.unitPrice > 0 && !isSaving ? 'cursor-pointer' : ''
                           } ${
                             isChosen
@@ -902,7 +901,7 @@ function ApproveTab({
                         value={it.selectedVendorName || ''}
                         onChange={(e) => onSelectItemVendor(it.id, e.target.value || null)}
                         disabled={isSaving}
-                        className={`w-full px-2 py-1 text-[10px] border rounded font-bold ${
+                        className={`w-full px-2 py-1 text-[11px] border rounded font-bold ${
                           it.selectedVendorName
                             ? 'border-emerald-500 bg-white text-emerald-700'
                             : 'border-slate-300 bg-white text-slate-500'
@@ -927,7 +926,7 @@ function ApproveTab({
         <h2 className="text-sm font-black text-[#1B365D] uppercase tracking-wide mb-3">
           2. Bảng tổng hợp phê duyệt
           {summary && summary.summary.vendorCount > 0 && (
-            <span className="ml-2 text-[10px] font-normal text-slate-400">
+            <span className="ml-2 text-[11px] font-normal text-slate-400">
               ({summary.summary.vendorCount} NCC · {summary.summary.assignedItems}/{summary.summary.totalItems} items duyệt)
             </span>
           )}
@@ -945,16 +944,16 @@ function ApproveTab({
                   <div>
                     <span className="material-symbols-outlined text-emerald-600 text-[18px] align-middle mr-1">verified</span>
                     <span className="text-sm font-black text-emerald-800">{vg.vendorName}</span>
-                    <span className="ml-2 text-[10px] text-emerald-600">{vg.itemCount} items</span>
+                    <span className="ml-2 text-[11px] text-emerald-600">{vg.itemCount} items</span>
                   </div>
                   <div className="text-sm font-black text-emerald-700">{fmtMoney(vg.totalValue)}</div>
                 </div>
-                <table className="w-full text-[10px]">
+                <table className="w-full text-[11px]">
                   <thead className="bg-slate-50">
                     <tr>
-                      <th className="px-3 py-1.5 text-left text-[8px] font-black uppercase text-slate-500">Item</th>
+                      <th className="px-3 py-1.5 text-left text-[8px] font-black uppercase text-slate-500">Mục</th>
                       <th className="px-3 py-1.5 text-left text-[8px] font-black uppercase text-slate-500">Mô tả</th>
-                      <th className="px-3 py-1.5 text-left text-[8px] font-black uppercase text-slate-500">Profile/Grade</th>
+                      <th className="px-3 py-1.5 text-left text-[8px] font-black uppercase text-slate-500">Quy cách / Mác</th>
                       <th className="px-3 py-1.5 text-right text-[8px] font-black uppercase text-slate-500">SL</th>
                       <th className="px-3 py-1.5 text-right text-[8px] font-black uppercase text-slate-500">Đơn giá</th>
                       <th className="px-3 py-1.5 text-right text-[8px] font-black uppercase text-slate-500">Thành tiền</th>
@@ -966,7 +965,7 @@ function ApproveTab({
                         <td className="px-3 py-1.5 font-mono font-bold text-[#1B365D]">{it.itemCode || '—'}</td>
                         <td className="px-3 py-1.5 truncate max-w-[200px]" title={it.itemName || ''}>{it.itemName}</td>
                         {/* chốt bề rộng như hai bảng trên — cùng nguyên nhân, cùng cách sửa */}
-                        <td className="px-3 py-1.5 text-[9px] text-slate-600 max-w-[168px] truncate"
+                        <td className="px-3 py-1.5 text-[11px] text-slate-600 max-w-[168px] truncate"
                             title={[it.profile, it.grade].filter(Boolean).join(' / ') || undefined}>
                           {it.profile || '—'}
                           {it.grade && <span className="ml-1 text-slate-400">/{it.grade}</span>}
@@ -1043,7 +1042,7 @@ function PerBidPanel({
               }`}
             >
               <div className="text-sm font-bold text-[#1B365D]">{v.vendorName}</div>
-              <div className="text-[10px] text-slate-400 mb-1">
+              <div className="text-[11px] text-slate-400 mb-1">
                 {v.vendorType === 'IMPORT' ? 'Nhập khẩu' : 'Trong nước'} · {currencyOf(v)}
               </div>
               <div className="text-base font-black text-[#0d6efd]">
@@ -1060,7 +1059,7 @@ function PerBidPanel({
                       ? 'Đang mang cờ trúng thầu nhưng CHƯA gán xuống dòng nào — bấm để gán'
                       : `Gán cả ${soDong} dòng cho ${v.vendorName}`
                 }
-                className="mt-2 w-full px-2 py-1 text-[10px] font-bold rounded bg-[#1B365D] text-white hover:bg-[#2a5298] disabled:bg-emerald-600 disabled:cursor-default"
+                className="mt-2 w-full px-2 py-1 text-[11px] font-bold rounded bg-[#1B365D] text-white hover:bg-[#2a5298] disabled:bg-emerald-600 disabled:cursor-default"
               >
                 {daGanHet
                   ? `✓ Đã gán ${daGan}/${soDong} dòng`
@@ -1093,10 +1092,10 @@ function PerGroupPanel({
       <table className="w-full text-[11px]">
         <thead className="bg-slate-50">
           <tr>
-            <th className="px-3 py-1.5 text-left text-[9px] font-black uppercase text-slate-500">Nhóm</th>
-            <th className="px-3 py-1.5 text-right text-[9px] font-black uppercase text-slate-500">Số dòng</th>
-            <th className="px-3 py-1.5 text-right text-[9px] font-black uppercase text-slate-500">Đã duyệt</th>
-            <th className="px-3 py-1.5 text-left text-[9px] font-black uppercase text-slate-500">NCC cho cả nhóm</th>
+            <th className="px-3 py-1.5 text-left text-[11px] font-black uppercase text-slate-500">Nhóm</th>
+            <th className="px-3 py-1.5 text-right text-[11px] font-black uppercase text-slate-500">Số dòng</th>
+            <th className="px-3 py-1.5 text-right text-[11px] font-black uppercase text-slate-500">Đã duyệt</th>
+            <th className="px-3 py-1.5 text-left text-[11px] font-black uppercase text-slate-500">NCC cho cả nhóm</th>
           </tr>
         </thead>
         <tbody>
@@ -1113,7 +1112,7 @@ function PerGroupPanel({
                     {daDuyet}/{g.items.length}
                   </span>
                   {dsNcc.length > 1 && (
-                    <span className="ml-1 text-[9px] text-amber-600" title={dsNcc.join(', ')}>
+                    <span className="ml-1 text-[11px] text-amber-600" title={dsNcc.join(', ')}>
                       ({dsNcc.length} NCC khác nhau)
                     </span>
                   )}
@@ -1122,7 +1121,7 @@ function PerGroupPanel({
                   <select
                     value={dongNhat}
                     onChange={(e) => e.target.value && onSelectGroupVendor(g.groupCode, e.target.value)}
-                    className="w-full max-w-[240px] px-2 py-1 text-[10px] border border-slate-300 rounded bg-white font-bold"
+                    className="w-full max-w-[240px] px-2 py-1 text-[11px] border border-slate-300 rounded bg-white font-bold"
                   >
                     <option value="">— Chọn NCC cho cả nhóm —</option>
                     {bidDetail.vendors.map((v) => (
@@ -1244,11 +1243,11 @@ function WeightedPanel({
       <table className="w-full text-[11px]">
         <thead className="bg-slate-50">
           <tr>
-            <th className="px-3 py-1.5 text-left text-[9px] font-black uppercase text-slate-500">Nhà cung cấp</th>
-            <th className="px-2 py-1.5 text-center text-[9px] font-black uppercase text-slate-500">Giá (50%)</th>
-            <th className="px-2 py-1.5 text-center text-[9px] font-black uppercase text-slate-500">Chất lượng (30%)</th>
-            <th className="px-2 py-1.5 text-center text-[9px] font-black uppercase text-slate-500">Thanh toán (20%)</th>
-            <th className="px-2 py-1.5 text-right text-[9px] font-black uppercase text-slate-500">Điểm tổng</th>
+            <th className="px-3 py-1.5 text-left text-[11px] font-black uppercase text-slate-500">Nhà cung cấp</th>
+            <th className="px-2 py-1.5 text-center text-[11px] font-black uppercase text-slate-500">Giá (50%)</th>
+            <th className="px-2 py-1.5 text-center text-[11px] font-black uppercase text-slate-500">Chất lượng (30%)</th>
+            <th className="px-2 py-1.5 text-center text-[11px] font-black uppercase text-slate-500">Thanh toán (20%)</th>
+            <th className="px-2 py-1.5 text-right text-[11px] font-black uppercase text-slate-500">Điểm tổng</th>
             <th className="px-2 py-1.5"></th>
           </tr>
         </thead>
@@ -1276,7 +1275,7 @@ function WeightedPanel({
                       max={100}
                       value={o[k]}
                       onChange={(e) => dat(k, e.target.value)}
-                      className="w-16 px-1 py-0.5 text-[10px] text-center border border-slate-300 rounded"
+                      className="w-16 px-1 py-0.5 text-[11px] text-center border border-slate-300 rounded"
                     />
                   </td>
                 ))}
@@ -1288,7 +1287,7 @@ function WeightedPanel({
                     type="button"
                     onClick={() => luu(v.vendorName)}
                     disabled={dangLuu === v.vendorName}
-                    className="px-2 py-1 text-[10px] font-bold rounded bg-slate-700 text-white hover:bg-slate-800 disabled:opacity-40"
+                    className="px-2 py-1 text-[11px] font-bold rounded bg-slate-700 text-white hover:bg-slate-800 disabled:opacity-40"
                   >
                     {dangLuu === v.vendorName ? 'Đang lưu…' : 'Lưu điểm'}
                   </button>
@@ -1307,7 +1306,7 @@ function WeightedPanel({
           <button
             type="button"
             onClick={() => onSelectVendorAllItems(vendorDan.id, vendorDan.vendorName)}
-            className="ml-auto px-3 py-1 text-[10px] font-bold rounded bg-emerald-600 text-white hover:bg-emerald-700"
+            className="ml-auto px-3 py-1 text-[11px] font-bold rounded bg-emerald-600 text-white hover:bg-emerald-700"
           >
             Giao cả gói cho NCC này
           </button>

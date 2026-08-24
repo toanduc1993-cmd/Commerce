@@ -81,7 +81,7 @@ export function TableSearch({
             )}
           </span>
         )}
-        <kbd className="hidden sm:inline-block text-[10px] font-mono text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">
+        <kbd className="hidden sm:inline-block text-[11px] font-mono text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">
           ⌘K
         </kbd>
       </div>

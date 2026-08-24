@@ -15,6 +15,7 @@
 // Nên trục CHÍNH là VIỆC CẦN LÀM; dự án và nhóm vật tư là trục thay thế + bộ lọc.
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { BidAnalysisRow } from '@/lib/api';
 
@@ -136,14 +137,14 @@ export function BidListSidebar({
     ? subtitle(daLoc)
     : coLoc ? `${daLoc.length}/${bids.length} đợt` : `${bids.length} đợt báo giá`;
 
-  const oLoc = 'text-[10px] border border-slate-300 rounded px-1.5 py-1 bg-white max-w-[8.5rem] truncate';
+  const oLoc = 'text-[11px] border border-slate-300 rounded px-1.5 py-1 bg-white max-w-[8.5rem] truncate';
 
   return (
     <div className="w-72 border-r border-slate-200 bg-white overflow-y-auto shrink-0">
       <div className="px-3 py-2.5 border-b border-slate-200 sticky top-0 bg-white z-20 space-y-2">
         <div>
           <h2 className="text-sm font-black text-[#1B365D]">{title}</h2>
-          <p className="text-[10px] text-slate-400">{subtitleText}</p>
+          <p className="text-[11px] text-slate-400">{subtitleText}</p>
         </div>
 
         <input
@@ -154,12 +155,12 @@ export function BidListSidebar({
         />
 
         <div className="flex items-center gap-1">
-          <span className="text-[9px] uppercase tracking-wide text-slate-400 shrink-0">Chia theo</span>
+          <span className="text-[11px] uppercase tracking-wide text-slate-400 shrink-0">Chia theo</span>
           {([['viec', 'Việc'], ['duan', 'Dự án'], ['nhom', 'Nhóm VT']] as const).map(([k, nhan]) => (
             <button
               key={k}
               onClick={() => setTruc(k)}
-              className={`text-[10px] px-1.5 py-0.5 rounded font-bold transition-colors ${
+              className={`text-[11px] px-1.5 py-0.5 rounded font-bold transition-colors ${
                 truc === k ? 'bg-[#1B365D] text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
               }`}
             >
@@ -180,7 +181,7 @@ export function BidListSidebar({
           {coLoc && (
             <button
               onClick={() => { setTim(''); setLocDuAn(''); setLocNhom(''); }}
-              className="text-[10px] text-red-600 underline shrink-0"
+              className="text-[11px] text-red-600 underline shrink-0"
             >
               Xoá lọc
             </button>
@@ -194,9 +195,29 @@ export function BidListSidebar({
         </div>
       )}
 
-      {!isLoading && daLoc.length === 0 && (
+      {/* Phân biệt HAI nguyên nhân trắng bảng — trước đây gộp làm một nên báo sai:
+          lọc quá tay (xoá lọc là xong) khác hẳn với KHÔNG CÓ dữ liệu nào (23/08/2026:
+          BidAnalysis 0 dòng sau đợt nạp lại, giá thật nằm ở màn hình Báo giá dự án). */}
+      {!isLoading && daLoc.length === 0 && bids.length > 0 && (
         <div className="p-6 text-center text-[11px] text-slate-400">
           Không có đợt nào khớp bộ lọc.
+        </div>
+      )}
+
+      {!isLoading && bids.length === 0 && (
+        <div className="p-5 flex flex-col gap-2 text-[11px] text-slate-500">
+          <p className="font-medium text-slate-700">Chưa có đợt báo giá nào trong bảng này.</p>
+          <p>
+            Dữ liệu báo giá của dự án 095 bóc từ tracker phòng Thương mại nằm ở màn hình
+            riêng — 1.067 dòng giá, 194 item so sánh được.
+          </p>
+          <Link
+            href="/bao-gia-du-an"
+            className="self-start px-2.5 py-1 rounded-md border border-emerald-500
+                       text-emerald-700 hover:bg-emerald-50 transition"
+          >
+            Mở Báo giá dự án →
+          </Link>
         </div>
       )}
 
@@ -209,11 +230,11 @@ export function BidListSidebar({
               className="w-full flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border-y border-slate-200 sticky top-[8.75rem] z-10 hover:bg-slate-100"
             >
               <span className={`w-1 h-3.5 rounded-sm shrink-0 ${ro.vach}`} />
-              <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wide truncate">
+              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wide truncate">
                 {ro.ten}
               </span>
-              <span className="text-[10px] font-mono text-slate-400 ml-auto shrink-0">{ro.bids.length}</span>
-              <span className="text-[9px] text-slate-400 shrink-0">{mo ? '▾' : '▸'}</span>
+              <span className="text-[11px] font-mono text-slate-400 ml-auto shrink-0">{ro.bids.length}</span>
+              <span className="text-[11px] text-slate-400 shrink-0">{mo ? '▾' : '▸'}</span>
             </button>
 
             {mo && ro.bids.map((b) => {
@@ -237,7 +258,7 @@ export function BidListSidebar({
                       <span className="text-[8px] font-mono text-slate-400 shrink-0">{b.project.code}</span>
                     )}
                   </div>
-                  <div className="text-[9px] text-slate-500 truncate">{b.subject}</div>
+                  <div className="text-[11px] text-slate-500 truncate">{b.subject}</div>
                   <div className="flex items-center gap-1 mt-1 flex-wrap">
                     <span className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">
                       {dong} items

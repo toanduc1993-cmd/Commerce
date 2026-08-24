@@ -11,6 +11,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
+import { useWorkspace } from '@/context/WorkspaceContext';
+import { maNganDuAn } from '@/lib/duAnHienTai';
 import {
   fetchAnhXaNcc,
   capNhatAnhXaNcc,
@@ -23,19 +26,25 @@ import {
 type Loc = 'TAT-CA' | 'CHO-DUYET' | 'DA-DUYET' | 'NGOAI-SO' | 'GHEP';
 
 const NHAN_TRANG_THAI: Record<string, { chu: string; lop: string }> = {
-  'CHO-DUYET': { chu: 'Chờ duyệt', lop: 'bg-amber-100 text-amber-800 border-amber-300' },
-  'DA-DUYET': { chu: 'Đã duyệt', lop: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-  'NGOAI-SO': { chu: 'Ngoài sổ', lop: 'bg-rose-100 text-rose-800 border-rose-300' },
+  'CHO-DUYET': { chu: 'Chờ duyệt', lop: 'badge-warning' },
+  'DA-DUYET': { chu: 'Đã duyệt', lop: 'badge-success' },
+  'NGOAI-SO': { chu: 'Ngoài sổ', lop: 'badge-danger' },
 };
 
 function mauDiem(diem: number) {
-  if (diem >= 96) return 'bg-emerald-100 text-emerald-800';
-  if (diem >= 90) return 'bg-lime-100 text-lime-800';
-  if (diem >= 78) return 'bg-amber-100 text-amber-800';
-  return 'bg-slate-200 text-slate-700';
+  // Bốn dải điểm khớp tên. Màu lấy từ 5 kênh ngữ nghĩa, không tự chọn sắc độ.
+  if (diem >= 96) return 'bg-[var(--color-success-soft)] text-[var(--color-success)]';
+  if (diem >= 90) return 'bg-[var(--color-success-soft)]/60 text-[var(--color-success)]';
+  if (diem >= 78) return 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]';
+  return 'bg-[var(--color-surface-container-high)] text-[var(--color-muted)]';
 }
 
 export default function AnhXaNccPage() {
+  // Dự án lấy từ bộ chọn ở thanh menu. Trước 24/08 ghi cứng '095' vì chỉ có
+  // một dự án; nay có thêm 25-BRA-I-090 nên ghi cứng là mất một nửa dữ liệu.
+  const { project } = useWorkspace();
+  const duAn = maNganDuAn(project?.code);
+
   const [duLieu, setDuLieu] = useState<AnhXaNccResponse | null>(null);
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState<string | null>(null);
@@ -49,14 +58,15 @@ export default function AnhXaNccPage() {
   const nap = useCallback(async () => {
     setDangTai(true);
     try {
-      setDuLieu(await fetchAnhXaNcc('095'));
+      setDuLieu(await fetchAnhXaNcc(duAn));
       setLoi(null);
     } catch (e) {
       setLoi(e instanceof Error ? e.message : 'Không tải được dữ liệu');
     } finally {
       setDangTai(false);
     }
-  }, []);
+    // [duAn]: đổi dự án ở thanh menu thì phải nạp lại, không giữ số cũ.
+  }, [duAn]);
 
   useEffect(() => {
     void nap();
@@ -69,7 +79,7 @@ export default function AnhXaNccPage() {
   ) {
     setDangLuu(ten);
     try {
-      await capNhatAnhXaNcc({ duAn: '095', tenTrongSheet: ten, vendorCodes, trangThai });
+      await capNhatAnhXaNcc({ duAn, tenTrongSheet: ten, vendorCodes, trangThai });
       await nap();
       setMoChonTay(null);
       setChonTam([]);
@@ -83,7 +93,7 @@ export default function AnhXaNccPage() {
   async function duyetHangLoat() {
     setDangLuu('__hangloat__');
     try {
-      const r = await duyetHangLoatAnhXaNcc('095', 92);
+      const r = await duyetHangLoatAnhXaNcc(duAn, 92);
       await nap();
       setLoi(r.soDuyet === 0 ? 'Không còn dòng nào đủ chắc để duyệt hàng loạt' : null);
     } catch (e) {
@@ -136,97 +146,89 @@ export default function AnhXaNccPage() {
     };
   }, [duLieu]);
 
-  if (dangTai && !duLieu) {
-    return <div className="p-8 text-slate-500">Đang tải bảng ánh xạ…</div>;
-  }
-
   const t = duLieu?.tong;
   const phanTram = t && t.dongGia ? Math.round((t.dongGiaDaDuyet / t.dongGia) * 100) : 0;
 
   return (
-    <div className="p-6 max-w-[1500px] mx-auto flex flex-col gap-5">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-slate-900">
-          Ánh xạ nhà cung cấp — dự án 095
-        </h1>
-        <p className="text-sm text-slate-600 max-w-3xl">
-          Tên nhà cung cấp trong tracker là chữ gõ tay nên có nhiều biến thể của cùng một
-          người. Sổ mã đã khoá, không cấp mã mới. Máy chỉ đề xuất ứng viên —{' '}
-          <strong>anh bấm duyệt</strong>. Cột chào chung của nhiều nhà cung cấp thì chọn nhiều mã.
-        </p>
-      </header>
-
-      {t && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <ThongKe nhan="Tên trong tracker" so={t.dong} phu={`${t.dongGia} dòng giá`} />
-          <ThongKe
-            nhan="Đã duyệt"
-            so={t.daDuyet}
-            phu={`${t.dongGiaDaDuyet} dòng giá · ${phanTram}%`}
-            mau="text-emerald-700"
-          />
-          <ThongKe nhan="Chờ duyệt" so={t.choDuyet} phu="cần anh quyết" mau="text-amber-700" />
-          <ThongKe nhan="Ngoài sổ" so={t.ngoaiSo} phu="trả về DA cấp mã" mau="text-rose-700" />
-        </div>
-      )}
-
-      {loi && (
-        <div className="px-4 py-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-sm">
-          {loi}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        {(['CHO-DUYET', 'DA-DUYET', 'NGOAI-SO', 'GHEP', 'TAT-CA'] as Loc[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setLoc(k)}
-            className={`px-3 py-1.5 rounded-lg text-sm border transition ${
-              loc === k
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
-            }`}
-          >
-            {k === 'TAT-CA'
-              ? 'Tất cả'
-              : k === 'GHEP'
-                ? 'Cột chào chung'
-                : NHAN_TRANG_THAI[k].chu}{' '}
-            <span className="opacity-60">{soDem[k]}</span>
-          </button>
-        ))}
-
-        <input
-          value={timKiem}
-          onChange={(e) => setTimKiem(e.target.value)}
-          placeholder="Tìm tên…"
-          className="ml-auto px-3 py-1.5 rounded-lg border border-slate-300 text-sm w-56
-                     focus:outline-none focus:ring-2 focus:ring-slate-400"
-        />
-
+    <AppShell
+      eyebrow="Dọn dữ liệu"
+      title={`Ánh xạ nhà cung cấp — dự án ${duAn}`}
+      subtitle={
+        <>
+          Tên nhà cung cấp trong tracker là chữ gõ tay nên có nhiều biến thể của cùng một người.
+          Sổ mã đã khoá, không cấp mã mới. Máy chỉ đề xuất ứng viên — <strong>anh bấm duyệt</strong>.
+          Cột chào chung của nhiều nhà cung cấp thì chọn nhiều mã.
+        </>
+      }
+      loading={dangTai && !duLieu}
+      loadingText="Đang tải bảng ánh xạ…"
+      actions={
         <button
           type="button"
           onClick={() => void duyetHangLoat()}
           disabled={dangLuu === '__hangloat__' || soDem['CHO-DUYET'] === 0}
-          className="px-3 py-1.5 rounded-lg text-sm border border-emerald-600 bg-emerald-600
-                     text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="btn btn-success"
           title="Chỉ duyệt các dòng có đúng một ứng viên đạt từ 92 điểm và bỏ xa ứng viên sau"
         >
+          <span className="material-symbols-outlined text-[16px]">bolt</span>
           Duyệt nhanh các dòng chắc chắn
         </button>
-      </div>
+      }
+      toolbar={
+        <div className="flex flex-wrap items-center gap-2">
+          {(['CHO-DUYET', 'DA-DUYET', 'NGOAI-SO', 'GHEP', 'TAT-CA'] as Loc[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={loc === k}
+              onClick={() => setLoc(k)}
+              className="chip"
+            >
+              {k === 'TAT-CA'
+                ? 'Tất cả'
+                : k === 'GHEP'
+                  ? 'Cột chào chung'
+                  : NHAN_TRANG_THAI[k].chu}{' '}
+              <span className="opacity-60 tabular-nums">{soDem[k]}</span>
+            </button>
+          ))}
 
-      <div className="overflow-auto max-h-[68vh] border border-slate-200 rounded-lg bg-white">
-        <table className="w-full min-w-max text-sm">
-          <thead className="bg-slate-100 sticky top-0 z-10">
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-3 py-2 font-medium">Tên trong tracker</th>
-              <th className="px-3 py-2 font-medium text-right">Đợt</th>
-              <th className="px-3 py-2 font-medium text-right">Dòng giá</th>
-              <th className="px-3 py-2 font-medium">Máy đề xuất — bấm để duyệt</th>
-              <th className="px-3 py-2 font-medium">Đã chốt</th>
-              <th className="px-3 py-2 font-medium">Trạng thái</th>
+          <input
+            value={timKiem}
+            onChange={(e) => setTimKiem(e.target.value)}
+            aria-label="Tìm tên nhà cung cấp trong tracker"
+            placeholder="Tìm tên…"
+            className="input ml-auto w-56"
+          />
+        </div>
+      }
+    >
+      {t && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StatCard label="Tên trong tracker" value={t.dong} hint={`${t.dongGia} dòng giá`} />
+          <StatCard
+            label="Đã duyệt"
+            value={t.daDuyet}
+            hint={`${t.dongGiaDaDuyet} dòng giá · ${phanTram}%`}
+            tone="success"
+          />
+          <StatCard label="Chờ duyệt" value={t.choDuyet} hint="cần anh quyết" tone="warning" />
+          <StatCard label="Ngoài sổ" value={t.ngoaiSo} hint="trả về DA cấp mã" tone="danger" />
+        </div>
+      )}
+
+      {loi && <div className="note note-warning" role="alert">{loi}</div>}
+
+      <div className="tbl-wrap max-h-[68vh]">
+        <table className="tbl min-w-max">
+          <thead>
+            <tr>
+              <th>Tên trong tracker</th>
+              <th className="num">Đợt</th>
+              <th className="num">Dòng giá</th>
+              <th>Máy đề xuất — bấm để duyệt</th>
+              <th>Đã chốt</th>
+              <th>Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -249,8 +251,12 @@ export default function AnhXaNccPage() {
             ))}
             {dongHienThi.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                  Không có dòng nào trong mục này.
+                <td colSpan={6} className="p-0">
+                  <EmptyState
+                    icon="filter_alt_off"
+                    title="Không có dòng nào trong mục này"
+                    hint="Đổi bộ lọc phía trên, hoặc xoá từ khoá tìm kiếm."
+                  />
                 </td>
               </tr>
             )}
@@ -259,21 +265,16 @@ export default function AnhXaNccPage() {
       </div>
 
       {moChonTay && (
-        <div className="border border-slate-300 rounded-lg bg-white p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-slate-800">
-              Chọn tay cho “{moChonTay}”
-              <span className="ml-2 text-sm font-normal text-slate-500">
-                {chonTam.length} mã đang chọn
-              </span>
-            </h2>
-            <div className="flex gap-2">
+        <div className="card">
+          <div className="card-head">
+            <span className="card-title">Chọn tay cho “{moChonTay}”</span>
+            <span className="card-note">{chonTam.length} mã đang chọn</span>
+            <div className="card-actions">
               <button
                 type="button"
                 onClick={() => void luu(moChonTay, chonTam, 'DA-DUYET')}
                 disabled={chonTam.length === 0}
-                className="px-3 py-1.5 rounded-lg text-sm bg-emerald-600 text-white
-                           hover:bg-emerald-700 disabled:opacity-40"
+                className="btn btn-success"
               >
                 Duyệt {chonTam.length > 1 ? `${chonTam.length} mã` : ''}
               </button>
@@ -283,19 +284,20 @@ export default function AnhXaNccPage() {
                   setMoChonTay(null);
                   setChonTam([]);
                 }}
-                className="px-3 py-1.5 rounded-lg text-sm border border-slate-300 hover:bg-slate-50"
+                className="btn btn-secondary"
               >
                 Đóng
               </button>
             </div>
           </div>
+          <div className="card-body flex flex-col gap-3">
 
           <input
             value={timNcc}
             onChange={(e) => setTimNcc(e.target.value)}
+            aria-label="Tìm nhà cung cấp trong sổ mã"
             placeholder="Gõ mã hoặc tên nhà cung cấp…"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm
-                       focus:outline-none focus:ring-2 focus:ring-slate-400"
+            className="input input-lg"
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-72 overflow-auto">
@@ -310,44 +312,28 @@ export default function AnhXaNccPage() {
                       dangChon ? chonTam.filter((c) => c !== v.code) : [...chonTam, v.code]
                     )
                   }
-                  className={`text-left px-3 py-2 rounded-lg border text-xs transition ${
+                  aria-pressed={dangChon}
+                  className={`text-left px-3 py-2 rounded-[var(--radius-md)] border text-caption transition ${
                     dangChon
-                      ? 'border-emerald-500 bg-emerald-50'
-                      : 'border-slate-200 hover:border-slate-400 bg-white'
+                      ? 'border-[var(--color-success)] bg-[var(--color-success-soft)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-card)] hover:border-[var(--color-brand)]'
                   }`}
                 >
-                  <div className="font-mono text-[11px] text-slate-800">{v.code}</div>
-                  <div className="text-slate-600 truncate">{v.name}</div>
+                  <div className="mono font-semibold">{v.code}</div>
+                  <div className="text-[var(--color-muted)] truncate">{v.name}</div>
                 </button>
               );
             })}
             {nccLoc.length === 0 && (
-              <div className="text-sm text-slate-400 px-2 py-3">Không tìm thấy nhà cung cấp nào.</div>
+              <div className="text-caption text-[var(--color-muted)] px-2 py-3">
+                Không tìm thấy nhà cung cấp nào.
+              </div>
             )}
+          </div>
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function ThongKe({
-  nhan,
-  so,
-  phu,
-  mau = 'text-slate-900',
-}: {
-  nhan: string;
-  so: number;
-  phu: string;
-  mau?: string;
-}) {
-  return (
-    <div className="border border-slate-200 rounded-lg bg-white px-4 py-3">
-      <div className="text-[11px] uppercase tracking-wide text-slate-500">{nhan}</div>
-      <div className={`text-2xl font-bold tabular-nums ${mau}`}>{so}</div>
-      <div className="text-xs text-slate-500">{phu}</div>
-    </div>
+    </AppShell>
   );
 }
 
@@ -373,29 +359,25 @@ function Dong({
   const tt = NHAN_TRANG_THAI[d.trangThai];
   return (
     <tr
-      className={`border-t border-slate-100 hover:bg-slate-50 ${
-        moChonTay ? 'bg-sky-50' : ''
-      } ${dangLuu ? 'opacity-50' : ''}`}
+      className={`${moChonTay ? 'bg-[var(--color-info-soft)]' : ''} ${
+        dangLuu ? 'opacity-50' : ''
+      }`}
     >
-      <td className="px-3 py-2 align-top">
-        <div className="font-medium text-slate-900">{d.tenTrongSheet}</div>
-        {d.loai === 'GHEP' && (
-          <span className="text-[11px] text-violet-700 bg-violet-100 border border-violet-300 px-1.5 py-0.5 rounded">
-            cột chào chung
-          </span>
-        )}
+      <td className="align-top">
+        <div className="font-medium">{d.tenTrongSheet}</div>
+        {d.loai === 'GHEP' && <span className="badge badge-info mt-0.5">cột chào chung</span>}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums text-slate-600 align-top">{d.soDot}</td>
-      <td className="px-3 py-2 text-right tabular-nums font-medium align-top">{d.soDongGia}</td>
+      <td className="num align-top text-[var(--color-muted)]">{d.soDot}</td>
+      <td className="num align-top font-medium">{d.soDongGia}</td>
 
-      <td className="px-3 py-2 align-top">
+      <td className="align-top">
         <div className="flex flex-wrap gap-1.5 items-center">
           {d.loai === 'GHEP' ? (
-            <span className="text-xs text-slate-500 italic">
+            <span className="text-[var(--color-muted)] italic">
               Nhiều nhà cung cấp chào chung — chọn tay từng mã
             </span>
           ) : d.ungVien.length === 0 ? (
-            <span className="text-xs text-slate-400 italic">Máy không tìm được ứng viên</span>
+            <span className="text-[var(--color-muted)] italic">Máy không tìm được ứng viên</span>
           ) : (
             d.ungVien.map((u) => (
               <button
@@ -404,55 +386,54 @@ function Dong({
                 disabled={dangLuu}
                 onClick={() => onDuyet([u.code])}
                 title={`${u.name} — ${u.ly_do}`}
-                className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-md border
-                           border-slate-300 bg-white hover:border-emerald-500 hover:bg-emerald-50
-                           text-xs transition disabled:opacity-40"
+                className="chip hover:border-[var(--color-success)] hover:text-[var(--color-success)] disabled:opacity-40"
               >
-                <span className={`px-1 rounded tabular-nums ${mauDiem(u.diem)}`}>{u.diem}</span>
-                <span className="font-mono text-[11px]">{u.code}</span>
+                <span className={`px-1 rounded tabular-nums font-semibold ${mauDiem(u.diem)}`}>
+                  {u.diem}
+                </span>
+                <span className="mono">{u.code}</span>
               </button>
             ))
           )}
           <button
             type="button"
             onClick={onMoChonTay}
-            className="px-2 py-1 rounded-md border border-dashed border-slate-400 text-xs
-                       text-slate-600 hover:border-slate-600 hover:bg-slate-50"
+            className="chip border-dashed"
           >
+            <span className="material-symbols-outlined text-[14px]">edit</span>
             Chọn tay…
           </button>
         </div>
       </td>
 
-      <td className="px-3 py-2 align-top">
+      <td className="align-top">
         {d.vendorCodes.length === 0 ? (
-          <span className="text-slate-300">—</span>
+          <span className="text-[var(--color-muted)]">—</span>
         ) : (
           <div className="flex flex-col gap-0.5">
             {d.vendorCodes.map((c) => (
-              <div key={c} className="text-xs">
-                <span className="font-mono text-[11px] text-slate-800">{c}</span>
-                <span className="text-slate-500"> · {tenTheoMa.get(c)?.name ?? '(không rõ)'}</span>
+              <div key={c}>
+                <span className="mono font-semibold">{c}</span>
+                <span className="text-[var(--color-muted)]">
+                  {' '}· {tenTheoMa.get(c)?.name ?? '(không rõ)'}
+                </span>
               </div>
             ))}
           </div>
         )}
       </td>
 
-      <td className="px-3 py-2 align-top">
+      <td className="align-top">
         <div className="flex flex-col gap-1.5 items-start">
-          <span className={`text-[11px] px-1.5 py-0.5 rounded border ${tt.lop}`}>{tt.chu}</span>
-          {d.nguoiDuyet && (
-            <span className="text-[10px] text-slate-400">{d.nguoiDuyet}</span>
-          )}
+          <span className={`badge ${tt.lop}`}>{tt.chu}</span>
+          {d.nguoiDuyet && <span className="text-[var(--color-muted)]">{d.nguoiDuyet}</span>}
           <div className="flex gap-1">
             {d.trangThai === 'CHO-DUYET' && (
               <button
                 type="button"
                 onClick={onNgoaiSo}
                 disabled={dangLuu}
-                className="text-[11px] px-1.5 py-0.5 rounded border border-rose-300
-                           text-rose-700 hover:bg-rose-50 disabled:opacity-40"
+                className="btn btn-sm btn-secondary hover:!border-[var(--color-danger)] hover:!text-[var(--color-danger)] hover:!bg-[var(--color-danger-soft)]"
                 title="Không có trong sổ mã — trả về DA cấp mã"
               >
                 Ngoài sổ
@@ -463,8 +444,7 @@ function Dong({
                 type="button"
                 onClick={onBoDuyet}
                 disabled={dangLuu}
-                className="text-[11px] px-1.5 py-0.5 rounded border border-slate-300
-                           text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                className="btn btn-sm btn-ghost"
               >
                 Bỏ duyệt
               </button>

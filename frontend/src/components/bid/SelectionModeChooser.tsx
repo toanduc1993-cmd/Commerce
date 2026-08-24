@@ -136,23 +136,23 @@ export function SelectionModeChooser({
                       {m.label}
                     </span>
                     {vuotNhom && !active && (
-                      <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold">
+                      <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold">
                         chỉ 1 nhóm
                       </span>
                     )}
                     {isSuggested && !active && !vuotNhom && (
-                      <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold">
+                      <span className="text-[11px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold">
                         Gợi ý
                       </span>
                     )}
                     {active && (
-                      <span className="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded font-bold">
+                      <span className="text-[11px] bg-blue-600 text-white px-1.5 py-0.5 rounded font-bold">
                         Đang dùng
                       </span>
                     )}
                   </div>
                   <p className="text-[11px] text-slate-600 mt-1 leading-tight">{m.description}</p>
-                  <p className="text-[10px] text-slate-400 mt-1 italic">Phù hợp: {m.bestFor}</p>
+                  <p className="text-[11px] text-slate-400 mt-1 italic">Phù hợp: {m.bestFor}</p>
                 </div>
               </div>
             </button>

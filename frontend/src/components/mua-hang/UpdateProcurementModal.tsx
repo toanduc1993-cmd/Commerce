@@ -79,7 +79,7 @@ export function UpdateProcurementModal({
             <span className="material-symbols-outlined text-white text-[24px]">sync_alt</span>
             <div>
               <div className="text-white font-black text-sm">Cập Nhật Tình Trạng Mua Sắm</div>
-              <div className="text-blue-200 text-[10px] mt-0.5">
+              <div className="text-blue-200 text-[11px] mt-0.5">
                 Upload file Excel &ldquo;Theo dõi dự án&rdquo; — tự động cập nhật DB
               </div>
             </div>
@@ -93,8 +93,8 @@ export function UpdateProcurementModal({
         <div className="p-6 space-y-5 overflow-y-auto flex-1">
           {/* Step 1: Project */}
           <div>
-            <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
-              <span className="w-4 h-4 bg-[#1B365D] text-white rounded-full flex items-center justify-center text-[9px] font-black shrink-0">
+            <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-700 mb-2">
+              <span className="w-4 h-4 bg-[#1B365D] text-white rounded-full flex items-center justify-center text-[11px] font-black shrink-0">
                 1
               </span>
               Chọn dự án cần cập nhật <span className="text-red-500">*</span>
@@ -124,8 +124,8 @@ export function UpdateProcurementModal({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-black text-[#1B365D]">{p.code}</div>
-                    <div className="text-[10px] text-slate-500 truncate">{p.name}</div>
+                    <div className="text-[11px] font-black text-[#1B365D]">{p.code}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{p.name}</div>
                   </div>
                 </button>
               ))}
@@ -134,9 +134,9 @@ export function UpdateProcurementModal({
 
           {/* Step 2: File */}
           <div>
-            <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-700 mb-2">
               <span
-                className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
+                className={`w-4 h-4 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
                   selectedProject ? 'bg-[#1B365D] text-white' : 'bg-slate-300 text-slate-500'
                 }`}
               >
@@ -180,7 +180,7 @@ export function UpdateProcurementModal({
                   <span className="material-symbols-outlined text-[20px]">check_circle</span>
                   <div className="text-left">
                     <div className="text-xs font-bold">{file.name}</div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[11px] text-slate-400">
                       {(file.size / 1024 / 1024).toFixed(2)} MB
                     </div>
                   </div>
@@ -201,7 +201,7 @@ export function UpdateProcurementModal({
                     upload_file
                   </span>
                   <div className="text-xs font-bold text-slate-500">Kéo thả file vào đây</div>
-                  <div className="text-[10px] text-slate-400 mt-1">
+                  <div className="text-[11px] text-slate-400 mt-1">
                     File master tracking format IBSHI (.xlsx) — sheet code dự án
                   </div>
                 </>
@@ -222,7 +222,7 @@ export function UpdateProcurementModal({
                 Tự động tạo mã vật tư mới nếu chưa có trong hệ thống
               </span>
             </label>
-            <div className="text-[9px] text-slate-400 ml-6 mt-0.5">
+            <div className="text-[11px] text-slate-400 ml-6 mt-0.5">
               Khuyến nghị BẬT — file tracking thường có item mới chưa import qua PR
             </div>
           </div>
@@ -242,14 +242,14 @@ export function UpdateProcurementModal({
                 </div>
               </div>
               {result.notice && (
-                <div className="flex items-start gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded text-[10px] text-amber-800">
+                <div className="flex items-start gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded text-[11px] text-amber-800">
                   <span className="material-symbols-outlined text-amber-500 text-[14px] shrink-0 mt-0.5">
                     info
                   </span>
                   <span>{result.notice}</span>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-600 pl-7">
+              <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 pl-7">
                 <div>
                   📋 Tổng dòng parse:{' '}
                   <strong className="text-[#1B365D]">{result.stats.totalParsed}</strong>
@@ -278,7 +278,7 @@ export function UpdateProcurementModal({
                 )}
               </div>
               {result.stats.errors.length > 0 && (
-                <details className="text-[9px] text-red-600 pl-7">
+                <details className="text-[11px] text-red-600 pl-7">
                   <summary className="cursor-pointer font-bold">
                     {result.stats.errors.length} lỗi (click để xem)
                   </summary>
@@ -297,7 +297,7 @@ export function UpdateProcurementModal({
           {!selectedProject && (
             <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
               <span className="material-symbols-outlined text-amber-500 text-[16px]">info</span>
-              <span className="text-[10px] text-amber-700">
+              <span className="text-[11px] text-amber-700">
                 Vui lòng chọn dự án trước. Hệ thống sẽ tìm sheet tracking khớp với mã dự án trong
                 file Excel.
               </span>

@@ -5,7 +5,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchVendorsMaster,
   fetchVendorMasterDetail,
@@ -180,44 +180,36 @@ export default function VendorsPage() {
   const importCount = vendors.filter((v) => v.vendorType === 'IMPORT').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      eyebrow="Dữ liệu chủ"
+      title="Nhà Cung Cấp"
+      subtitle="Sổ nhà cung cấp — thông tin, mã số thuế, liên hệ, lịch sử giao dịch."
+      actions={
+        <>
+          <input
+            type="search"
+            placeholder="Tìm tên, MST…"
+            aria-label="Tìm nhà cung cấp"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="input w-56"
+          />
+          <button
+            onClick={handleSeed}
+            className="btn btn-secondary"
+            title="Tự tạo nhà cung cấp từ hợp đồng và báo giá đã nạp"
+          >
+            <span className="material-symbols-outlined text-[16px]">sync</span>
+            Dựng từ dữ liệu
+          </button>
+          <button onClick={openCreate} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            Thêm NCC
+          </button>
+        </>
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
-
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
-        {/* Header */}
-        <div className="flex items-end justify-between">
-          <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Nhà Cung Cấp</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Vendor Master — Quản lý thông tin NCC, MST, liên hệ, lịch sử giao dịch
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="search"
-              placeholder="Tìm tên, MST..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-56 focus:outline-none focus:border-[#1B365D]"
-            />
-            <button
-              onClick={handleSeed}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:border-[#1B365D] hover:text-[#1B365D] flex items-center gap-1.5"
-              title="Auto-tạo NCC từ hợp đồng & báo giá đã import"
-            >
-              <span className="material-symbols-outlined text-[16px]">sync</span>
-              Seed
-            </button>
-            <button
-              onClick={openCreate}
-              className="px-3 py-1.5 bg-[#1B365D] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-[16px]">add</span>
-              Thêm NCC
-            </button>
-          </div>
-        </div>
 
         {/* KPI cards */}
         <div className="grid grid-cols-4 gap-4">
@@ -232,7 +224,7 @@ export default function VendorsPage() {
             {
               label: 'Đang hoạt động',
               value: vendors.filter((v) => v.status === 'ACTIVE').length,
-              sub: 'Status ACTIVE',
+              sub: 'đang giao dịch',
               icon: 'check_circle',
               color: '#198754',
             },
@@ -263,13 +255,13 @@ export default function VendorsPage() {
                 {k.icon}
               </span>
               <div className="min-w-0">
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
                   {k.value}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -311,7 +303,7 @@ export default function VendorsPage() {
               <button
                 key={s.k}
                 onClick={() => setFilterStatus(s.k)}
-                className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
                   filterStatus === s.k
                     ? 'bg-slate-700 text-white border-slate-700'
                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-700'
@@ -328,32 +320,32 @@ export default function VendorsPage() {
           <table className="w-full text-[11px] border-collapse">
             <thead className="bg-[#1B365D] text-white">
               <tr>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider w-10">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider w-10">
                   #
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Tên NCC
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   MST
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Liên hệ
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Loại
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   HĐ
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   Tổng giá trị
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
-                  Status
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
+                  Trạng thái
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider w-24">
-                  Actions
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider w-24">
+                  Thao tác
                 </th>
               </tr>
             </thead>
@@ -390,21 +382,21 @@ export default function VendorsPage() {
                   <td className="px-3 py-2">
                     <div className="font-bold text-[#1B365D]">{v.name}</div>
                     {v.shortName && (
-                      <div className="text-[9px] text-slate-400 mt-0.5">{v.shortName}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{v.shortName}</div>
                     )}
                   </td>
-                  <td className="px-3 py-2 font-mono text-[10px] text-slate-500">
+                  <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
                     {v.taxCode || '—'}
                   </td>
-                  <td className="px-3 py-2 text-[10px] text-slate-500">
+                  <td className="px-3 py-2 text-[11px] text-slate-500">
                     {v.contactName || '—'}
                     {v.contactPhone && (
-                      <div className="text-[9px] text-slate-400">{v.contactPhone}</div>
+                      <div className="text-[11px] text-slate-400">{v.contactPhone}</div>
                     )}
                   </td>
                   <td className="px-3 py-2 text-center">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         v.vendorType === 'IMPORT'
                           ? 'bg-indigo-50 text-indigo-700 border border-indigo-300'
                           : v.vendorType === 'MIXED'
@@ -427,7 +419,7 @@ export default function VendorsPage() {
                   </td>
                   <td className="px-3 py-2 text-center">
                     <span
-                      className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                         v.status === 'ACTIVE'
                           ? 'bg-green-100 text-green-700'
                           : v.status === 'BLACKLIST'
@@ -479,7 +471,7 @@ export default function VendorsPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      
 
       {/* ─── Create/Edit Modal ──────────────────────────────────────── */}
       {showForm && (
@@ -503,7 +495,7 @@ export default function VendorsPage() {
             <div className="p-6 space-y-4">
               {/* Basic info */}
               <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
                   Thông tin cơ bản
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -566,7 +558,7 @@ export default function VendorsPage() {
 
               {/* Contact person */}
               <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
                   Người liên hệ
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -595,12 +587,12 @@ export default function VendorsPage() {
 
               {/* Classification */}
               <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
                   Phân loại
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
                       Loại NCC
                     </label>
                     <select
@@ -614,7 +606,7 @@ export default function VendorsPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
                       Status
                     </label>
                     <select
@@ -628,7 +620,7 @@ export default function VendorsPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
                       Rating (1-5)
                     </label>
                     <input
@@ -653,7 +645,7 @@ export default function VendorsPage() {
                     />
                   </div>
                   <div className="col-span-3">
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
                       Ghi chú
                     </label>
                     <textarea
@@ -700,7 +692,7 @@ export default function VendorsPage() {
               <div>
                 <h2 className="text-sm font-black">{detail.name}</h2>
                 {detail.shortName && (
-                  <div className="text-[10px] opacity-70">{detail.shortName}</div>
+                  <div className="text-[11px] opacity-70">{detail.shortName}</div>
                 )}
               </div>
               <button onClick={() => setDetail(null)} className="hover:opacity-80">
@@ -723,7 +715,7 @@ export default function VendorsPage() {
                         : 'Trong nước'
                   }
                 />
-                <InfoRow label="Status" value={detail.status} />
+                <InfoRow label="Trạng thái" value={detail.status} />
                 <InfoRow label="Quốc gia" value={detail.country} />
                 <InfoRow label="Thành phố" value={detail.city} />
                 <div className="col-span-2">
@@ -751,7 +743,7 @@ export default function VendorsPage() {
               {/* Stats */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="bg-blue-50 rounded-lg p-3">
-                  <div className="text-[9px] font-black uppercase text-blue-600 tracking-wider">
+                  <div className="text-[11px] font-black uppercase text-blue-600 tracking-wider">
                     Số HĐ
                   </div>
                   <div className="text-xl font-black text-[#1B365D] mt-1">
@@ -759,7 +751,7 @@ export default function VendorsPage() {
                   </div>
                 </div>
                 <div className="bg-orange-50 rounded-lg p-3">
-                  <div className="text-[9px] font-black uppercase text-orange-600 tracking-wider">
+                  <div className="text-[11px] font-black uppercase text-orange-600 tracking-wider">
                     Tổng giá trị
                   </div>
                   <div className="text-xl font-black text-[#1B365D] mt-1">
@@ -770,7 +762,7 @@ export default function VendorsPage() {
 
               {/* Contract history */}
               <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
                   Lịch sử giao dịch {detail.contracts.length > 0 && `(${detail.contracts.length})`}
                 </div>
                 {detailLoading ? (
@@ -781,12 +773,12 @@ export default function VendorsPage() {
                   </div>
                 ) : (
                   <div className="bg-slate-50 rounded-lg overflow-hidden">
-                    <table className="w-full text-[10px]">
+                    <table className="w-full text-[11px]">
                       <thead className="bg-slate-200 text-slate-600">
                         <tr>
                           <th className="px-2 py-1.5 text-left font-black">HĐ</th>
                           <th className="px-2 py-1.5 text-left font-black">Ngày</th>
-                          <th className="px-2 py-1.5 text-left font-black">Item</th>
+                          <th className="px-2 py-1.5 text-left font-black">Mục</th>
                           <th className="px-2 py-1.5 text-right font-black">Giá trị</th>
                         </tr>
                       </thead>
@@ -804,7 +796,7 @@ export default function VendorsPage() {
                             <td className="px-2 py-1 text-slate-600 truncate max-w-[200px]">
                               {c.prDetail?.itemName || c.prDetail?.itemCode || '—'}
                               {c.prDetail?.pr?.project?.code && (
-                                <span className="text-slate-400 text-[9px] ml-1">
+                                <span className="text-slate-400 text-[11px] ml-1">
                                   [{c.prDetail.pr.project.code}]
                                 </span>
                               )}
@@ -836,7 +828,7 @@ export default function VendorsPage() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }
 
@@ -853,7 +845,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block text-[10px] font-bold text-slate-500 mb-1">{label}</label>
+      <label className="block text-[11px] font-bold text-slate-500 mb-1">{label}</label>
       <input
         type="text"
         value={value}
@@ -867,7 +859,7 @@ function Field({
 function InfoRow({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
-      <div className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">{label}</div>
+      <div className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">{label}</div>
       <div className="text-slate-700 mt-0.5">{value || '—'}</div>
     </div>
   );

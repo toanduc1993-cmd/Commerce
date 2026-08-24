@@ -138,7 +138,7 @@ export function ImportRfqBatchModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] flex flex-col overflow-hidden">
         <div className="bg-[var(--color-brand)] text-white px-6 py-4 flex items-center justify-between">
           <div>
-            <div className="text-h3 text-white">📥 Import RFQ batch từ Excel</div>
+            <div className="text-h3 text-white">Nạp hàng loạt RFQ từ Excel</div>
             <div className="text-caption text-blue-200 mt-0.5">
               Tải mẫu · điền cột <code>targetRfqKey</code> · upload lại → tạo N RFQ trong 1 phát
             </div>

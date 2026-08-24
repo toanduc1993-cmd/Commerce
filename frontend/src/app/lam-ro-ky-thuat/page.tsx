@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { Suspense, useState, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   fetchTechThreadsByPR,
@@ -11,7 +11,7 @@ import {
   type TechCommentItem,
   type PrLineOption,
 } from '@/lib/api';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import { PurchaseHistoryPanel } from '@/components/PurchaseHistoryPanel';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
@@ -54,7 +54,7 @@ function Avatar({ name, role }: { name: string; role?: string }) {
   const initials = name.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase();
   const color = ROLE_COLORS[role || ''] || 'bg-slate-500';
   return (
-    <div className={`w-7 h-7 rounded-full ${color} flex items-center justify-center text-[10px] font-bold text-white shrink-0`}>
+    <div className={`w-7 h-7 rounded-full ${color} flex items-center justify-center text-[11px] font-bold text-white shrink-0`}>
       {initials || '?'}
     </div>
   );
@@ -175,17 +175,17 @@ function TechPanel({ row, onClose, onUpdated }: TechPanelProps) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2 mb-1">
                   <span className="text-caption font-semibold text-slate-800">{c.authorName}</span>
-                  <span className={`px-1.5 py-0 rounded border text-[10px] font-medium ${COMMENT_TYPE_COLORS[c.commentType] || 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                  <span className={`px-1.5 py-0 rounded border text-[11px] font-medium ${COMMENT_TYPE_COLORS[c.commentType] || 'bg-slate-50 text-slate-500 border-slate-200'}`}>
                     {COMMENT_TYPE_LABELS[c.commentType] || c.commentType}
                   </span>
-                  <span className="text-[10px] text-slate-400 ml-auto">{fmtDate(c.createdAt)}</span>
+                  <span className="text-[11px] text-slate-400 ml-auto">{fmtDate(c.createdAt)}</span>
                 </div>
                 <div className={`p-3 rounded-lg text-body text-slate-700 ${COMMENT_TYPE_COLORS[c.commentType]?.split(' ').slice(0, 1).join('') || 'bg-slate-50'}`}>
                   {c.content}
                 </div>
                 {c.threadStatus && (
                   <div className="mt-1">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${STATUS_CONFIG[c.threadStatus as keyof typeof STATUS_CONFIG]?.cls || 'bg-slate-100 text-slate-500'}`}>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${STATUS_CONFIG[c.threadStatus as keyof typeof STATUS_CONFIG]?.cls || 'bg-slate-100 text-slate-500'}`}>
                       → {STATUS_CONFIG[c.threadStatus as keyof typeof STATUS_CONFIG]?.label || c.threadStatus}
                     </span>
                   </div>
@@ -282,7 +282,7 @@ function SkuCard({ row, onOpenPanel, onOpenHistory, onQuickStatus }: {
               {cfg.label}
             </span>
             {row.urgency !== 'Normal' && (
-              <span className="px-1.5 py-0.5 bg-red-50 text-red-600 rounded text-[10px] font-medium">{row.urgency}</span>
+              <span className="px-1.5 py-0.5 bg-red-50 text-red-600 rounded text-[11px] font-medium">{row.urgency}</span>
             )}
           </div>
           <div className="text-body text-slate-600 mt-0.5 truncate">{row.itemName}</div>
@@ -312,7 +312,7 @@ function SkuCard({ row, onOpenPanel, onOpenHistory, onQuickStatus }: {
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline gap-2">
                 <span className="text-caption font-semibold text-slate-700">{row.latestComment.authorName}</span>
-                <span className="text-[10px] text-slate-400">{fmtDate(row.latestComment.createdAt)}</span>
+                <span className="text-[11px] text-slate-400">{fmtDate(row.latestComment.createdAt)}</span>
                 <span className="ml-auto text-caption text-slate-400">{row.commentCount} tin nhắn</span>
               </div>
               <div className="text-caption text-slate-500 line-clamp-2 mt-0.5">{row.latestComment.content}</div>
@@ -327,11 +327,11 @@ function SkuCard({ row, onOpenPanel, onOpenHistory, onQuickStatus }: {
           <span className="material-symbols-outlined text-[14px] text-amber-600">swap_horiz</span>
           <span className="text-caption text-amber-700 flex-1">Chờ duyệt chuyển đổi vật tư</span>
           <button onClick={() => onQuickStatus('APPROVED', 'Chuyển đổi vật tư được duyệt')}
-            className="px-3 py-1 bg-emerald-600 text-white rounded text-[10px] font-medium hover:bg-emerald-700">
+            className="px-3 py-1 bg-emerald-600 text-white rounded text-[11px] font-medium hover:bg-emerald-700">
             Duyệt
           </button>
           <button onClick={() => onQuickStatus('REJECTED', 'Yêu cầu chuyển đổi bị từ chối')}
-            className="px-3 py-1 bg-red-500 text-white rounded text-[10px] font-medium hover:bg-red-600">
+            className="px-3 py-1 bg-red-500 text-white rounded text-[11px] font-medium hover:bg-red-600">
             Từ chối
           </button>
         </div>
@@ -510,7 +510,7 @@ function BieuMauNeuYeuCau({
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function LamRoKyThuatPage() {
+function LamRoKyThuatNoiDung() {
   const searchParams = useSearchParams();
   const prId = searchParams.get('prId') || '';
   const { project: duAnThanhBen } = useWorkspace();
@@ -566,99 +566,96 @@ export default function LamRoKyThuatPage() {
     //   · cột dọc h-screen overflow-hidden; tiêu đề, thẻ đếm và thanh lọc nằm ngoài vùng cuộn
     //     nên luôn thấy (M-04). Trước đây cả trang cao 51.949px — 58 màn hình — cuộn xuống
     //     12% là thanh lọc và nút Tạo RFQ đã ra khỏi màn, muốn lọc lại phải cuộn ngược lên đầu.
-    <div className="flex min-h-screen bg-[#f4f6fb]">
-      <Sidebar />
-      <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-      {/* Header + thẻ đếm + thanh lọc — đứng yên, không cuộn theo */}
-      <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-caption text-slate-400 mb-1">
-              <span>Bước 1</span>
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-              <span className="font-medium text-slate-600">1c. Làm rõ kỹ thuật</span>
-              {data?.project && (
-                <>
-                  <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-                  <span className="text-slate-500">{data.project.code}</span>
-                  <span className="text-slate-400">· phiếu {data.pr.prRef}</span>
-                </>
-              )}
-            </div>
-            <h1 className="text-h1">Làm Rõ Kỹ Thuật</h1>
-            {summary && (
-              <div className="flex flex-wrap items-center gap-4 mt-2">
-                {[
-                  // 'Tổng SKU' cũ mơ hồ — tổng của phiếu hay tổng đang hiện? Tách hẳn ra,
-                  // để không lặp lại chuyện 230 dòng vô can bị đọc thành 230 việc phải làm.
-                  { label: 'dòng của phiếu', value: summary.total, color: 'text-slate-800' },
-                  { label: 'có yêu cầu làm rõ', value: summary.raised, color: 'text-slate-800' },
-                  { label: 'đang vướng', value: summary.openIssues, color: summary.openIssues ? 'text-amber-600' : 'text-slate-400' },
-                  { label: 'đã làm rõ', value: summary.clarified + summary.approved, color: 'text-emerald-600' },
-                  { label: 'từ chối', value: summary.rejected, color: 'text-red-500' },
-                ].map((kpi) => (
-                  <div key={kpi.label} className="flex items-center gap-1.5">
-                    <span className={`text-title font-bold ${kpi.color}`}>{kpi.value}</span>
-                    <span className="text-caption text-slate-500">{kpi.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
+    <AppShell
+      step="1c"
+      eyebrow={
+        data?.project
+          ? `Yêu cầu mua (PR) · ${data.project.code} · phiếu ${data.pr.prRef}`
+          : 'Yêu cầu mua (PR)'
+      }
+      title="Làm Rõ Kỹ Thuật"
+      subtitle="Các dòng vật tư còn vướng về kỹ thuật, và tiến độ gỡ vướng trước khi hỏi giá."
+      variant="fill"
+      actions={
+        summary ? (
+          <a href={`/bao-gia?prId=${prId}`} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[16px]">forward_to_inbox</span>
+            Tạo RFQ ({summary.readyForRFQ}/{summary.total} SKU sẵn sàng)
+          </a>
+        ) : undefined
+      }
+      toolbar={
+        <div className="flex flex-col gap-2.5">
           {summary && (
-            <div className="flex items-center gap-2">
-              <a
-                href={`/bao-gia?prId=${prId}`}
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:opacity-90 transition-colors"
-              >
-                <span className="material-symbols-outlined text-[16px]">forward_to_inbox</span>
-                Tạo RFQ ({summary.readyForRFQ}/{summary.total} SKU sẵn sàng)
-              </a>
+            <div className="flex flex-wrap items-baseline gap-4">
+              {[
+                // 'Tổng SKU' cũ mơ hồ — tổng của phiếu hay tổng đang hiện? Tách hẳn ra,
+                // để không lặp lại chuyện 230 dòng vô can bị đọc thành 230 việc phải làm.
+                { label: 'dòng của phiếu', value: summary.total, color: '' },
+                { label: 'có yêu cầu làm rõ', value: summary.raised, color: '' },
+                {
+                  label: 'đang vướng',
+                  value: summary.openIssues,
+                  color: summary.openIssues
+                    ? 'text-[var(--color-warning)]'
+                    : 'text-[var(--color-muted)]',
+                },
+                {
+                  label: 'đã làm rõ',
+                  value: summary.clarified + summary.approved,
+                  color: 'text-[var(--color-success)]',
+                },
+                { label: 'từ chối', value: summary.rejected, color: 'text-[var(--color-danger)]' },
+              ].map((kpi) => (
+                <div key={kpi.label} className="flex items-baseline gap-1.5">
+                  <span className={`text-h3 font-bold tabular-nums ${kpi.color}`}>{kpi.value}</span>
+                  <span className="text-caption text-[var(--color-muted)]">{kpi.label}</span>
+                </div>
+              ))}
             </div>
           )}
-        </div>
 
-        {/* Filter bar */}
-        <div className="flex items-center gap-3 mt-4">
-          <div className="relative flex-1 max-w-xs">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-slate-400">search</span>
-            <input
-              type="text"
-              value={filterSearch}
-              onChange={(e) => setFilterSearch(e.target.value)}
-              placeholder="Tìm mã, tên vật tư..."
-              className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-caption focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]/30"
-            />
-          </div>
-          <div className="flex gap-1">
-            {[
-              // Nhãn cũ 'Chưa làm rõ' khớp 230/230 dòng vì mọi dòng đều bị gán PENDING.
-              // Nay danh sách chỉ còn dòng CÓ yêu cầu, PENDING mang nghĩa thật: đã nêu,
-              // chưa ai xử lý.
-              { id: 'ALL', label: 'Tất cả' },
-              { id: 'PENDING', label: 'Chưa xử lý' },
-              { id: 'IN_DISCUSSION', label: 'Đang trao đổi' },
-              { id: 'SUBSTITUTION_REQUESTED', label: 'Xin chuyển đổi' },
-              { id: 'CLARIFIED', label: 'Đã làm rõ' },
-              { id: 'APPROVED', label: 'Đã duyệt' },
-              { id: 'REJECTED', label: 'Từ chối' },
-            ].map((f) => (
-              <button
-                key={f.id}
-                onClick={() => setFilterStatus(f.id)}
-                className={`px-3 py-1.5 rounded-lg text-caption font-medium transition-colors ${
-                  filterStatus === f.id
-                    ? 'bg-[var(--color-brand,#002046)] text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="relative w-full max-w-xs">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-[var(--color-muted)] pointer-events-none">
+                search
+              </span>
+              <input
+                type="text"
+                value={filterSearch}
+                onChange={(e) => setFilterSearch(e.target.value)}
+                aria-label="Tìm vật tư"
+                placeholder="Tìm mã, tên vật tư…"
+                className="input w-full pl-9"
+              />
+            </div>
+            <div className="flex gap-1 flex-wrap">
+              {[
+                // Nhãn cũ 'Chưa làm rõ' khớp 230/230 dòng vì mọi dòng đều bị gán PENDING.
+                // Nay danh sách chỉ còn dòng CÓ yêu cầu, PENDING mang nghĩa thật: đã nêu,
+                // chưa ai xử lý.
+                { id: 'ALL', label: 'Tất cả' },
+                { id: 'PENDING', label: 'Chưa xử lý' },
+                { id: 'IN_DISCUSSION', label: 'Đang trao đổi' },
+                { id: 'SUBSTITUTION_REQUESTED', label: 'Xin chuyển đổi' },
+                { id: 'CLARIFIED', label: 'Đã làm rõ' },
+                { id: 'APPROVED', label: 'Đã duyệt' },
+                { id: 'REJECTED', label: 'Từ chối' },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  aria-pressed={filterStatus === f.id}
+                  onClick={() => setFilterStatus(f.id)}
+                  className="chip"
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      }
+    >
 
       {/* ── Vùng cuộn: chỉ danh sách thẻ cuộn ── */}
       <div className="flex-1 overflow-auto min-h-0">
@@ -778,7 +775,17 @@ export default function LamRoKyThuatPage() {
           onClose={() => setHistoryPanel(null)}
         />
       )}
-      </div>
-    </div>
+      
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function LamRoKyThuatPage() {
+  return (
+    <Suspense fallback={<AppShell step="1c" eyebrow="Yêu cầu mua (PR)" title="Làm Rõ Kỹ Thuật" variant="fill" loading>{null}</AppShell>}>
+      <LamRoKyThuatNoiDung />
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { Suspense, useState, useCallback, useRef, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import {
@@ -11,7 +11,7 @@ import {
   type InventoryCheckResult,
   type StockImportRow,
 } from '@/lib/api';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import { PurchaseHistoryPanel } from '@/components/PurchaseHistoryPanel';
 
 type SubTab = 'import' | 'compare';
@@ -38,7 +38,7 @@ function StatusBadge({ status }: { status: 'HAS_STOCK' | 'PARTIAL' | 'NO_STOCK' 
     NO_STOCK: { label: 'Không có', cls: 'bg-slate-100 text-slate-500' },
   };
   const { label, cls } = map[status];
-  return <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${cls}`}>{label}</span>;
+  return <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${cls}`}>{label}</span>;
 }
 
 function StockBar({ reqQty, available }: { reqQty: number; available: number }) {
@@ -49,12 +49,12 @@ function StockBar({ reqQty, available }: { reqQty: number; available: number }) 
       <div className="w-20 h-2 bg-slate-100 rounded overflow-hidden">
         <div className={`h-full ${color} rounded transition-all`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-[10px] text-slate-500 tabular-nums">{pct}%</span>
+      <span className="text-[11px] text-slate-500 tabular-nums">{pct}%</span>
     </div>
   );
 }
 
-export default function KiemTraTonKhoPage() {
+function KiemTraTonKhoNoiDung() {
   const searchParams = useSearchParams();
   const prId = searchParams.get('prId') || '';
 
@@ -240,76 +240,70 @@ export default function KiemTraTonKhoPage() {
     //   · cột dọc h-screen overflow-hidden, đầu trang shrink-0, CHỈ vùng nội dung cuộn (M-05).
     //     Trước đây cả trang dài 23.349px nên cuộn tới dòng cần nhập là mất tiêu đề bảng,
     //     mất thẻ tổng kết và mất luôn nút Lưu phân bổ tồn (M-03).
-    <div className="flex min-h-screen bg-[#f4f6fb]">
-      <Sidebar />
-      <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-      {/* Header — đứng yên, không cuộn theo */}
-      <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-caption text-slate-400 mb-1">
-              <span>Bước 1</span>
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-              <span className="font-medium text-slate-600">1b. Kiểm tra tồn kho</span>
-            </div>
-            <h1 className="text-h1">Kiểm Tra Tồn Kho</h1>
-            {checkResult && (
-              <div className="flex items-center gap-4 mt-2">
-                {[
-                  { label: 'Tổng SKU', value: checkResult.summary.total, color: 'text-slate-800' },
-                  { label: 'Đủ tồn', value: checkResult.summary.hasStock, color: 'text-emerald-600' },
-                  { label: 'Một phần', value: checkResult.summary.partial, color: 'text-amber-600' },
-                  { label: 'Không có', value: checkResult.summary.noStock, color: 'text-slate-400' },
-                ].map((kpi) => (
-                  <div key={kpi.label} className="flex items-center gap-1.5">
-                    <span className={`text-title font-bold ${kpi.color}`}>{kpi.value}</span>
-                    <span className="text-caption text-slate-500">{kpi.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+    <AppShell
+      step="1b"
+      eyebrow="Yêu cầu mua (PR)"
+      title="Kiểm Tra Tồn Kho"
+      subtitle="Đối chiếu nhu cầu trong PR với tồn kho thực tế, rồi chốt phần còn phải mua."
+      variant="fill"
+      actions={
+        checkResult ? (
+          <button onClick={handleSaveRemain} disabled={saveLoading} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[16px]">save</span>
+            {saveLoading ? 'Đang lưu…' : 'Lưu phân bổ tồn'}
+          </button>
+        ) : undefined
+      }
+      toolbar={
+        <div className="flex items-center justify-between gap-6 flex-wrap">
+          <div className="flex gap-1" role="tablist">
+            {([
+              { id: 'import' as SubTab, label: 'Nhập file tồn kho', icon: 'upload_file' },
+              {
+                id: 'compare' as SubTab,
+                label: 'Bảng đối chiếu',
+                icon: 'table_view',
+                badge: checkResult?.summary.total,
+              },
+            ] as const).map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={`flex items-center gap-2 px-4 h-[var(--control-md)] text-body font-semibold border-b-2 -mb-2.5 transition ${
+                  tab === t.id
+                    ? 'border-[var(--color-brand)] text-[var(--color-brand)]'
+                    : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-brand)]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">{t.icon}</span>
+                {t.label}
+                {'badge' in t && t.badge !== undefined && (
+                  <span className="badge badge-brand">{t.badge}</span>
+                )}
+              </button>
+            ))}
           </div>
 
           {checkResult && (
-            <div className="flex gap-2">
-              <button
-                onClick={handleSaveRemain}
-                disabled={saveLoading}
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:opacity-90 disabled:opacity-50 transition-colors"
-              >
-                <span className="material-symbols-outlined text-[16px]">save</span>
-                {saveLoading ? 'Đang lưu...' : 'Lưu phân bổ tồn'}
-              </button>
+            <div className="flex items-center gap-4">
+              {[
+                { label: 'Tổng SKU', value: checkResult.summary.total, color: '' },
+                { label: 'Đủ tồn', value: checkResult.summary.hasStock, color: 'text-[var(--color-success)]' },
+                { label: 'Một phần', value: checkResult.summary.partial, color: 'text-[var(--color-warning)]' },
+                { label: 'Không có', value: checkResult.summary.noStock, color: 'text-[var(--color-muted)]' },
+              ].map((kpi) => (
+                <div key={kpi.label} className="flex items-baseline gap-1.5">
+                  <span className={`text-h3 font-bold tabular-nums ${kpi.color}`}>{kpi.value}</span>
+                  <span className="text-caption text-[var(--color-muted)]">{kpi.label}</span>
+                </div>
+              ))}
             </div>
           )}
         </div>
-
-        {/* Sub-tabs */}
-        <div className="flex gap-1 mt-4 border-b border-slate-200">
-          {([
-            { id: 'import' as SubTab, label: 'Nhập file tồn kho', icon: 'upload_file' },
-            { id: 'compare' as SubTab, label: 'Bảng đối chiếu', icon: 'table_view', badge: checkResult?.summary.total },
-          ] as const).map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-body font-medium border-b-2 -mb-px transition-colors ${
-                tab === t.id
-                  ? 'border-[var(--color-brand,#002046)] text-[var(--color-brand,#002046)]'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px]">{t.icon}</span>
-              {t.label}
-              {'badge' in t && t.badge !== undefined && (
-                <span className="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-medium">
-                  {t.badge}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
+      }
+    >
 
       {/* ── Vùng cuộn: chỉ phần này cuộn, đầu trang đứng yên ── */}
       <div className="flex-1 overflow-auto min-h-0">
@@ -605,7 +599,17 @@ export default function KiemTraTonKhoPage() {
           onClose={() => setHistoryPanel(null)}
         />
       )}
-      </div>
-    </div>
+      
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function KiemTraTonKhoPage() {
+  return (
+    <Suspense fallback={<AppShell step="1b" eyebrow="Yêu cầu mua (PR)" title="Kiểm Tra Tồn Kho" variant="fill" loading>{null}</AppShell>}>
+      <KiemTraTonKhoNoiDung />
+    </Suspense>
   );
 }

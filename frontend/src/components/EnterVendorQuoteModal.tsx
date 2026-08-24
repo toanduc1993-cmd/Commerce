@@ -132,7 +132,7 @@ export function EnterVendorQuoteModal({
           >
             <span className="material-symbols-outlined text-[16px] mr-1.5 align-middle">upload_file</span>
             Upload file báo giá
-            <span className="ml-2 text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold">
+            <span className="ml-2 text-[11px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold">
               Khuyến nghị
             </span>
           </button>
@@ -426,7 +426,7 @@ function UploadTab({
                     <th className="px-2 py-2 text-right w-20 text-gray-600">SL</th>
                     <th className="px-2 py-2 text-right w-32 text-gray-600">Đơn giá</th>
                     <th className="px-2 py-2 text-right w-32 text-gray-600">Thành tiền</th>
-                    <th className="px-2 py-2 text-center w-16 text-gray-600">Scope</th>
+                    <th className="px-2 py-2 text-center w-16 text-gray-600">Phạm vi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -622,7 +622,7 @@ function ManualTab({
       <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3">
         <span className="material-symbols-outlined text-amber-600 mt-0.5 shrink-0">warning</span>
         <p className="text-meta text-amber-800">
-          Nhập tay không có file gốc để kiểm tra. Dùng tab <strong>Upload file</strong> nếu NCC đã gửi Excel/PDF.
+          Nhập tay không có file gốc để kiểm tra. Dùng tab <strong>Tải tệp lên</strong> nếu NCC đã gửi Excel/PDF.
         </p>
       </div>
 
@@ -679,7 +679,7 @@ function ManualTab({
               <th className="px-2 py-2 text-left w-16">ĐVT</th>
               <th className="px-2 py-2 text-right w-32">Đơn giá</th>
               <th className="px-2 py-2 text-right w-36">Thành tiền</th>
-              <th className="px-2 py-2 text-center w-16">Scope</th>
+              <th className="px-2 py-2 text-center w-16">Phạm vi</th>
             </tr>
           </thead>
           <tbody>

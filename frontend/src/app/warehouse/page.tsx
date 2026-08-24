@@ -7,9 +7,9 @@
 
 'use client';
 
-import { useEffect, useState, useCallback, Fragment } from 'react';
+import { Suspense, useEffect, useState, useCallback, Fragment } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchArrivals,
   fetchArrivalStats,
@@ -49,7 +49,7 @@ const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('vi-V
 const fmtWeight = (kg: number) =>
   kg >= 1000 ? `${(kg / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}t` : `${fmtNum(kg)}kg`;
 
-export default function WarehousePage() {
+function WarehouseNoiDung() {
   const router = useRouter();
   const [arrivals, setArrivals] = useState<ArrivalRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -186,11 +186,24 @@ export default function WarehousePage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      step="5"
+      eyebrow="Quy trình mua sắm"
+      title="Tồn Kho — Hàng Về & QC"
+      subtitle="Theo mốc: hàng về → mời QC → kết quả → bàn giao sản xuất."
+      actions={
+        <input
+          type="search"
+          placeholder="Tìm HĐ, nhà cung cấp, mã vật tư…"
+          aria-label="Tìm lô hàng"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="input w-72"
+        />
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
 
         {/* ── Lọc theo hợp đồng đến từ module Theo dõi mua hàng ─────────────────
             15/08/2026 (đợt 3) — trước đây trang này không nhận tham số nào, nên nút
@@ -211,22 +224,6 @@ export default function WarehousePage() {
             </button>
           </div>
         )}
-        {/* Header */}
-        <div className="flex items-end justify-between">
-          <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Tồn Kho — Hàng Về & QC</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Track milestone: hàng về → mời QC → kết quả → bàn giao sản xuất
-            </p>
-          </div>
-          <input
-            type="search"
-            placeholder="Tìm HĐ, vendor, mã vật tư..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-72 focus:outline-none focus:border-[#1B365D]"
-          />
-        </div>
 
         {/* KPI cards */}
         <div className="grid grid-cols-5 gap-4">
@@ -241,14 +238,14 @@ export default function WarehousePage() {
             {
               label: 'QC Đạt',
               value: stats?.passed || 0,
-              sub: 'Đã nghiệm thu OK',
+              sub: 'đã nghiệm thu đạt',
               icon: 'verified',
               color: '#198754',
             },
             {
               label: 'QC Không đạt',
               value: stats?.failed || 0,
-              sub: 'Cần xử lý',
+              sub: 'cần xử lý',
               icon: 'cancel',
               color: '#dc3545',
             },
@@ -279,13 +276,13 @@ export default function WarehousePage() {
                 {k.icon}
               </span>
               <div className="min-w-0">
-                <div className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
                   {k.value}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -325,7 +322,7 @@ export default function WarehousePage() {
               <button
                 key={t.k}
                 onClick={() => setFilterType(t.k)}
-                className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
                   filterType === t.k
                     ? 'bg-slate-700 text-white border-slate-700'
                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-700'
@@ -343,32 +340,32 @@ export default function WarehousePage() {
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="w-8 px-2 py-2"></th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
-                  HĐ / Vendor
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
+                  HĐ / Nhà cung cấp
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Vật tư
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Loại
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   SL / Trọng lượng
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Hàng về
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Mời QC
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   KQ QC
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Bàn giao SX
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider w-20">
-                  Actions
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider w-20">
+                  Thao tác
                 </th>
               </tr>
             </thead>
@@ -389,7 +386,7 @@ export default function WarehousePage() {
                     <span className="material-symbols-outlined text-[40px] block mx-auto opacity-30">
                       garage_home
                     </span>
-                    Không có hàng nào về kho phù hợp filter
+                    Không có hàng nào về kho khớp bộ lọc
                   </td>
                 </tr>
               )}
@@ -411,21 +408,21 @@ export default function WarehousePage() {
                         <div className="font-mono font-bold text-[#1B365D]">
                           {a.contractNo || '—'}
                         </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-slate-500 mt-0.5">
                           {a.vendorName || '—'}
                         </div>
                       </td>
                       <td className="px-3 py-2">
-                        <div className="font-mono text-[10px] text-[#1B365D] font-bold">
+                        <div className="font-mono text-[11px] text-[#1B365D] font-bold">
                           {a.item.itemCode || '—'}
                         </div>
-                        <div className="text-[10px] text-slate-500 truncate max-w-[200px]">
+                        <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
                           {a.item.itemName || ''}
                         </div>
                       </td>
                       <td className="px-3 py-2 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                             a.contractType === 'IMPORT'
                               ? 'bg-indigo-50 text-indigo-700 border border-indigo-300'
                               : 'bg-emerald-50 text-emerald-700 border border-emerald-300'
@@ -434,19 +431,19 @@ export default function WarehousePage() {
                           {a.contractType === 'IMPORT' ? 'NK' : 'TN'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-[10px]">
+                      <td className="px-3 py-2 text-right font-mono text-[11px]">
                         <div className="font-semibold text-slate-700">{fmtNum(a.contractQty)}</div>
                         <div className="text-slate-400">{fmtWeight(a.contractWeight)}</div>
                       </td>
-                      <td className="px-3 py-2 text-center text-[10px] text-slate-500">
+                      <td className="px-3 py-2 text-center text-[11px] text-slate-500">
                         {fmtDate(a.arrivedDate)}
                       </td>
-                      <td className="px-3 py-2 text-center text-[10px] text-slate-500">
+                      <td className="px-3 py-2 text-center text-[11px] text-slate-500">
                         {fmtDate(a.qcInvitationDate)}
                       </td>
                       <td className="px-3 py-2 text-center">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.cls}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${status.cls}`}
                         >
                           <span className="material-symbols-outlined text-[11px]">
                             {status.icon}
@@ -454,7 +451,7 @@ export default function WarehousePage() {
                           {status.label}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-center text-[10px]">
+                      <td className="px-3 py-2 text-center text-[11px]">
                         {a.isHandedOver ? (
                           <span className="text-emerald-700 font-bold">
                             {fmtDate(a.handoverToProductDate)}
@@ -500,7 +497,7 @@ export default function WarehousePage() {
                           <div className="space-y-3">
                             {/* Project info */}
                             {a.project && (
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[11px] text-slate-500">
                                 <span className="font-bold">Dự án:</span>{' '}
                                 <span className="text-[#1B365D] font-bold">
                                   {a.project.code}
@@ -517,12 +514,12 @@ export default function WarehousePage() {
                             {/* Inspections list */}
                             <div>
                               <div className="flex items-center justify-between mb-1.5">
-                                <div className="text-[10px] font-black uppercase text-slate-500">
+                                <div className="text-[11px] font-black uppercase text-slate-500">
                                   Biên bản QC ({a.inspections.length})
                                 </div>
                                 <button
                                   onClick={() => setShowInspForm(a.id)}
-                                  className="text-[10px] font-bold text-[#1B365D] hover:underline flex items-center gap-1"
+                                  className="text-[11px] font-bold text-[#1B365D] hover:underline flex items-center gap-1"
                                 >
                                   <span className="material-symbols-outlined text-[12px]">
                                     add_circle
@@ -531,11 +528,11 @@ export default function WarehousePage() {
                                 </button>
                               </div>
                               {a.inspections.length === 0 ? (
-                                <div className="text-[10px] text-slate-400 italic">
+                                <div className="text-[11px] text-slate-400 italic">
                                   Chưa có biên bản QC
                                 </div>
                               ) : (
-                                <table className="w-full text-[10px] bg-white rounded">
+                                <table className="w-full text-[11px] bg-white rounded">
                                   <thead className="bg-slate-100 text-slate-600">
                                     <tr>
                                       <th className="px-2 py-1 text-left font-black">Báo cáo</th>
@@ -596,7 +593,7 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, reportNo: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px] focus:outline-none focus:border-[#1B365D]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px] focus:outline-none focus:border-[#1B365D]"
                                   />
                                   <input
                                     type="date"
@@ -607,7 +604,7 @@ export default function WarehousePage() {
                                         inspectionDate: e.target.value,
                                       })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -616,7 +613,7 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, inspectedQty: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -625,7 +622,7 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, acceptedQty: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -637,7 +634,7 @@ export default function WarehousePage() {
                                         inspectedWeight: e.target.value,
                                       })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -649,19 +646,19 @@ export default function WarehousePage() {
                                         acceptedWeight: e.target.value,
                                       })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <select
                                     value={inspForm.result}
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, result: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   >
                                     <option value="Pass">Đạt</option>
                                     <option value="Fail">Không đạt</option>
                                     <option value="Partial">Đạt một phần</option>
-                                    <option value="Pending">Pending</option>
+                                    <option value="Pending">Chờ QC</option>
                                   </select>
                                   <input
                                     type="text"
@@ -670,19 +667,19 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, remarks: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                 </div>
                                 <div className="flex justify-end gap-2">
                                   <button
                                     onClick={() => setShowInspForm(null)}
-                                    className="px-3 py-1 border border-slate-200 rounded text-[10px] font-bold text-slate-600"
+                                    className="px-3 py-1 border border-slate-200 rounded text-[11px] font-bold text-slate-600"
                                   >
                                     Huỷ
                                   </button>
                                   <button
                                     onClick={() => submitInspection(a.id)}
-                                    className="px-3 py-1 bg-[#1B365D] text-white rounded text-[10px] font-bold"
+                                    className="px-3 py-1 bg-[#1B365D] text-white rounded text-[11px] font-bold"
                                   >
                                     Lưu QC
                                   </button>
@@ -699,7 +696,17 @@ export default function WarehousePage() {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function WarehousePage() {
+  return (
+    <Suspense fallback={<AppShell step="5" eyebrow="Quy trình mua sắm" title="Tồn Kho — Hàng Về & QC" loading>{null}</AppShell>}>
+      <WarehouseNoiDung />
+    </Suspense>
   );
 }

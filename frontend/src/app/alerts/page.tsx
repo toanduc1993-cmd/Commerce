@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Toaster, toast } from 'react-hot-toast';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import { AlertKpiCards } from './_components/AlertKpiCards';
 import { AlertFilterBar } from './_components/AlertFilterBar';
 import { AlertTable } from './_components/AlertTable';
@@ -91,52 +91,41 @@ export default function AlertsPage() {
   }, [severity, search, showResolved]);
 
   return (
-    <div className="flex h-screen bg-slate-50">
+    <AppShell
+      eyebrow="Đối soát"
+      title="Trung tâm cảnh báo"
+      subtitle={
+        <>
+          Các chỗ lệch giữa sổ mua hàng và dữ liệu đã nạp. Ảnh chụp đối soát:{' '}
+          <span className="mono">
+            {summary?.lastAuditDate
+              ? new Date(summary.lastAuditDate).toLocaleDateString('vi-VN')
+              : '—'}
+          </span>{' '}
+          · Tổng cờ: {summary?.totalFlagged ?? 0} · Spec F04 (ISS-0007 pilot)
+        </>
+      }
+      actions={
+        <button type="button" onClick={load} className="btn btn-secondary">
+          <span className="material-symbols-outlined text-[16px]">refresh</span>
+          Tải lại
+        </button>
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
-      <div className="flex-1 overflow-auto">
-        <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-4">
-          {/* Header */}
-          <header className="flex items-end justify-between gap-3 flex-wrap">
-            <div>
-              <h1 className="text-h2">Alert Center — Reconciliation gaps</h1>
-              <p className="text-caption text-slate-500 mt-1">
-                Audit snapshot:{' '}
-                <span className="font-mono">
-                  {summary?.lastAuditDate
-                    ? new Date(summary.lastAuditDate).toLocaleDateString('vi-VN')
-                    : '—'}
-                </span>{' '}
-                · Tổng cờ: {summary?.totalFlagged ?? 0} · Spec: F04 (ISS-0007 pilot)
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={load}
-              className="text-caption inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 hover:bg-white"
-            >
-              <span className="material-symbols-outlined text-[14px]">refresh</span>
-              Tải lại
-            </button>
-          </header>
 
-          {/* KPI cards */}
-          <AlertKpiCards summary={summary} loading={loading} />
+      <AlertKpiCards summary={summary} loading={loading} />
 
-          {/* Filter bar */}
-          <AlertFilterBar
-            severity={severity}
-            setSeverity={setSeverity}
-            search={search}
-            setSearch={setSearch}
-            showResolved={showResolved}
-            setShowResolved={setShowResolved}
-          />
+      <AlertFilterBar
+        severity={severity}
+        setSeverity={setSeverity}
+        search={search}
+        setSearch={setSearch}
+        showResolved={showResolved}
+        setShowResolved={setShowResolved}
+      />
 
-          {/* Table */}
-          <AlertTable data={data} loading={loading} onChanged={load} />
-        </div>
-      </div>
-    </div>
+      <AlertTable data={data} loading={loading} onChanged={load} />
+    </AppShell>
   );
 }

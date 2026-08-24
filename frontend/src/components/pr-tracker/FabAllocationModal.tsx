@@ -144,7 +144,7 @@ export function FabAllocationModal({
           <div>
             <div className="text-white font-black text-sm">Phân Bổ Hạng Mục Gia Công</div>
             <div className="text-blue-200 text-[11px] mt-0.5 font-mono">{item.itemCode}</div>
-            <div className="text-blue-300 text-[10px] mt-0.5 truncate max-w-xs">
+            <div className="text-blue-300 text-[11px] mt-0.5 truncate max-w-xs">
               {item.itemName}
             </div>
           </div>
@@ -184,7 +184,7 @@ export function FabAllocationModal({
 
           {/* Progress bar */}
           <div className="mt-2">
-            <div className="flex justify-between text-[10px] mb-1">
+            <div className="flex justify-between text-[11px] mb-1">
               <span className="font-semibold" style={{ color: barColor }}>
                 Đã phân bổ: {totalQty.toFixed(3)} / {reqQty} {item.uom} ({pctAllocated.toFixed(1)}%)
               </span>
@@ -220,13 +220,13 @@ export function FabAllocationModal({
             <table className="w-full text-[12px]">
               <thead>
                 <tr>
-                  <th className="text-left pb-3 text-slate-500 font-semibold text-[10px] uppercase tracking-wider">
+                  <th className="text-left pb-3 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
                     Hạng mục gia công
                   </th>
-                  <th className="text-right pb-3 text-slate-500 font-semibold text-[10px] uppercase tracking-wider pr-2">
+                  <th className="text-right pb-3 text-slate-500 font-semibold text-[11px] uppercase tracking-wider pr-2">
                     Số lượng ({item.uom})
                   </th>
-                  <th className="text-right pb-3 text-slate-500 font-semibold text-[10px] uppercase tracking-wider">
+                  <th className="text-right pb-3 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
                     Trọng lượng (tấn)
                   </th>
                 </tr>
@@ -242,12 +242,12 @@ export function FabAllocationModal({
                     >
                       <td className="py-2.5 pr-4">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#1B365D]/10 text-[#1B365D] text-[9px] font-black shrink-0">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#1B365D]/10 text-[#1B365D] text-[11px] font-black shrink-0">
                             {idx + 1}
                           </span>
                           <div>
                             <div className="font-semibold text-slate-800">{alloc.categoryCode}</div>
-                            <div className="text-[10px] text-slate-400">{alloc.categoryName}</div>
+                            <div className="text-[11px] text-slate-400">{alloc.categoryName}</div>
                           </div>
                         </div>
                       </td>
@@ -291,13 +291,13 @@ export function FabAllocationModal({
                     >
                       {totalQty.toFixed(3)}
                     </span>
-                    <span className="text-slate-400 text-[10px] ml-1">/ {reqQty}</span>
+                    <span className="text-slate-400 text-[11px] ml-1">/ {reqQty}</span>
                   </td>
                   <td className="pt-3 text-right">
                     <span className="text-[13px] font-black font-mono text-slate-600">
                       {allocations.reduce((s, a) => s + (parseFloat(a.weight) || 0), 0).toFixed(3)}
                     </span>
-                    <span className="text-slate-400 text-[10px] ml-1">T</span>
+                    <span className="text-slate-400 text-[11px] ml-1">T</span>
                   </td>
                 </tr>
               </tfoot>
@@ -319,7 +319,7 @@ export function FabAllocationModal({
           <button
             onClick={handleDistributeEvenly}
             title="Chia đều số lượng cho tất cả hạng mục"
-            className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-bold text-slate-600 border border-slate-300 rounded-lg hover:bg-white transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 border border-slate-300 rounded-lg hover:bg-white transition-colors"
           >
             <span className="material-symbols-outlined text-[14px]">auto_fix_high</span>
             Chia đều
@@ -327,7 +327,7 @@ export function FabAllocationModal({
           <button
             onClick={handleClear}
             title="Xóa toàn bộ phân bổ"
-            className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-bold text-red-500 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-red-500 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
           >
             <span className="material-symbols-outlined text-[14px]">delete_sweep</span>
             Xóa hết

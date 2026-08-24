@@ -52,7 +52,7 @@ export function ColumnFilter<T>({ column, label, config, value, onChange, align 
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] hover:bg-slate-200 ${
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] hover:bg-slate-200 ${
           active ? 'bg-[var(--color-info-soft)] text-[var(--color-info)]' : 'text-slate-500'
         }`}
         title={`Lọc theo ${displayLabel}`}
@@ -78,7 +78,7 @@ export function ColumnFilter<T>({ column, label, config, value, onChange, align 
                   onChange(null);
                   setOpen(false);
                 }}
-                className="text-[10px] text-[var(--color-danger)] hover:underline"
+                className="text-[11px] text-[var(--color-danger)] hover:underline"
               >
                 Xóa
               </button>

@@ -62,7 +62,7 @@ export function PRProgressTimeline({ pr, compact = false, className = '' }: PRPr
             title={s.label}
           />
         ))}
-        <span className="text-[10px] font-bold text-slate-600 ml-1 whitespace-nowrap">
+        <span className="text-[11px] font-bold text-slate-600 ml-1 whitespace-nowrap">
           {STAGES[activeIdx].label}
         </span>
       </div>
@@ -75,7 +75,7 @@ export function PRProgressTimeline({ pr, compact = false, className = '' }: PRPr
         <div className="text-xs font-bold text-slate-600 uppercase tracking-wide">
           Tiến trình mua sắm
         </div>
-        <div className="text-[10px] text-slate-400">
+        <div className="text-[11px] text-slate-400">
           {Math.round(progress)}% · stage {activeIdx + 1}/{STAGES.length}
         </div>
       </div>
@@ -110,7 +110,7 @@ export function PRProgressTimeline({ pr, compact = false, className = '' }: PRPr
                   <span className="material-symbols-outlined text-[16px]">{stage.icon}</span>
                 </div>
                 <span
-                  className={`mt-1 text-[10px] font-semibold text-center leading-tight ${
+                  className={`mt-1 text-[11px] font-semibold text-center leading-tight ${
                     active ? 'text-blue-700' : done ? 'text-emerald-700' : 'text-slate-400'
                   }`}
                 >
