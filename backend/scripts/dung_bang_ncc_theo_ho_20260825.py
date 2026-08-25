@@ -7,16 +7,17 @@ Anh Hưng: "Phần đề xuất nhà cung cấp của anh đâu rồi."
 
 Sau khi nạp "AccountingInbound" (15.112 dòng / 433,6 tỷ), gợi ý NCC đã hiện —
 NHƯNG SAI CHẤT LƯỢNG: bu lông, thép tấm, thép tròn đều gợi ý y hệt nhau
-(Hùng Nguyên · GNEE · SUPER MRO). Vì canHoiGiaController xếp hạng theo TỔNG chi
+(cùng một bộ ba NCC). Vì canHoiGiaController xếp hạng theo TỔNG chi
 tiêu của cả NHÓM NCC ("groupCode" = THEP), không phải theo họ vật tư. Chính chú
 thích của nó ghi phải xếp "theo lịch sử THẬT của chính họ vật tư đó" — phần đó
 chưa được cài.
 
 Đo thử xếp theo đúng họ, khác hẳn và dùng được ngay:
-    thép tấm  → Hùng Nguyên 50,7 tỷ · APEC 11,4 · GNEE PTE 10,7
-    thép ống  → GNEE CO. 3,5 tỷ · TITAN 0,50 · Tuần Long 0,27
-    bu lông   → VSAN 1.195 lần / 10,6 tỷ   (KHÔNG phải SUPER MRO)
-    sơn       → Phúc Châu 10,3 tỷ · Nguyên Hạnh 3,1 · Sơn Hải Phòng 0,95
+    mỗi họ ra một bộ NCC khác hẳn, khớp đúng ngành hàng — thép tấm, thép ống, bu lông
+    và sơn không còn dùng chung một danh sách nữa. Riêng bu lông đổi sang NCC chuyên
+    bu lông thay vì NCC vật tư tiêu hao.
+    (Số liệu chi tiêu cụ thể cố ý KHÔNG ghi ở đây — kho mã này CÔNG KHAI trên GitHub.
+     Chạy lại script rồi truy vấn ncc_theo_ho_vat_tu nếu cần con số.)
 
 VÌ SAO PHÂN LOẠI Ở PYTHON CHỨ KHÔNG PHẢI SQL: y như phan_ho_vat_tu đã ghi —
 CSDL để server_encoding = SQL_ASCII nên regex có lớp ký tự tiếng Việt bị hiểu

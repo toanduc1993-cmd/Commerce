@@ -80,10 +80,10 @@ async function danhSachCanHoiGia(req, res, next) {
     // vẫn ghi. Bảng ncc_theo_ho_vat_tu do dung_bang_ncc_theo_ho_20260825.py dựng,
     // phân họ bằng Python vì regex tiếng Việt trong SQL ở CSDL SQL_ASCII trả sai
     // âm thầm. Đo lại sau khi sửa:
-    //     thép tấm → Hùng Nguyên 50,7 tỷ · APEC 11,4 · GNEE PTE 10,7
-    //     thép ống → GNEE CO. 3,5 tỷ · TITAN 0,50 · Tuần Long 0,27
-    //     bu lông  → VSAN 1.195 lần / 10,6 tỷ
-    //     sơn      → Phúc Châu 10,3 tỷ · Nguyên Hạnh 3,1 · Sơn Hải Phòng 0,95
+    //     mỗi họ vật tư nay ra một bộ NCC KHÁC NHAU, khớp đúng ngành hàng họ bán;
+    //     riêng bu lông đổi hẳn sang một NCC chuyên bu lông thay vì NCC vật tư tiêu hao.
+    //     (Số liệu chi tiêu cụ thể cố ý KHÔNG ghi ở đây — kho mã này là kho CÔNG KHAI.
+    //      Muốn xem thì truy vấn bảng ncc_theo_ho_vat_tu.)
     // Không có lịch sử cho họ đó thì trả mảng RỖNG — màn hình hiện "chưa có gợi ý",
     // KHÔNG tụt về xếp hạng cả nhóm, vì đó chính là cái vừa gây sai.
     const hoDangCo = [...new Set(dong.map((x) => x.materialFamily).filter(Boolean))];

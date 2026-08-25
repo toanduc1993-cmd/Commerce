@@ -4517,8 +4517,8 @@ Lọc nhanh theo họ vật tư. Dòng chưa phân họ hiện thẳng "chưa c�
 thanh lọc ghi rõ "352 dòng chưa phân họ → không gợi ý được NCC".
 
 Kiểm bằng trình duyệt: 775 dòng · 252 có ngày cần · 423 có gợi ý.
-Ví dụ `thép hình-H` → Hùng Nguyên (95 tỷ) · GNEE STEEL (38 tỷ) · SUPER MRO (36 tỷ) — đều nhóm
-THEP, đúng ngành. `tsc` 0 lỗi.
+Ví dụ `thép hình-H` gợi ý ba NCC đều thuộc nhóm THEP, đúng ngành. `tsc` 0 lỗi.
+(Tên NCC kèm số chi tiêu cố ý không ghi — kho này CÔNG KHAI.)
 
 ### Dọn rác `BidQuoteItem`
 
