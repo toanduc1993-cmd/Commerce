@@ -10,7 +10,7 @@
  * 1 fetch fetchBidAnalyses, 1 BidListSidebar, 1 data context shared by both tabs.
  */
 
-import { useCallback, useEffect, useMemo, useState, Suspense, Fragment } from 'react';
+import { useCallback, useEffect, useState, Suspense, Fragment } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AppFrame } from '@/components/layout/AppShell';
@@ -63,6 +63,8 @@ function DuyetContent() {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [creatingPO, setCreatingPO] = useState(false);
+  // 26/08/2026 — cờ chờ của nút "Tải file gốc"; xem chú thích ở hàm taiFileGoc.
+  const [dangTaiFile, setDangTaiFile] = useState(false);
   // Lỗi của lượt NẠP dữ liệu (danh sách đợt / chi tiết đợt). Trang này dùng AppFrame nên
   // không có chỗ nhận `error` như AppShell — trạng thái lỗi dựng thẳng trong thân trang,
   // đúng chỗ đang hiện câu "Chọn 1 đợt báo giá". Không gán biến này từ catch của thao tác GHI.
@@ -76,6 +78,19 @@ function DuyetContent() {
     const t = searchParams.get('tab') as Tab | null;
     if (t === 'compare' || t === 'approve') setTab(t);
   }, [searchParams]);
+
+  // 26/08/2026 — ghi NGƯỢC thẻ đang xem và đợt đang chọn vào thanh địa chỉ.
+  // Trang ĐỌC ?tab= và ?bid= lúc vào (và có cả hiệu ứng kéo thẻ theo URL ở trên),
+  // nhưng trước đây không nơi nào ghi lại: đổi thẻ hay đổi đợt xong thanh địa chỉ
+  // vẫn đứng nguyên ở đợt cũ, nên F5 / Back / gửi đường dẫn cho người khác đều mở
+  // ra đợt sai. Dùng replace để không nhồi một mục lịch sử cho mỗi cú bấm thẻ.
+  useEffect(() => {
+    const p = new URLSearchParams();
+    p.set('tab', tab);
+    if (selectedBidId) p.set('bid', selectedBidId);
+    const moi = p.toString();
+    if (moi !== searchParams.toString()) router.replace(`/duyet?${moi}`, { scroll: false });
+  }, [tab, selectedBidId, router, searchParams]);
 
   // Load bid list
   const napDanhSach = useCallback(async () => {
@@ -248,11 +263,55 @@ function DuyetContent() {
       if (loi?.length) {
         setInvalidLines(loi);
         toast.error(`${loi.length} dòng chưa hợp lệ — xem bảng bên dưới`, { id: toastId, duration: 6000 });
+      } else if (err.name === 'AbortError' || /abort/i.test(err.message)) {
+        // 26/08/2026 — hết hạn giờ KHÔNG đồng nghĩa với thất bại: lệnh huỷ chỉ cắt
+        // phía trình duyệt, giao dịch tạo PO dưới máy chủ vẫn chạy tiếp và có thể đã
+        // xong. Báo "thất bại" ở đây là nói sai, người duyệt sẽ bấm tạo lại.
+        toast.error(
+          'Quá hạn chờ — CHƯA RÕ kết quả. Máy chủ có thể đã tạo xong PO. Nạp lại trang và kiểm tra ở bước 3b Đơn hàng trước khi bấm tạo lần nữa.',
+          { id: toastId, duration: 12000 }
+        );
       } else {
         toast.error(`Lỗi tạo PO: ${err.message}`, { id: toastId });
       }
     } finally {
       setCreatingPO(false);
+    }
+  };
+
+  // 26/08/2026 — tách hàm tải file gốc ra khỏi JSX vì hai lẽ:
+  //   1. Bản cũ KHÔNG có try/catch quanh `await fetch`. Câu toast "Không tải được
+  //      file" chỉ chạy ở nhánh !r.ok, tức khi máy chủ CÓ trả lời. Máy chủ tắt, đứt
+  //      mạng hay CORS chặn thì fetch ném, lời hứa trong trình xử lý sự kiện async
+  //      không ai bắt → màn hình tuyệt đối không hiện gì. Bấm mà không biết gì đã xảy ra.
+  //   2. Không có dấu hiệu đang chờ. Tệp báo giá gốc là Excel vài MB nên khoảng lặng
+  //      đủ dài để người dùng bấm thêm vài lần, mỗi lần là một lượt tải riêng.
+  const taiFileGoc = async () => {
+    if (!bidDetail || dangTaiFile) return;
+    setDangTaiFile(true);
+    try {
+      const url = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005'}/api/v1/bid-analyses/${bidDetail.id}/download`;
+      const token = typeof window !== 'undefined' ? localStorage.getItem('ibshi_token') : null;
+      const r = await fetch(url, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!r.ok) {
+        toast.error(`Không tải được file gốc — máy chủ trả HTTP ${r.status}`);
+        return;
+      }
+      const blob = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = bidDetail.sourceFileName || 'bao-gia.xlsx';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) {
+      toast.error(
+        `Không tải được file gốc: ${e instanceof Error ? e.message : 'máy chủ không phản hồi'}`
+      );
+    } finally {
+      setDangTaiFile(false);
     }
   };
 
@@ -371,26 +430,24 @@ function DuyetContent() {
                       </Link>
                     )}
                     {tab === 'approve' && bidDetail.sourceFilePath && (
-                      <a
-                        href="#"
-                        onClick={async (e) => {
-                          e.preventDefault();
-                          const url = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5005'}/api/v1/bid-analyses/${bidDetail.id}/download`;
-                          const _dlToken = typeof window !== 'undefined' ? localStorage.getItem('ibshi_token') : null;
-                          const r = await fetch(url, { credentials: 'include', headers: _dlToken ? { Authorization: `Bearer ${_dlToken}` } : undefined });
-                          if (!r.ok) { toast.error('Không tải được file'); return; }
-                          const blob = await r.blob();
-                          const a = document.createElement('a');
-                          a.href = URL.createObjectURL(blob);
-                          a.download = bidDetail.sourceFileName || 'bao-gia.xlsx';
-                          a.click();
-                          URL.revokeObjectURL(a.href);
-                        }}
-                        className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1"
+                      <button
+                        type="button"
+                        onClick={() => void taiFileGoc()}
+                        disabled={dangTaiFile}
+                        className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={
+                          dangTaiFile
+                            ? 'Đang tải tệp báo giá gốc…'
+                            : `Tải ${bidDetail.sourceFileName || 'tệp báo giá gốc'}`
+                        }
                       >
-                        <span className="material-symbols-outlined text-[14px]">download</span>
-                        Tải file gốc
-                      </a>
+                        <span
+                          className={`material-symbols-outlined text-[14px] ${dangTaiFile ? 'animate-spin' : ''}`}
+                        >
+                          {dangTaiFile ? 'progress_activity' : 'download'}
+                        </span>
+                        {dangTaiFile ? 'Đang tải…' : 'Tải file gốc'}
+                      </button>
                     )}
                     <Link
                       href="/bao-gia"
@@ -678,7 +735,8 @@ function ApproveTab({
   invalidLines: Array<{ itemCode?: string | null; vendorName?: string | null; lyDo: string }> | null;
   onSelectItemVendor: (itemId: string, vendorName: string | null) => void;
   onSelectVendorAllItems: (vendorId: string, vendorName: string) => void;
-  onSelectGroupVendor: (groupCode: string, vendorName: string) => void;
+  // 26/08/2026 — trả Promise để PerGroupPanel biết lượt gửi đã xong mà mở khoá ô thả xuống.
+  onSelectGroupVendor: (groupCode: string, vendorName: string) => Promise<void>;
   onAutoMinPrice: () => void;
   onModeChange: (mode: SelectionMode, resetCount: number) => void;
 }) {
@@ -1125,9 +1183,38 @@ function PerGroupPanel({
   onSelectGroupVendor,
 }: {
   bidDetail: BidAnalysisRow;
-  onSelectGroupVendor: (groupCode: string, vendorName: string) => void;
+  onSelectGroupVendor: (groupCode: string, vendorName: string) => Promise<void>;
 }) {
   const nhom = groupItems(bidDetail.items || []);
+  // 26/08/2026 — nhóm nào đang gửi. Ô thả xuống này ghi đè NCC của MỌI dòng trong
+  // nhóm cùng lúc; trước đây không khoá trong lúc gửi nên nhóm lớn thì người dùng
+  // không biết đã xong chưa và có thể đổi tiếp NCC khác chồng lên lượt đang chạy.
+  const [dangGan, setDangGan] = useState<string | null>(null);
+
+  const chonNhom = async (g: (typeof nhom)[number], vendorName: string) => {
+    const ds = g.items;
+    // Việc tương đương ở chế độ PER_BID có hỏi lại; ở đây thì không, dù cột bên
+    // cạnh đã cảnh báo "(N NCC khác nhau)". Chỉ hỏi khi thật sự sắp XOÁ lựa chọn
+    // đã có của NCC khác — gán vào nhóm còn trống thì không chặn đường người dùng.
+    const dongKhac = ds.filter(
+      (i) => i.selectedVendorName && i.selectedVendorName !== vendorName
+    ).length;
+    if (
+      dongKhac > 0 &&
+      !confirm(
+        `Nhóm ${g.groupLabel} đang có ${dongKhac} dòng duyệt cho nhà cung cấp khác.\n` +
+          `Gán lại toàn bộ ${ds.length} dòng cho ${vendorName}?`
+      )
+    )
+      return;
+    setDangGan(g.groupCode);
+    try {
+      await onSelectGroupVendor(g.groupCode, vendorName);
+    } finally {
+      setDangGan(null);
+    }
+  };
+
   return (
     <KhungChon
       tieuDe="Chọn nhà cung cấp theo nhóm vật tư"
@@ -1162,18 +1249,35 @@ function PerGroupPanel({
                   )}
                 </td>
                 <td className="px-3 py-2">
-                  <select
-                    value={dongNhat}
-                    onChange={(e) => e.target.value && onSelectGroupVendor(g.groupCode, e.target.value)}
-                    className="w-full max-w-[240px] px-2 py-1 text-[11px] border border-slate-300 rounded bg-white font-bold"
-                  >
-                    <option value="">— Chọn NCC cho cả nhóm —</option>
-                    {bidDetail.vendors.map((v) => (
-                      <option key={v.id} value={v.vendorName}>
-                        {v.vendorName}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={dongNhat}
+                      disabled={dangGan === g.groupCode}
+                      /* 26/08/2026 — trả ô về giá trị state NGAY, trước khi hỏi. Đây là
+                         controlled component: value={dongNhat}. Nhánh Huỷ của confirm chỉ
+                         `return` nên React không dựng lại ô, và ô đứng nguyên tên NCC vừa
+                         chọn — màn hình nói đã gán cho NCC đó trong khi thực tế chưa gán gì. */
+                      onChange={(e) => {
+                        const o = e.currentTarget;
+                        const chon = o.value;
+                        o.value = dongNhat;
+                        if (chon) void chonNhom(g, chon);
+                      }}
+                      className="w-full max-w-[240px] px-2 py-1 text-[11px] border border-slate-300 rounded bg-white font-bold disabled:bg-slate-100 disabled:text-slate-400"
+                    >
+                      <option value="">— Chọn NCC cho cả nhóm —</option>
+                      {bidDetail.vendors.map((v) => (
+                        <option key={v.id} value={v.vendorName}>
+                          {v.vendorName}
+                        </option>
+                      ))}
+                    </select>
+                    {dangGan === g.groupCode && (
+                      <span className="shrink-0 text-[11px] font-bold text-slate-500">
+                        Đang lưu…
+                      </span>
+                    )}
+                  </div>
                 </td>
               </tr>
             );
@@ -1252,8 +1356,41 @@ function WeightedPanel({
     })();
   }, [selectedBidId]);
 
+  // 26/08/2026 — MỘT nguồn duy nhất cho giá trị của ba ô điểm: thứ người dùng vừa
+  // gõ (nhap), không có thì điểm đã lưu trên máy chủ (scores). Trước đây ô nhập
+  // hiển thị theo nguồn kép này còn hàm lưu chỉ đọc `nhap`: NCC đang có 80/70/60
+  // hiện rõ trên màn, người dùng không gõ lại ô nào rồi bấm "Lưu điểm" thì
+  // nhap[vendorName] là undefined → Number('') = 0 → gửi lên 0/0/0 và ĐÈ MẤT điểm
+  // đã chấm, trong khi toast vẫn báo "Đã chấm điểm". Điểm này còn quyết định NCC
+  // nào được gắn ★ và ai vào khung "Cao điểm nhất" ngay bên dưới.
+  const oDangHien = (vendorName: string) => {
+    const daCham = scores.find((s) => s.vendorName === vendorName);
+    return (
+      nhap[vendorName] || {
+        gia: daCham ? String(daCham.priceScore) : '',
+        chatLuong: daCham ? String(daCham.qualityScore) : '',
+        thanhToan: daCham ? String(daCham.paymentScore) : '',
+      }
+    );
+  };
+
   const luu = async (vendorName: string) => {
-    const v = nhap[vendorName] || { gia: '', chatLuong: '', thanhToan: '' };
+    const v = oDangHien(vendorName);
+    // Ô trống là CHƯA CHẤM, không phải 0 điểm. Number('') = 0 nên vòng kiểm dải
+    // 0–100 bên dưới không bao giờ bắt được ô trống — phải chặn riêng ở đây.
+    const thieu = (
+      [
+        ['Giá', v.gia],
+        ['Chất lượng', v.chatLuong],
+        ['Thanh toán', v.thanhToan],
+      ] as const
+    )
+      .filter(([, s]) => String(s).trim() === '')
+      .map(([ten]) => ten);
+    if (thieu.length > 0) {
+      toast.error(`Chưa nhập điểm: ${thieu.join(', ')} — muốn cho 0 điểm thì gõ số 0`);
+      return;
+    }
     const so = [Number(v.gia), Number(v.chatLuong), Number(v.thanhToan)];
     if (so.some((n) => Number.isNaN(n) || n < 0 || n > 100)) {
       toast.error('Điểm phải từ 0 đến 100');
@@ -1270,6 +1407,12 @@ function WeightedPanel({
       if (!r.success) throw new Error(r.error || 'Không rõ lỗi');
       const lai = await fetchVendorScores(selectedBidId);
       setScores(lai.data || []);
+      // Bỏ bản nháp của NCC này để ô nhập quay về đúng con số máy chủ vừa ghi.
+      setNhap((p) => {
+        const con = { ...p };
+        delete con[vendorName];
+        return con;
+      });
       toast.success(`Đã chấm điểm ${vendorName}`);
     } catch (e) {
       toast.error(`Lỗi: ${e instanceof Error ? e.message : 'unknown'}`);
@@ -1301,11 +1444,7 @@ function WeightedPanel({
         <tbody>
           {bidDetail.vendors.map((v) => {
             const daCham = scores.find((s) => s.vendorName === v.vendorName);
-            const o = nhap[v.vendorName] || {
-              gia: daCham ? String(daCham.priceScore) : '',
-              chatLuong: daCham ? String(daCham.qualityScore) : '',
-              thanhToan: daCham ? String(daCham.paymentScore) : '',
-            };
+            const o = oDangHien(v.vendorName);
             const dat = (k: 'gia' | 'chatLuong' | 'thanhToan', val: string) =>
               setNhap((p) => ({ ...p, [v.vendorName]: { ...o, [k]: val } }));
             return (

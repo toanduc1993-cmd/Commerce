@@ -219,7 +219,15 @@ export function ImportRfqBatchModal({
                 type="file"
                 accept=".xlsx"
                 className="hidden"
-                onChange={(e) => handleFile(e.target.files?.[0] || null)}
+                /* 26/08/2026 — xoá value ngay sau khi đọc tệp. Trình duyệt không bắn
+                   sự kiện change khi người dùng chọn LẠI đúng đường dẫn cũ, nên vòng
+                   "sửa file trong Excel → lưu đè → chọn lại" bị kẹt: handleFile không
+                   chạy, kết quả import cũ vẫn treo, nút Import vẫn ẩn — bấm như không
+                   bấm. Đặt value về rỗng thì lần chọn sau luôn được coi là thay đổi. */
+                onChange={(e) => {
+                  handleFile(e.target.files?.[0] || null);
+                  e.target.value = '';
+                }}
               />
               {file ? (
                 <div>

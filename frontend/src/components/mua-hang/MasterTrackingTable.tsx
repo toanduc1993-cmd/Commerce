@@ -207,6 +207,32 @@ const ToggleBtn = React.memo(function ToggleBtn({ groupKey, isOpen, onToggle }: 
   );
 });
 
+// 26/08/2026 — ô tiêu đề của một nhóm cột ĐANG THU GỌN.
+// Trước đây 12 chỗ đều viết tay `<th className={TH_COLLAPSED} onClick={…}>` — <th>
+// gắn onClick thì không có tabIndex, bàn phím không tới được. Hậu quả: nút thu gọn
+// (ToggleBtn) là <button> thật nên đóng nhóm cột được bằng bàn phím, mà MỞ LẠI thì
+// chỉ chuột mới làm được — người dùng bàn phím tự nhốt mình. Nay bên trong <th> là
+// một <button> thật: Tab tới được, Enter/Space mở lại được, không phải tự dựng
+// onKeyDown.
+interface ThThuGonProps { groupKey: ColGroupKey; nhan: string; onToggle: (k: ColGroupKey) => void; }
+const ThThuGon = React.memo(function ThThuGon({ groupKey, nhan, onToggle }: ThThuGonProps) {
+  return (
+    <th colSpan={1} className={TH_COLLAPSED}>
+      <button
+        type="button"
+        onClick={() => onToggle(groupKey)}
+        title={nhan}
+        aria-label={nhan}
+        className="w-full h-full inline-flex items-center justify-center"
+      >
+        <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
+          chevron_right
+        </span>
+      </button>
+    </th>
+  );
+});
+
 interface ColFProps { col: string; align?: 'left' | 'right'; tableFilters?: UseTableFiltersResult<PRDetail>; }
 const ColF = React.memo(function ColF({ col, align, tableFilters }: ColFProps) {
   if (!tableFilters || !tableFilters.config[col]) return null;
@@ -386,16 +412,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('netQty')}
-                  title="Hiện nhóm Net Quantity"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="netQty" nhan="Hiện nhóm Net Quantity" onToggle={toggleGroup} />
               )}
 
               {/* ── REV — đợt 2 tách module, 15/08/2026 ──────────────────────────
@@ -423,16 +440,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('totalOrdered')}
-                  title="Hiện nhóm Total Ordered"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="totalOrdered" nhan="Hiện nhóm Total Ordered" onToggle={toggleGroup} />
               )}
 
               {/* Remarks — rowSpan=2, không thuộc group nào */}
@@ -454,16 +462,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('remain')}
-                  title="Hiện nhóm Remain Stock"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="remain" nhan="Hiện nhóm Remain Stock" onToggle={toggleGroup} />
               )}
 
               {/* ── KL phải mua ── */}
@@ -477,16 +476,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('toBuy')}
-                  title="Hiện nhóm KL phải mua"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="toBuy" nhan="Hiện nhóm KL phải mua" onToggle={toggleGroup} />
               )}
 
               {/* Material Available Date — rowSpan=2, không thuộc group nào */}
@@ -508,16 +498,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('domContract')}
-                  title="Hiện nhóm DOM Contract"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="domContract" nhan="Hiện nhóm DOM Contract" onToggle={toggleGroup} />
               )}
 
               {/* ── DOM purchased ── */}
@@ -531,16 +512,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('domPurchased')}
-                  title="Hiện nhóm Đã mua trong nước"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="domPurchased" nhan="Hiện nhóm Đã mua trong nước" onToggle={toggleGroup} />
               )}
 
               {/* ── DOM QC ── */}
@@ -554,16 +526,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('domQC')}
-                  title="Hiện nhóm QC DOM"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="domQC" nhan="Hiện nhóm QC DOM" onToggle={toggleGroup} />
               )}
 
               {/* ── IMPORT contract ── */}
@@ -577,16 +540,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('impContract')}
-                  title="Hiện nhóm IMP Contract"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="impContract" nhan="Hiện nhóm IMP Contract" onToggle={toggleGroup} />
               )}
 
               {/* ── IMP purchased ── */}
@@ -600,16 +554,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('impPurchased')}
-                  title="Hiện nhóm Đã mua nhập khẩu"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="impPurchased" nhan="Hiện nhóm Đã mua nhập khẩu" onToggle={toggleGroup} />
               )}
 
               {/* ── IMP QC ── */}
@@ -623,16 +568,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('impQC')}
-                  title="Hiện nhóm QC IMP"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="impQC" nhan="Hiện nhóm QC IMP" onToggle={toggleGroup} />
               )}
 
               {/* ── Total Bought ── */}
@@ -646,16 +582,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('totalBought')}
-                  title="Hiện nhóm Tổng đã mua"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="totalBought" nhan="Hiện nhóm Tổng đã mua" onToggle={toggleGroup} />
               )}
 
               {/* ── Diff vs PR ── */}
@@ -669,16 +596,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('diff')}
-                  title="Hiện nhóm So sánh vs PR"
-                >
-                  <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="diff" nhan="Hiện nhóm So sánh vs PR" onToggle={toggleGroup} />
               )}
 
               {/* 26/08/2026 — Tình trạng hàng (statusFlag của PR): đứng ngay trước

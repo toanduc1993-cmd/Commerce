@@ -58,6 +58,11 @@ export default function TrangHangMucCheTao() {
   // chỗ nạp; các thao tác ghi (thêm/sửa/xoá) vẫn chỉ báo bằng toast như cũ.
   const [loi, setLoi] = useState<string | null>(null);
   const [dongMoi, setDongMoi] = useState<DongMoi>(DONG_TRONG);
+  /* 26/08/2026 — cờ đang gửi của nút "Thêm". Trước đây nút không khoá: bấm hai
+     lần liên tiếp thì lượt hai va vào ràng buộc @@unique([projectId, code]) và
+     người dùng nhận một toast lỗi 409 ngay sau toast "Đã thêm" — không hiểu vì
+     sao vừa thành công lại vừa hỏng. Khoá nút trong lúc chờ máy chủ là hết. */
+  const [dangThem, setDangThem] = useState(false);
   const [dangSua, setDangSua] = useState<string | null>(null);
   const [nhap, setNhap] = useState<DongMoi>(DONG_TRONG);
   const [ketQuaNhap, setKetQuaNhap] = useState<{ nhap: number; boQua: number; loi: { dong: number; ly_do: string }[] } | null>(null);
@@ -135,8 +140,10 @@ export default function TrangHangMucCheTao() {
       toast.error('Cần cả mã và tên hạng mục');
       return;
     }
+    if (dangThem) return; // chặn cú bấm thứ hai khi lượt đầu chưa xong
     // 26/08/2026 — bọc try…catch: máy chủ ngã hoặc mất mạng thì trước đây lỗi
     // rơi ra ngoài, người dùng không thấy gì. Nay hiện đúng câu của máy chủ.
+    setDangThem(true);
     try {
       const r = await themHangMucCheTao(duAnId, {
         code: dongMoi.code.trim(),
@@ -150,6 +157,8 @@ export default function TrangHangMucCheTao() {
       void napHangMuc(duAnId);
     } catch (e) {
       toast.error((e as Error).message || 'Không thêm được hạng mục');
+    } finally {
+      setDangThem(false);
     }
   };
 
@@ -480,9 +489,10 @@ export default function TrangHangMucCheTao() {
               />
               <button
                 onClick={them}
-                className="px-3 py-1.5 rounded bg-[#1B365D] text-white text-caption font-medium hover:opacity-90"
+                disabled={dangThem}
+                className="px-3 py-1.5 rounded bg-[#1B365D] text-white text-caption font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Thêm
+                {dangThem ? 'Đang thêm…' : 'Thêm'}
               </button>
             </div>
           </div>

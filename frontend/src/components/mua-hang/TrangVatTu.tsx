@@ -233,11 +233,21 @@ function UploadModal({
           </div>
 
           <div className="flex gap-3 pt-2">
+            {/* 26/08/2026 (sửa lần 2) — THÔI khoá nút này. Nút X ở đầu hộp thoại gọi
+                ĐÚNG cùng hàm onClose và vẫn mở, nên khoá "Hủy" chẳng chặn được gì mà chỉ
+                làm hai nút cùng việc cư xử khác nhau. Chữa đúng bệnh là ở CÁI NHÃN: nó
+                hứa "hủy" trong khi chỉ cất hộp thoại đi, lượt POST vẫn chạy tiếp.
+                Cách này chép từ UpdateProcurementModal để hai hộp thoại nói giống nhau. */}
             <button
               onClick={onClose}
+              title={
+                isLoading
+                  ? 'Chỉ ẩn hộp thoại — lượt tải lên vẫn chạy tiếp trên máy chủ'
+                  : undefined
+              }
               className="flex-1 px-4 py-2 text-xs font-bold border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
             >
-              Hủy
+              {isLoading ? 'Ẩn' : 'Hủy'}
             </button>
             <button
               onClick={() => canSubmit && onUpload(file!, selectedProject!)}
@@ -299,10 +309,11 @@ interface Props {
 export function TrangVatTu({ khoaCheDo }: Props = {}) {
   const router = useRouter();
 
-  // View mode tab: workflow (default) hoặc detail PR-090
-  const [viewModeTuChon, setViewMode] = useState<ViewMode>('workflow');
-  // Khi trang cha khoá chế độ thì bỏ qua lựa chọn của người dùng.
-  const viewMode: ViewMode = khoaCheDo ?? viewModeTuChon;
+  // 26/08/2026 — bỏ state `viewModeTuChon`. Ô chọn chế độ xem đã gỡ khỏi menu
+  // "Theo dự án" vì không nơi gọi nào để trống khoaCheDo, nên state đó không còn
+  // ai đặt được: giữ lại là mã chết. Chế độ nay do CHÍNH trang cha quyết định.
+  // 'workflow' chỉ là mặc định phòng khi có trang mới gọi mà quên khoá.
+  const viewMode: ViewMode = khoaCheDo ?? 'workflow';
 
   // Shared state giữa 2 view
   const [prs, setPrs] = useState<PRDetail[]>([]);
@@ -427,6 +438,15 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
       const token = localStorage.getItem('ibshi_token');
       const uploadHeaders: Record<string, string> = {};
       if (token) uploadHeaders['Authorization'] = `Bearer ${token}`;
+      // 26/08/2026 — BẮT BUỘC gửi kèm X-CSRF-Token. Đường /api/v1/prs/import nằm SAU
+      // chốt CSRF trong app.js và không thuộc CSRF_SKIP_PATHS, nên thiếu vé này thì
+      // mọi lượt tải PR lên đều bị trả 403 "CSRF token không hợp lệ hoặc thiếu" — tức
+      // là cửa nạp dữ liệu đầu quy trình (bước 1a) đóng hoàn toàn. Năm chỗ tự fetch
+      // khác trong dự án đều đã gọi ensureCsrfToken; riêng chỗ này bị bỏ sót.
+      // KHÔNG đặt Content-Type: body là FormData, trình duyệt phải tự sinh boundary.
+      const { ensureCsrfToken } = await import('@/lib/api');
+      const csrfToken = await ensureCsrfToken();
+      if (csrfToken) uploadHeaders['X-CSRF-Token'] = csrfToken;
       const res = await fetch(`${API_URL}/api/v1/prs/import`, {
         method: 'POST',
         credentials: 'include',
@@ -630,7 +650,12 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
             reloadPrs();
           }}
           projects={PROJECTS}
-          defaultProjectId={PROJECTS[0].id}
+          /* 26/08/2026 — BỎ defaultProjectId. Trước đây hộp thoại mở ra đã chọn sẵn
+             dự án đầu danh sách (25-VPI-I-095). Nguy ở chỗ máy chủ KHÔNG đối chiếu tệp
+             với dự án: parseProcurementUpdate không nhận mã dự án, findMasterSheet chọn
+             sheet theo tên/số cột chứ không theo mã. Thả nhầm tệp của dự án khác vào lúc
+             ô đang chọn sẵn 095 là ghi trọn tệp sang 095, kèm createMissing bật sẵn thì
+             đẻ thêm hàng loạt dòng PR mới. Bắt người dùng tự chọn dự án đích. */
         />
       )}
       {showCreateRfqModal && (
@@ -645,10 +670,10 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
       )}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {/* ── Top nav — search only, upload đã chuyển vào dropdown Hành động ─── */}
+        {/* 26/08/2026 — bỏ ba prop onFileChange / onGeneratePO / isLoading: TopNav đã
+            gỡ hai nút chết "Cấp PO Hàng Loạt" và "Upload Dữ Liệu" mà chúng phục vụ.
+            Nạp tệp thật nằm ở dropdown "Hành động" bên dưới; phát PO thật ở /duyet. */}
         <TopNav
-          onFileChange={() => {}}
-          onGeneratePO={() => toast('Tính năng sẽ hoạt động khi backend kết nối.', { icon: 'ℹ️' })}
-          isLoading={isLoading}
           onSearch={(q) => tableFilters.setSearch(q)}
           searchPlaceholder="Tìm mã, tên, profile, nhà CC, số HĐ..."
         />
@@ -685,36 +710,12 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
               // 17/08: 66 dự án → menu cao gần 3.000px, tràn khỏi màn hình.
               // Giới hạn chiều cao và cho cuộn trong menu.
               <div className="absolute left-0 top-full mt-1.5 w-72 max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-100 py-1.5 z-50">
-                {/* Section: View mode — chỉ hiện khi trang cha KHÔNG khoá chế độ.
-                    Sau đợt 2, /mua-hang khoá 'detail' và /theo-doi-mua-hang khoá 'workflow'
-                    nên ô chọn này không còn ý nghĩa ở cả hai trang. */}
-                {!khoaCheDo && (
-                <>
-                <div className="px-3 py-1 border-b border-slate-50 mb-1">
-                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Chế độ xem</p>
-                </div>
-                <button
-                  onClick={() => { setViewMode('workflow'); setViewDropOpen(false); }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                    viewMode === 'workflow' ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">timeline</span>
-                  <span>Workflow Mua Sắm</span>
-                  {viewMode === 'workflow' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
-                </button>
-                <button
-                  onClick={() => { setViewMode('detail'); setViewDropOpen(false); }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                    viewMode === 'detail' ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">table_view</span>
-                  <span>Bảng Chi Tiết (PR-090)</span>
-                  {viewMode === 'detail' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
-                </button>
-                </>
-                )}
+                {/* 26/08/2026 — GỠ khối "Chế độ xem" (hai mục "Workflow Mua Sắm" và
+                    "Bảng Chi Tiết (PR-090)"). Nó bị rào bằng {!khoaCheDo}, mà sau đợt 2
+                    tách module CẢ HAI nơi gọi đều truyền khoaCheDo — /mua-hang truyền
+                    'detail', /theo-doi-mua-hang truyền 'workflow' — nên khối này chưa
+                    bao giờ hiện ra màn hình. Giữ lại chỉ tổ làm người đọc mã tưởng người
+                    dùng còn đổi được chế độ. Chọn module nay là chọn trang ở thanh menu. */}
 
                 {/* Section: Lọc theo dự án.
                     17/08: trước đây rào bằng `viewMode === 'workflow'`. Sau đợt tách

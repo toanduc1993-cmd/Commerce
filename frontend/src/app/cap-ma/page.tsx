@@ -69,6 +69,10 @@ export default function CapMaPage() {
   const [d, setD] = useState<CapMaResponse | null>(null);
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState<string | null>(null);
+  /* 26/08/2026 — cờ sắc thái cho dải thông báo. Trước đây câu THÀNH CÔNG ('Đã duyệt 5 mã
+     vào danh mục vật tư.') dùng chung state `loi` với câu LỖI, nên nó hiện trong khung
+     cảnh báo vàng kèm role="alert" — trình đọc màn hình đọc lên như báo động. */
+  const [laLoi, setLaLoi] = useState(true);
   // Tách riêng: `loi` là dải thông báo kết quả duyệt/lưu (trang vẫn còn dữ liệu);
   // `loiNap` chỉ do lượt NẠP hỏng, và chỉ nó mới được dựng khung lỗi cả trang.
   const [loiNap, setLoiNap] = useState<string | null>(null);
@@ -98,13 +102,26 @@ export default function CapMaPage() {
     void nap();
   }, [nap]);
 
-  async function luu(item: string, trangThai: DongCapMa['trangThai'], maChot?: string | null) {
+  /* 26/08/2026 — thêm tham số `baoKhiXong`. Lưu xong trước đây im hoàn toàn
+     (setLoi(null)), trong khi "Bỏ duyệt" không chỉ lùi dòng về hàng chờ: máy chủ còn
+     GỠ mã vừa cấp khỏi bảng "MatCode". Người bấm không biết mã nào vừa rời danh mục.
+     Dùng đúng dải thông báo sẵn có, không thêm hộp xác nhận — "Duyệt" ngay cạnh cũng
+     không hỏi, bắt phép nghịch đảo phải qua hộp thoại là dạy người dùng rằng sửa sai
+     đắt hơn làm sai, mà đây lại là màn duyệt chạy theo hàng, bấm liên tục. */
+  async function luu(
+    item: string,
+    trangThai: DongCapMa['trangThai'],
+    maChot?: string | null,
+    baoKhiXong?: string
+  ) {
     setDangLuu(item);
     try {
       await capNhatCapMa({ duAn, item, trangThai, maChot });
       await nap();
-      setLoi(null);
+      setLaLoi(false);
+      setLoi(baoKhiXong ?? null);
     } catch (e) {
+      setLaLoi(true);
       setLoi(e instanceof Error ? e.message : 'Lưu không được');
     } finally {
       setDangLuu(null);
@@ -116,10 +133,14 @@ export default function CapMaPage() {
     try {
       const r = await duyetHangLoatCapMa(duAn);
       await nap();
+      /* 26/08/2026 — duyệt sạch cả nhóm thì trước đây setLoi(null): màn hình im bặt.
+         Đây là nút TẠO MÃ THẬT trong danh mục cho hàng chục dòng một lượt, im lặng thì
+         người bấm không biết đã chạy hay chưa chạy. Luôn báo số mã đã duyệt. */
+      setLaLoi(false);
       setLoi(
         r.boQua.length
-          ? `Duyệt ${r.soDuyet} mã · bỏ qua ${r.boQua.length} vì mã đã tồn tại`
-          : null
+          ? `Đã duyệt ${r.soDuyet} mã · bỏ qua ${r.boQua.length} vì mã đã tồn tại`
+          : `Đã duyệt ${r.soDuyet} mã vào danh mục vật tư.`
       );
     } catch (e) {
       setLoi(e instanceof Error ? e.message : 'Duyệt hàng loạt không được');
@@ -285,7 +306,14 @@ export default function CapMaPage() {
         </div>
       )}
 
-      {loi && <div className="note note-warning" role="alert">{loi}</div>}
+      {loi && (
+        <div
+          className={`note ${laLoi ? 'note-warning' : 'note-success'}`}
+          role={laLoi ? 'alert' : 'status'}
+        >
+          {loi}
+        </div>
+      )}
 
       {loc !== 'TAT-CA' && loc !== 'DA-DUYET' && NHAN_CHAC[loc] && (
         <p className="text-caption text-[var(--color-muted)]">{NHAN_CHAC[loc].ta}</p>
@@ -313,7 +341,24 @@ export default function CapMaPage() {
                     setNhapTay={(v) => setNhapTay({ ...nhapTay, [x.item]: v })}
                     onDuyet={(ma) => void luu(x.item, 'DA-DUYET', ma)}
                     onTuChoi={() => void luu(x.item, 'TU-CHOI')}
-                    onBoDuyet={() => void luu(x.item, 'CHO-DUYET')}
+                    /* 26/08/2026 — nói rõ mã nào vừa bị gỡ. Câu để ngỏ vế "trừ khi đã
+                       có nơi dùng tới" vì máy chủ chỉ gỡ mã do chính đợt cấp này sinh
+                       ra và chưa nơi nào tham chiếu; nó không báo lại đã gỡ hay chưa. */
+                    onBoDuyet={() => {
+                      /* 26/08/2026 — nạp lại mã vừa gỡ vào ô nhập tay, để lời hứa
+                         'Bấm "Duyệt" lại là cấp lại đúng mã đó' thành SỰ THẬT. Nút Duyệt
+                         gửi `x.maDeXuat ?? nhapTay`; dòng KHÔNG có maDeXuat mà ô nhập
+                         trống thì bấm Duyệt lại sẽ không cấp lại được mã cũ. */
+                      if (x.maChot) setNhapTay({ ...nhapTay, [x.item]: x.maChot });
+                      void luu(
+                        x.item,
+                        'CHO-DUYET',
+                        null,
+                        x.maChot
+                          ? `Đã bỏ duyệt ${x.item} — mã ${x.maChot} được gỡ khỏi danh mục vật tư, trừ khi đã có nơi dùng tới. Bấm "Duyệt" lại là cấp lại đúng mã đó.`
+                          : `Đã bỏ duyệt ${x.item}.`
+                      );
+                    }}
                   />
                 ))}
                 {hienThi.length === 0 && (

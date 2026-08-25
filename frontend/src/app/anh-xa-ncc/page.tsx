@@ -57,6 +57,21 @@ export default function AnhXaNccPage() {
   const [moChonTay, setMoChonTay] = useState<string | null>(null);
   const [timNcc, setTimNcc] = useState('');
   const [chonTam, setChonTam] = useState<string[]>([]);
+  // 26/08/2026 — dải báo KẾT QUẢ của thao tác vừa chạy (khác `loi`: đây là lượt
+  // chạy trót lọt). Trước đây duyệt hàng loạt 40 dòng xong màn hình không nói câu
+  // nào, chỉ có mấy con số ở thẻ đếm tự nhảy — người bấm một nút ghi hàng loạt
+  // cần biết nó vừa động vào bao nhiêu dòng.
+  const [ketQua, setKetQua] = useState<string | null>(null);
+  // 26/08/2026 — đệm hoàn tác cho "Bỏ duyệt". Máy chủ xoá sạch vendor_codes mỗi
+  // khi trạng thái rời khỏi DA-DUYET (anhXaNccController.js: `if (trangThai !==
+  // 'DA-DUYET') codes = []`) — đó là bất biến của bảng, không phải lỗi. Nhưng với
+  // dòng "cột chào chung" phải bấm tay từng mã trong bảng 40 mã thì một cú bấm
+  // nhầm là mất hết công chọn. Giữ lại danh sách mã vừa bị gỡ để bấm lại một nút
+  // là khôi phục — thay vì chặn bằng hộp hỏi (nút "Duyệt" ngay cạnh cũng không hỏi).
+  /* 26/08/2026 — đệm hoàn tác GHIM theo dự án. Trước đây nó không mang mã dự án, nên
+     bỏ duyệt ở dự án A, đổi sang B rồi bấm Hoàn tác là ghi danh sách NCC của A vào B —
+     luu() luôn dùng biến `duAn` HIỆN TẠI. Đó là ghi nhầm dự án, không phải lỗi hiển thị. */
+  const [hoanTac, setHoanTac] = useState<{ duAn: string; ten: string; codes: string[] } | null>(null);
 
   const nap = useCallback(async () => {
     setDangTai(true);
@@ -80,30 +95,65 @@ export default function AnhXaNccPage() {
     void nap();
   }, [nap]);
 
+  // Trả về true khi ghi trót lọt, để nơi gọi biết có nên bày dải hoàn tác hay không.
+  /* Đổi dự án thì dải kết quả và lời mời hoàn tác của dự án cũ hết hiệu lực. */
+  useEffect(() => {
+    setKetQua(null);
+    setHoanTac(null);
+  }, [duAn]);
+
   async function luu(
     ten: string,
     vendorCodes: string[],
     trangThai: 'DA-DUYET' | 'NGOAI-SO' | 'CHO-DUYET'
-  ) {
+  ): Promise<boolean> {
     setDangLuu(ten);
+    // Thao tác mới thì kết quả cũ hết hiệu lực.
+    setKetQua(null);
+    /* 26/08/2026 — KHÔNG xoá đệm hoàn tác ở đây nữa. Trước đây xoá ngay đầu hàm, nên
+       chính nút Hoàn tác cũng tự huỷ đệm của mình TRƯỚC khi biết lượt khôi phục có
+       trót lọt không: hỏng một lần là mất trắng danh sách mã. Việc dọn đệm trả về cho
+       nơi gọi, chỉ dọn khi đã ghi xong. */
     try {
       await capNhatAnhXaNcc({ duAn, tenTrongSheet: ten, vendorCodes, trangThai });
       await nap();
       setMoChonTay(null);
       setChonTam([]);
+      return true;
     } catch (e) {
       setLoi(e instanceof Error ? e.message : 'Lưu không được');
+      return false;
     } finally {
       setDangLuu(null);
     }
   }
 
+  // 26/08/2026 — "Bỏ duyệt" bắt buộc kéo theo mất các mã đã chốt (máy chủ dọn
+  // vendor_codes khi rời DA-DUYET). Bọc riêng để giữ danh sách mã cũ lại làm
+  // hoàn tác, và nói thẳng ra màn hình là vừa gỡ mấy mã.
+  async function boDuyet(ten: string, codesCu: string[]) {
+    const ok = await luu(ten, [], 'CHO-DUYET');
+    if (!ok) return;
+    if (codesCu.length > 0) setHoanTac({ duAn, ten, codes: codesCu });
+    else setHoanTac(null);
+    setKetQua(
+      codesCu.length > 0
+        ? `Đã bỏ duyệt “${ten}” — gỡ ${codesCu.length} mã đã chốt: ${codesCu.join(', ')}`
+        : `Đã bỏ duyệt “${ten}”`
+    );
+  }
+
   async function duyetHangLoat() {
     setDangLuu('__hangloat__');
+    setKetQua(null);
+    setHoanTac(null);
     try {
       const r = await duyetHangLoatAnhXaNcc(duAn, 92);
       await nap();
       setLoi(r.soDuyet === 0 ? 'Không còn dòng nào đủ chắc để duyệt hàng loạt' : null);
+      // Duyệt trót lọt thì phải nói rõ vừa chốt bao nhiêu dòng, đừng để người bấm
+      // tự đoán qua mấy con số ở thẻ đếm.
+      setKetQua(r.soDuyet > 0 ? `Đã duyệt ${r.soDuyet} dòng` : null);
     } catch (e) {
       setLoi(e instanceof Error ? e.message : 'Duyệt hàng loạt không được');
     } finally {
@@ -253,6 +303,35 @@ export default function AnhXaNccPage() {
         <div className="note note-warning" role="alert">{loi ?? loiNap}</div>
       )}
 
+      {/* 26/08/2026 — dải kết quả của thao tác vừa chạy. Nút "Duyệt nhanh" và nút
+          "Bỏ duyệt" đều là nút GHI: chạy xong phải nói ra đã động vào bao nhiêu
+          dòng / gỡ mấy mã, không để người bấm tự suy từ thẻ đếm. Riêng "Bỏ duyệt"
+          kèm nút hoàn tác vì các mã đã chốt bị máy chủ dọn sạch khi lùi trạng thái. */}
+      {ketQua && (
+        <div className="note note-success flex items-center gap-3" role="status">
+          <span className="flex-1">{ketQua}</span>
+          {hoanTac && (
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary shrink-0"
+              disabled={dangLuu !== null}
+              onClick={() => {
+                const h = hoanTac;
+                void (async () => {
+                  const ok = await luu(h.ten, h.codes, 'DA-DUYET');
+                  // Chỉ bỏ lời mời hoàn tác khi đã khôi phục xong. Hỏng thì giữ lại
+                  // để anh bấm lại được, thay vì mất trắng danh sách mã.
+                  if (ok) setHoanTac(null);
+                })();
+              }}
+              title={`Duyệt lại “${hoanTac.ten}” với đúng ${hoanTac.codes.length} mã vừa bị gỡ`}
+            >
+              Hoàn tác
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="tbl-wrap max-h-[68vh]">
         <table className="tbl min-w-max">
           <thead>
@@ -280,7 +359,7 @@ export default function AnhXaNccPage() {
                 }}
                 onDuyet={(codes) => void luu(d.tenTrongSheet, codes, 'DA-DUYET')}
                 onNgoaiSo={() => void luu(d.tenTrongSheet, [], 'NGOAI-SO')}
-                onBoDuyet={() => void luu(d.tenTrongSheet, [], 'CHO-DUYET')}
+                onBoDuyet={() => void boDuyet(d.tenTrongSheet, d.vendorCodes)}
               />
             ))}
             {dongHienThi.length === 0 && (
@@ -479,6 +558,14 @@ function Dong({
                 onClick={onBoDuyet}
                 disabled={dangLuu}
                 className="btn btn-sm btn-ghost"
+                /* 26/08/2026 — nói thẳng cái giá của nút: lùi về "chờ duyệt" là mất
+                   luôn mã đã chốt (máy chủ dọn vendor_codes khi rời DA-DUYET).
+                   Nhãn "Bỏ duyệt" không tự nó nói ra điều đó. */
+                title={
+                  d.vendorCodes.length > 0
+                    ? `Lùi về chờ duyệt — gỡ ${d.vendorCodes.length} mã đã chốt (bấm Hoàn tác ở dải trên nếu nhầm)`
+                    : 'Lùi về chờ duyệt'
+                }
               >
                 Bỏ duyệt
               </button>

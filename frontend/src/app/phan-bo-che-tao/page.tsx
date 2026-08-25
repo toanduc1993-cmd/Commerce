@@ -436,6 +436,10 @@ export default function TrangPhanBoCheTao() {
   };
 
   const boSua = () => {
+    // 26/08/2026 — nút này huỷ dữ liệu người dùng vừa gõ, không có đường lùi. Chính
+    // trang này đã coi bản nháp là quý: đổi dự án thì hỏi lại, rời trang thì chặn bằng
+    // beforeunload. Bấm nhầm ở đây mà không hỏi là mất công gõ hàng chục ô.
+    if (sua.size > 0 && !window.confirm(`Bỏ ${sua.size} ô chưa lưu? Không lấy lại được.`)) return;
     setSua(new Map());
     setDangChonO(null);
     toast('Đã bỏ các thay đổi chưa lưu');
@@ -696,6 +700,23 @@ export default function TrangPhanBoCheTao() {
                           <td
                             key={c.id}
                             onClick={() => moO(d, c)}
+                            // 26/08/2026 — <td> có onClick là lối vào DUY NHẤT để nhập
+                            // phân bổ, mà trước đây chỉ bấm được bằng chuột: đi bằng Tab
+                            // hay trình đọc màn hình thì cả lưới im lặng. Ba ô nhập trong
+                            // khay đã có Enter/Escape nên chỉ thiếu đúng bước mở ô này.
+                            /* 26/08/2026 (sửa lần 2) — KHÔNG đặt role="button" lên <td>.
+                               Làm vậy là xoá vai trò ô bảng của nó: trình đọc màn hình mất
+                               liên hệ hàng/cột, không đọc được "vật tư X, hạng mục Y" nữa —
+                               đúng thông tin cần nhất trong một lưới giao nhau. Giữ <td> là
+                               ô bảng, chỉ cho nó nhận phím. */
+                            tabIndex={0}
+                            aria-label={`Phân bổ ${d.itemCode} cho hạng mục ${c.code}`}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                moO(d, c);
+                              }
+                            }}
                             className={`px-2 py-1 cursor-pointer align-top border-l border-slate-100 ${
                               dangMo ? 'ring-2 ring-inset ring-[#1B365D] bg-blue-50' : banNhap ? 'bg-amber-50' : ''
                             }`}

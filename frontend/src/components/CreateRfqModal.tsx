@@ -306,7 +306,23 @@ export function CreateRfqModal({
                 <span className="label">Dự án</span>
                 <select
                   value={projectCode}
-                  onChange={(e) => setProjectCode(e.target.value)}
+                  /* 26/08/2026 — đổi dự án phải XOÁ SẠCH các dòng đã tích. Bản cũ chỉ
+                     setProjectCode: lưới nạp lại theo dự án mới nhưng Set id của dự án cũ
+                     còn nguyên, mà những dòng đó đã biến khỏi màn hình. Hậu quả dây chuyền:
+                     nút "Tiếp theo" khoe số gồm cả dòng vô hình, bước 2 in "Dự án: <mã mới>"
+                     kèm số PR items sai, rồi bấm tạo là gửi mã dự án MỚI cùng toàn bộ id cũ.
+                     Máy chủ (createBidFromPR) chỉ tìm dòng theo id, không kiểm dòng có thuộc
+                     dự án đó không, nên nó kéo dòng PR của dự án khác vào đợt chào giá này
+                     và lật trạng thái của chúng sang "Đang chào giá" — hỏng dữ liệu, im
+                     lặng, giao diện không có đường lùi.
+                     Đổi bộ lọc "Nhóm VT" thì KHÔNG xoá: vẫn cùng một dự án. */
+                  onChange={(e) => {
+                    if (e.target.value !== projectCode) {
+                      setSelectedIds(new Set());
+                      setLastClickedId(null);
+                    }
+                    setProjectCode(e.target.value);
+                  }}
                   className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
                 >
                   {PROJECTS.map((p) => (

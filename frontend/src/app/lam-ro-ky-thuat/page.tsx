@@ -3,6 +3,7 @@
 import { Suspense, useState, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { toast } from 'react-hot-toast';
 import {
   fetchTechThreadsByPR,
   addTechComment,
@@ -85,10 +86,18 @@ function TechPanel({ row, onClose, onUpdated }: TechPanelProps) {
   const [commentType, setCommentType] = useState('NOTE');
   const [threadStatus, setThreadStatus] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // 26/08/2026 — trước đây hai khối catch ở đây chỉ ghi '// ignore'. Gọi hỏng thì
+  // màn hình không đổi một chữ nào: người dùng bấm Gửi / Duyệt xong tưởng máy chủ
+  // đã ghi, trong khi chưa ghi gì. Phải nói ra lỗi thì mới biết đường bấm lại.
+  const [loiGui, setLoiGui] = useState<string | null>(null);
+  // Khoá riêng cho cặp nút Duyệt / Từ chối trong lúc chờ máy chủ trả lời, để không
+  // bắn hai lượt PATCH ngược nhau chỉ vì bấm nhanh tay.
+  const [dangDoiTrangThai, setDangDoiTrangThai] = useState(false);
 
   const handleSubmit = async () => {
     if (!newContent.trim()) return;
     setSubmitting(true);
+    setLoiGui(null);
     try {
       await addTechComment(row.prDetailId, {
         content: newContent.trim(),
@@ -99,19 +108,25 @@ function TechPanel({ row, onClose, onUpdated }: TechPanelProps) {
       setCommentType('NOTE');
       setThreadStatus(null);
       onUpdated();
-    } catch {
-      // ignore
+    } catch (e) {
+      // Giữ nguyên nội dung đã gõ — người dùng bấm lại được ngay, không phải gõ lại.
+      setLoiGui(e instanceof Error ? e.message : 'Không gửi được trao đổi');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleStatusChange = async (status: string, note?: string) => {
+    setDangDoiTrangThai(true);
     try {
       await updateTechThreadStatus(row.prDetailId, { threadStatus: status, note });
       onUpdated();
-    } catch {
-      // ignore
+    } catch (e) {
+      toast.error(
+        `Không đổi được trạng thái luồng — ${e instanceof Error ? e.message : 'máy chủ không phản hồi'}`,
+      );
+    } finally {
+      setDangDoiTrangThai(false);
     }
   };
 
@@ -160,11 +175,13 @@ function TechPanel({ row, onClose, onUpdated }: TechPanelProps) {
             <span className="material-symbols-outlined text-[16px] text-amber-600">swap_horiz</span>
             <span className="text-caption text-amber-700 flex-1 font-medium">Đang chờ duyệt chuyển đổi vật tư</span>
             <button onClick={() => handleStatusChange('APPROVED', 'Chuyển đổi vật tư được duyệt')}
-              className="px-3 py-1.5 bg-emerald-600 text-white rounded text-caption font-medium hover:bg-emerald-700">
-              Duyệt
+              disabled={dangDoiTrangThai}
+              className="px-3 py-1.5 bg-emerald-600 text-white rounded text-caption font-medium hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
+              {dangDoiTrangThai ? 'Đang ghi…' : 'Duyệt'}
             </button>
             <button onClick={() => handleStatusChange('REJECTED', 'Yêu cầu chuyển đổi bị từ chối')}
-              className="px-3 py-1.5 bg-red-500 text-white rounded text-caption font-medium hover:bg-red-600">
+              disabled={dangDoiTrangThai}
+              className="px-3 py-1.5 bg-red-500 text-white rounded text-caption font-medium hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed">
               Từ chối
             </button>
           </div>
@@ -235,6 +252,11 @@ function TechPanel({ row, onClose, onUpdated }: TechPanelProps) {
             rows={3}
             className="w-full px-3 py-2 border border-slate-200 rounded-lg text-body resize-none focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]/30 focus:border-[var(--color-brand)]"
           />
+          {/* 26/08/2026 — dải đỏ ngay dưới ô gõ, giống biểu mẫu 'Gửi yêu cầu' bên dưới.
+              Đặt cạnh chỗ vừa bấm để không phải đi tìm lời báo lỗi ở đầu trang. */}
+          {loiGui && (
+            <div className="px-3 py-2 bg-red-50 rounded-lg text-caption text-red-600">{loiGui}</div>
+          )}
           <div className="flex items-center justify-between">
             {threadStatus && (
               <span className={`text-caption px-2 py-0.5 rounded ${STATUS_CONFIG[threadStatus as keyof typeof STATUS_CONFIG]?.cls || 'bg-slate-100 text-slate-500'}`}>
@@ -270,6 +292,19 @@ function SkuCard({ row, onOpenPanel, onOpenHistory, onQuickStatus }: {
   onOpenHistory: () => void;
   onQuickStatus: (status: string, note: string) => Promise<void>;
 }) {
+  // 26/08/2026 — khoá riêng từng thẻ trong lúc chờ máy chủ. Hai nút này nằm ngay trên
+  // thẻ nên dễ bấm đúp nhất; khoá theo thẻ chứ không khoá cả danh sách để các thẻ khác
+  // vẫn dùng được.
+  const [dangDoiTrangThai, setDangDoiTrangThai] = useState(false);
+  const chayQuickStatus = async (status: string, note: string) => {
+    setDangDoiTrangThai(true);
+    try {
+      await onQuickStatus(status, note);
+    } finally {
+      setDangDoiTrangThai(false);
+    }
+  };
+
   const cfg = STATUS_CONFIG[row.threadStatus as keyof typeof STATUS_CONFIG] || STATUS_CONFIG.PENDING;
   const borderColor = {
     PENDING: 'border-slate-200',
@@ -344,12 +379,14 @@ function SkuCard({ row, onOpenPanel, onOpenHistory, onQuickStatus }: {
         <div className="mt-3 pt-3 border-t border-amber-100 flex items-center gap-2">
           <span className="material-symbols-outlined text-[14px] text-amber-600">swap_horiz</span>
           <span className="text-caption text-amber-700 flex-1">Chờ duyệt chuyển đổi vật tư</span>
-          <button onClick={() => onQuickStatus('APPROVED', 'Chuyển đổi vật tư được duyệt')}
-            className="px-3 py-1 bg-emerald-600 text-white rounded text-[11px] font-medium hover:bg-emerald-700">
-            Duyệt
+          <button onClick={() => chayQuickStatus('APPROVED', 'Chuyển đổi vật tư được duyệt')}
+            disabled={dangDoiTrangThai}
+            className="px-3 py-1 bg-emerald-600 text-white rounded text-[11px] font-medium hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
+            {dangDoiTrangThai ? 'Đang ghi…' : 'Duyệt'}
           </button>
-          <button onClick={() => onQuickStatus('REJECTED', 'Yêu cầu chuyển đổi bị từ chối')}
-            className="px-3 py-1 bg-red-500 text-white rounded text-[11px] font-medium hover:bg-red-600">
+          <button onClick={() => chayQuickStatus('REJECTED', 'Yêu cầu chuyển đổi bị từ chối')}
+            disabled={dangDoiTrangThai}
+            className="px-3 py-1 bg-red-500 text-white rounded text-[11px] font-medium hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed">
             Từ chối
           </button>
         </div>
@@ -565,8 +602,12 @@ function LamRoKyThuatNoiDung() {
     try {
       await updateTechThreadStatus(prDetailId, { threadStatus: status, note });
       await load();
-    } catch {
-      // ignore
+    } catch (e) {
+      // 26/08/2026 — trước đây catch rỗng: bấm Duyệt / Từ chối trên thẻ mà máy chủ
+      // từ chối thì huy hiệu giữ nguyên và không một chữ báo, người duyệt tưởng xong.
+      toast.error(
+        `Không đổi được trạng thái luồng — ${e instanceof Error ? e.message : 'máy chủ không phản hồi'}`,
+      );
     }
   };
 
@@ -604,10 +645,17 @@ function LamRoKyThuatNoiDung() {
       onRetry={load}
       actions={
         summary ? (
-          <a href={`/bao-gia?prId=${prId}`} className="btn btn-primary">
+          // 26/08/2026 — trước đây là <a href="/bao-gia?prId=…">. Hai chỗ sai:
+          //   · /bao-gia chỉ đọc tham số 'tab', KHÔNG đọc 'prId' — tham số rơi vào hư
+          //     không, bảng bên kia vẫn liệt kê toàn hệ thống. Giữ một tham số vô tác
+          //     dụng chỉ khiến người sau tưởng đã có bộ lọc theo phiếu. Bỏ hẳn, và đổi
+          //     nhãn cho đúng việc nút làm thật: đưa sang bảng 'Cần hỏi giá' của bước 2
+          //     (tab mặc định của /bao-gia), chứ nó không tự tạo RFQ nào cả.
+          //   · <a> nạp lại toàn bộ ứng dụng, mất trạng thái; <Link> điều hướng trong app.
+          <Link href="/bao-gia" className="btn btn-primary">
             <span className="material-symbols-outlined text-[16px]">forward_to_inbox</span>
-            Tạo RFQ ({summary.readyForRFQ}/{summary.total} SKU sẵn sàng)
-          </a>
+            Sang bước 2 — Hỏi giá ({summary.readyForRFQ}/{summary.total} SKU sẵn sàng)
+          </Link>
         ) : undefined
       }
       toolbar={

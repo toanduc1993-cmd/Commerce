@@ -92,8 +92,6 @@ interface CategoryGroup {
 // Anh Hưng chốt phương án B: hạng mục và phân bổ chuyển sang màn riêng
 // /hang-muc-che-tao, mỗi dự án một bộ cột của chính nó.
 
-const DU_TRU_REVS = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 9 lần dự trù
-
 // Khớp với materialDetector của backend (VTC01-04, VPK01-02, VDK01-03, ...)
 const CATEGORY_DEFS: Omit<CategoryGroup, 'items'>[] = [
   { code: 'VTC01', nameEn: 'Main-Material (Black Steel)', nameVi: 'Vật tư chính thép đen' },
@@ -145,7 +143,17 @@ function prsToGroups(prs: PRDetail[]): CategoryGroup[] {
       netWeight: pr.netWeight || 0,
       previousQty: 0, // backend chưa có field này
       previousWeight: 0,
-      duTruRevs: DU_TRU_REVS.map((lan) => ({ lan, qty: 0, weight: 0 })), // chưa có data
+      // 26/08/2026 — trước đây gán cứng 9 lần dự trù toàn số 0, nên nút mở ra 9 nhóm
+      // cột rỗng: dữ liệu có thật nhưng bị mã ghi đè thành 0. Nay lấy đúng revNo của
+      // phiếu (mỗi dòng PR thuộc một phiếu), và nhãn nút đếm từ dữ liệu chứ không từ
+      // hằng số — nút tự ẩn khi không có lần dự trù nào.
+      // Lần dự trù là thuộc tính của PHIẾU (PurchaseRequisition.revNo), mỗi dòng PR
+      // thuộc đúng một phiếu, nên số lượng yêu cầu của dòng nằm ở đúng lần đó.
+      // revNo = null là phiếu nhập hàng loạt, không có khái niệm lần ⇒ để trống.
+      duTruRevs:
+        pr.pr?.revNo != null
+          ? [{ lan: pr.pr.revNo, qty: pr.reqQty || 0, weight: pr.reqWeight || 0 }]
+          : [],
       totalQty: pr.reqQty || 0,
       totalWeight: pr.reqWeight || 0,
       remarks: pr.remarks || '',
@@ -241,7 +249,15 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
   // Map data theo project đang chọn
   const groups = useMemo(() => prsToGroups(prs), [prs]);
 
-  const visibleRevs = showAllRevs ? DU_TRU_REVS : [];
+  // 26/08/2026 — danh sách lần dự trù CÓ THẬT trong tập dòng đang hiện, thay cho
+  // hằng số 9 ghi cứng. Nhãn nút và số nhóm cột mở ra đều đếm từ đây.
+  const revsCoThat = useMemo(() => {
+    const tap = new Set<number>();
+    for (const g of groups) for (const i of g.items) for (const r of i.duTruRevs) tap.add(r.lan);
+    return [...tap].sort((a, b) => a - b);
+  }, [groups]);
+
+  const visibleRevs = showAllRevs ? revsCoThat : [];
 
   // 17/08 — anh Hưng: "chọn 1 loại vật tư thì không biết đang mua cho những dự án nào".
   // Đây là danh sách dự án của ĐÚNG tập dòng đang hiện (đã qua tìm kiếm và bộ lọc),
@@ -314,17 +330,21 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <button
-            onClick={() => setShowAllRevs((v) => !v)}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold border transition-all ${
-              showAllRevs
-                ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                : 'bg-white border-slate-300 text-slate-600 hover:border-[#1B365D]'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[13px]">layers</span>
-            {showAllRevs ? 'Thu gọn REV' : 'Xem tất cả 9 REV'}
-          </button>
+          {/* 26/08/2026 — không còn lần dự trù nào trong dữ liệu thì giấu nút đi,
+              thay vì để người dùng mở ra một loạt cột rỗng. */}
+          {revsCoThat.length > 0 && (
+            <button
+              onClick={() => setShowAllRevs((v) => !v)}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold border transition-all ${
+                showAllRevs
+                  ? 'bg-[#1B365D] text-white border-[#1B365D]'
+                  : 'bg-white border-slate-300 text-slate-600 hover:border-[#1B365D]'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[13px]">layers</span>
+              {showAllRevs ? 'Thu gọn REV' : `Xem ${revsCoThat.length} lần dự trù`}
+            </button>
+          )}
 
           <Link
             href="/hang-muc-che-tao"

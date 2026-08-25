@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { toast } from 'react-hot-toast';
 import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { maNganDuAn } from '@/lib/duAnHienTai';
@@ -106,8 +107,15 @@ export default function BaoGiaDuAnPage() {
     try {
       await chonNccTheoBaoGia({ duAn, item, dot, o });
       await nap();
+      // 26/08/2026 — nói ra kết quả. Trước đây bấm xong không có một chữ nào; riêng
+      // lượt bỏ chốt thì dấu hiệu duy nhất là dòng "Chốt bởi …" lặng lẽ biến mất.
+      toast.success(o ? `Đã chốt nhà cung cấp cho ${item}` : `Đã bỏ chốt ${item}`);
     } catch (e) {
-      setLoi(e instanceof Error ? e.message : 'Không lưu được lựa chọn');
+      // 26/08/2026 — trước đây chỉ setLoi, mà dải lỗi nằm tận đầu trang. Thẻ item đang
+      // thao tác có thể ở dòng thứ 200 của danh sách nên người dùng không thấy gì, nút
+      // chỉ sáng lại như chưa từng bấm. Báo bằng toast để nổi ngay tại chỗ vừa bấm và
+      // tự tắt; `loi` nay chỉ còn mang lỗi của lượt NẠP.
+      toast.error(e instanceof Error ? e.message : 'Không lưu được lựa chọn');
     } finally {
       setDangLuu(null);
     }
@@ -270,8 +278,9 @@ export default function BaoGiaDuAnPage() {
       }
       loading={dangTai && !d}
       loadingText="Đang tải báo giá…"
-      // !d là bắt buộc: `loi` còn mang cả lỗi lưu lựa chọn NCC — treo thẳng lên
-      // AppShell thì chốt NCC hỏng một lần là mất luôn bảng đang làm dở.
+      // 26/08/2026 — `loi` NAY chỉ mang lỗi của lượt nạp (hàm nap); lỗi chốt hoặc bỏ
+      // chốt NCC đã chuyển hẳn sang toast. Vẫn giữ điều kiện !d vì nguyên tắc chung:
+      // đang có bảng để bày thì không được treo màn lỗi đè lên.
       error={!d ? loi : null}
       onRetry={nap}
       toolbar={
@@ -602,7 +611,22 @@ export default function BaoGiaDuAnPage() {
                       setDaTick(x);
                     }}
                     onChon={(dot, o) => void chon(i.item, dot, o)}
-                    onBoChon={() => void chon(i.item, '', '')}
+                    onBoChon={() => {
+                      // 26/08/2026 — một cú bấm này XOÁ HẲN bản ghi quyết định trong
+                      // da_chon_ncc, mang theo cả người chốt và thời điểm chốt — đúng
+                      // hai thứ dùng để đối chứng về sau (đang in ở dải "Chốt bởi …").
+                      // Chốt lại được, nhưng dấu vết người chốt cũ mất vĩnh viễn.
+                      // Nút "Chọn" ngay cạnh cố ý KHÔNG hỏi: nó ghi đè bằng một quyết
+                      // định mới, vẫn còn người chịu trách nhiệm; nút này thì không để
+                      // lại gì cả — bất đối xứng ở đây là có lý do.
+                      const nguoi = i.daChon?.nguoiChon ?? 'người chốt trước';
+                      const dongY = window.confirm(
+                        `Bỏ chốt nhà cung cấp cho ${i.item}?\n\n` +
+                          `Ghi nhận "chốt bởi ${nguoi}" sẽ bị xoá và không lấy lại được.`,
+                      );
+                      if (!dongY) return;
+                      void chon(i.item, '', '');
+                    }}
                   />
                 ))}
                 {itemHienThi.length === 0 && (

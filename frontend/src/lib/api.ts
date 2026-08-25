@@ -742,11 +742,20 @@ export interface CreatePoResult {
 }
 
 export async function createPoFromBid(bidId: string, notes?: string): Promise<CreatePoResult> {
-  return apiRequest(`/api/v1/bid-analyses/${bidId}/create-po`, {
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ notes }),
-  });
+  // 26/08/2026 — hạn giờ 3 phút thay vì 8 giây mặc định. Một lượt tạo PO sinh nhiều
+  // PurchaseOrder kèm hàng trăm dòng ContractDetail trong CÙNG một giao dịch; quá 8
+  // giây thì AbortController huỷ phía trình duyệt trong khi giao dịch dưới máy chủ
+  // vẫn chạy tiếp và có thể đã tạo xong đơn — người duyệt đọc thấy "thất bại" trên
+  // màn hình còn đơn hàng thì đã tồn tại thật.
+  return apiRequest(
+    `/api/v1/bid-analyses/${bidId}/create-po`,
+    {
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ notes }),
+    },
+    180_000
+  );
 }
 
 // ─── 3 chế độ chọn thầu còn lại (nối giao diện 13/08/2026) ───────────────────
@@ -1482,11 +1491,19 @@ export async function importStockData(
   rows: StockImportRow[],
   prId?: string
 ): Promise<{ upserted: number; errors: number; errorDetails: unknown[]; matchSummary: { total: number; exact: number; partial: number; none: number } | null }> {
-  return apiRequest('/api/v1/inventory/import-stock', {
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ rows, prId }),
-  });
+  // 26/08/2026 — nâng hạn chờ lên 120s. Máy chủ ghi TUẦN TỰ từng mã (findUnique rồi
+  // update/create), tệp tồn kho vài trăm dòng vượt xa mức mặc định 8s. Quá hạn thì
+  // trình duyệt huỷ yêu cầu và màn hình báo "Lỗi nhập tồn kho" TRONG KHI máy chủ vẫn
+  // đang ghi và sẽ ghi xong — người dùng đọc "lỗi" cho một lượt nhập đã thành công.
+  return apiRequest(
+    '/api/v1/inventory/import-stock',
+    {
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ rows, prId }),
+    },
+    120_000,
+  );
 }
 
 export async function bulkUpdateRemainQty(

@@ -39,8 +39,17 @@ function HopDongNoiDung() {
   // 26/08/2026 — máy chủ hỏng trước đây chỉ có toast vài giây rồi bảng rơi về
   // "Chưa có hợp đồng nào"; không phân biệt được kho rỗng với máy hỏng.
   const [loi, setLoi] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'DOMESTIC' | 'IMPORT'>('all');
+  /* 26/08/2026 — GỠ hai state lọc riêng của trang (`search` và `filterType`).
+     Trước đây trang giữ bản sao của mình rồi useEffect đẩy MỘT CHIỀU sang
+     useTableFilters, nên mọi đường xoá lọc đi từ phía hook đều làm hai bên lệch:
+     · Bấm X trên viên "Loại" (hoặc "Xóa tất cả") xoá lọc trong hook nhưng
+       filterType vẫn giữ 'IMPORT' — viên nút vẫn sáng xanh trong khi bảng hết lọc,
+       và bấm lại đúng viên đó thì setFilterType nhận giá trị trùng, React không
+       dựng lại, useEffect không chạy, bộ lọc KHÔNG được áp lại: nút chết.
+     · "Xóa tất cả" gọi setSearch('') của hook nhưng ô tìm kiếm của trang vẫn
+       nguyên chữ vừa gõ.
+     Nay chỉ còn MỘT nguồn sự thật là tableFilters — đúng cách dùng ghi ở đầu
+     hooks/useTableFilters.ts. */
   /* 26/08/2026 — nguồn dự án lấy từ WorkspaceContext, tức ĐÚNG cái bộ chọn ở thanh
      menu đang dùng. Trước đây trang đọc hằng số PROJECTS ghi cứng trong
      ProjectContext — một hệ khác hẳn — nên anh chọn dự án ở menu mà trang không
@@ -102,16 +111,17 @@ function HopDongNoiDung() {
     },
   });
 
-  // Sync legacy pills with new filter
-  useEffect(() => {
-    tableFilters.setSearch(search);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
-  useEffect(() => {
-    if (filterType === 'all') tableFilters.clearColumn('contractType');
-    else tableFilters.setColumnFilter('contractType', { type: 'select', value: filterType });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterType]);
+  /* Viên lọc "Loại HĐ" đọc thẳng bộ lọc cột contractType của hook — không giữ
+     bản sao nào. Xoá lọc bằng bất cứ đường nào thì viên nút tự tắt sáng theo. */
+  const cotLoai = tableFilters.columnFilters.contractType;
+  const loaiDangLoc: 'all' | 'DOMESTIC' | 'IMPORT' =
+    cotLoai?.type === 'select' && (cotLoai.value === 'DOMESTIC' || cotLoai.value === 'IMPORT')
+      ? cotLoai.value
+      : 'all';
+  const chonLoai = (t: 'all' | 'DOMESTIC' | 'IMPORT') => {
+    if (t === 'all') tableFilters.clearColumn('contractType');
+    else tableFilters.setColumnFilter('contractType', { type: 'select', value: t });
+  };
 
   // projectCodes is array → custom filter via accessor
   const filtered = tableFilters.apply(contracts).filter((c) => {
@@ -147,8 +157,8 @@ function HopDongNoiDung() {
       actions={
         <div className="w-80">
           <TableSearch
-            value={search}
-            onChange={setSearch}
+            value={tableFilters.search}
+            onChange={tableFilters.setSearch}
             placeholder="Tìm số HĐ, nhà cung cấp…"
             resultCount={hienThi.length}
             totalCount={contracts.length}
@@ -236,9 +246,9 @@ function HopDongNoiDung() {
             {(['all', 'DOMESTIC', 'IMPORT'] as const).map((t) => (
               <button
                 key={t}
-                onClick={() => setFilterType(t)}
+                onClick={() => chonLoai(t)}
                 className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${
-                  filterType === t
+                  loaiDangLoc === t
                     ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)]'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-[var(--color-brand)]'
                 }`}

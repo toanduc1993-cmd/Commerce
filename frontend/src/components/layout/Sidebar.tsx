@@ -97,10 +97,11 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const BOTTOM_ITEMS: NavItem[] = [
-  { icon: 'settings', label: 'Cài Đặt', path: '/settings' },
-  { icon: 'contact_support', label: 'Hỗ Trợ', path: '/support' },
-];
+// 26/08/2026 — gỡ mục "Hỗ Trợ" (/support). Thư mục src/app/support KHÔNG tồn tại
+// nên bấm vào là 404: một mục menu luôn dẫn tới trang lỗi còn tệ hơn không có mục
+// nào. Cùng lý do mà dấu hỏi help ở TopNav đã bị gỡ trước đó. Chỉ đưa lại khi đã
+// dựng trang /support thật.
+const BOTTOM_ITEMS: NavItem[] = [{ icon: 'settings', label: 'Cài Đặt', path: '/settings' }];
 
 const TONE_CLASS: Record<NonNullable<NavItem['badgeTone']>, string> = {
   info: 'badge-info',

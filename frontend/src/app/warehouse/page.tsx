@@ -57,6 +57,22 @@ const laNgayHopLe = (s: string): boolean => {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 };
 
+// 26/08/2026 — inspForm là state DÙNG CHUNG cho mọi dòng vật tư, mà form chỉ
+// hiện ở dòng đang mở. Trước đây chỉ lượt lưu thành công mới trả nó về mặc định,
+// nên gõ dở biên bản ở lô A rồi mở form ở lô B là số liệu lô A còn nguyên trong ô —
+// bấm "Lưu QC" là ghi nhầm số của lô A sang lô B. Gom giá trị mặc định vào một chỗ
+// để mọi lối mở và đóng form đều xoá sạch được.
+const mauQCTrong = () => ({
+  reportNo: '',
+  inspectionDate: new Date().toISOString().slice(0, 10),
+  inspectedQty: '',
+  inspectedWeight: '',
+  acceptedQty: '',
+  acceptedWeight: '',
+  result: 'Pass',
+  remarks: '',
+});
+
 function WarehouseNoiDung() {
   const router = useRouter();
   const [arrivals, setArrivals] = useState<ArrivalRow[]>([]);
@@ -74,16 +90,9 @@ function WarehouseNoiDung() {
 
   // Inspection form
   const [showInspForm, setShowInspForm] = useState<string | null>(null);
-  const [inspForm, setInspForm] = useState({
-    reportNo: '',
-    inspectionDate: new Date().toISOString().slice(0, 10),
-    inspectedQty: '',
-    inspectedWeight: '',
-    acceptedQty: '',
-    acceptedWeight: '',
-    result: 'Pass',
-    remarks: '',
-  });
+  const [inspForm, setInspForm] = useState(mauQCTrong());
+  // Đang gửi biên bản QC lên máy chủ — dùng để khoá nút "Lưu QC".
+  const [dangLuuQC, setDangLuuQC] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -126,29 +135,32 @@ function WarehouseNoiDung() {
     ? filtered.filter((a) => (a.contractNo ?? '') === loHopDong)
     : filtered;
 
+  // 26/08/2026 — bọc try/catch cho CẢ HAI nhánh. updateArrival NÉM khi máy chủ
+  // không trả 2xx (apiRequest ở lib/api.ts throw), nó không bao giờ trả về
+  // { success: false }; nhánh `else { toast.error(r.error) }` cũ vì thế là mã chết,
+  // còn lượt hỏng thật (500, mất mạng, quá 8 giây) rơi thành unhandled rejection —
+  // im lặng tuyệt đối. Bỏ luôn `if (r.success)` vì tới được dòng đó thì nó luôn true.
   const handleHandover = async (a: ArrivalRow) => {
-    if (a.isHandedOver) {
-      if (!confirm('Huỷ trạng thái bàn giao sản xuất?')) return;
-      const r = await updateArrival(a.id, { handoverToProductDate: null });
-      if (r.success) {
+    try {
+      if (a.isHandedOver) {
+        if (!confirm('Huỷ trạng thái bàn giao sản xuất?')) return;
+        await updateArrival(a.id, { handoverToProductDate: null });
         toast.success('Đã huỷ bàn giao');
         load();
-      }
-    } else {
-      const today = new Date().toISOString().slice(0, 10);
-      const date = prompt('Ngày bàn giao sản xuất (YYYY-MM-DD):', today);
-      if (!date) return;
-      if (!laNgayHopLe(date.trim())) {
-        toast.error('Ngày không hợp lệ. Nhập đúng dạng YYYY-MM-DD, ví dụ 2026-08-24.');
-        return;
-      }
-      const r = await updateArrival(a.id, { handoverToProductDate: date.trim() });
-      if (r.success) {
+      } else {
+        const today = new Date().toISOString().slice(0, 10);
+        const date = prompt('Ngày bàn giao sản xuất (YYYY-MM-DD):', today);
+        if (!date) return;
+        if (!laNgayHopLe(date.trim())) {
+          toast.error('Ngày không hợp lệ. Nhập đúng dạng YYYY-MM-DD, ví dụ 2026-08-24.');
+          return;
+        }
+        await updateArrival(a.id, { handoverToProductDate: date.trim() });
         toast.success('Đã đánh dấu bàn giao SX');
         load();
-      } else {
-        toast.error(r.error || 'Lỗi cập nhật');
       }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật bàn giao sản xuất');
     }
   };
 
@@ -160,49 +172,66 @@ function WarehouseNoiDung() {
       toast.error('Ngày không hợp lệ. Nhập đúng dạng YYYY-MM-DD, ví dụ 2026-08-24.');
       return;
     }
-    const r = await updateArrival(a.id, { arrivedDate: date.trim() });
-    if (r.success) {
+    // 26/08/2026 — updateArrival NÉM khi máy chủ hỏng, không trả { success: false }.
+    // Không bắt ở đây thì lượt hỏng im lặng hoàn toàn: hộp prompt đã đóng, ngày trên
+    // bảng không đổi, người dùng tưởng mình gõ nhầm chỗ và gõ lại mãi.
+    try {
+      await updateArrival(a.id, { arrivedDate: date.trim() });
       toast.success('Đã cập nhật');
       load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật ngày hàng về');
     }
   };
 
   const submitInspection = async (cdId: string) => {
-    const r = await addInspection(cdId, {
-      reportNo: inspForm.reportNo || null,
-      inspectionDate: inspForm.inspectionDate || null,
-      inspectedQty: Number(inspForm.inspectedQty) || 0,
-      inspectedWeight: Number(inspForm.inspectedWeight) || 0,
-      acceptedQty: Number(inspForm.acceptedQty) || 0,
-      acceptedWeight: Number(inspForm.acceptedWeight) || 0,
-      result: inspForm.result,
-      remarks: inspForm.remarks || null,
-    });
-    if (r.success) {
+    // 26/08/2026 — chặn ghi biên bản rỗng: trước đây bấm "Lưu QC" ngay khi vừa mở
+    // form vẫn tạo được một biên bản không số báo cáo, SL kiểm 0, kết quả Đạt.
+    if (!inspForm.reportNo.trim()) {
+      toast.error('Chưa nhập số báo cáo QC.');
+      return;
+    }
+    if (!(Number(inspForm.inspectedQty) > 0)) {
+      toast.error('Số lượng kiểm phải lớn hơn 0.');
+      return;
+    }
+    // 26/08/2026 — đây là lượt POST TẠO MỚI bản ghi. Mạng chậm mà bấm hai lần là
+    // hai biên bản QC cho cùng một lô hàng, không có cách nào gộp lại.
+    if (dangLuuQC) return;
+    setDangLuuQC(true);
+    try {
+      await addInspection(cdId, {
+        reportNo: inspForm.reportNo.trim(),
+        inspectionDate: inspForm.inspectionDate || null,
+        inspectedQty: Number(inspForm.inspectedQty) || 0,
+        inspectedWeight: Number(inspForm.inspectedWeight) || 0,
+        acceptedQty: Number(inspForm.acceptedQty) || 0,
+        acceptedWeight: Number(inspForm.acceptedWeight) || 0,
+        result: inspForm.result,
+        remarks: inspForm.remarks || null,
+      });
       toast.success('Đã ghi nhận QC');
       setShowInspForm(null);
-      setInspForm({
-        reportNo: '',
-        inspectionDate: new Date().toISOString().slice(0, 10),
-        inspectedQty: '',
-        inspectedWeight: '',
-        acceptedQty: '',
-        acceptedWeight: '',
-        result: 'Pass',
-        remarks: '',
-      });
+      setInspForm(mauQCTrong());
       load();
-    } else {
-      toast.error(r.error || 'Lỗi');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi ghi biên bản QC');
+    } finally {
+      setDangLuuQC(false);
     }
   };
 
   const removeInspection = async (id: string) => {
     if (!confirm('Xoá biên bản QC này?')) return;
-    const r = await deleteInspectionRecord(id);
-    if (r.success) {
+    // 26/08/2026 — deleteInspectionRecord NÉM khi xoá hỏng (bản ghi đã bị người khác
+    // xoá, mất mạng, máy chủ lỗi). Không bắt thì dòng biên bản vẫn nằm nguyên trên
+    // bảng sau load() mà không một lời báo, người dùng bấm lại lần nữa rồi lần nữa.
+    try {
+      await deleteInspectionRecord(id);
       toast.success('Đã xoá');
       load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không xoá được biên bản QC');
     }
   };
 
@@ -516,7 +545,13 @@ function WarehouseNoiDung() {
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : 'hover:bg-emerald-100 text-emerald-600'
                             }`}
-                            title={a.isHandedOver ? 'Đã bàn giao' : 'Bàn giao SX'}
+                            // 26/08/2026 — tooltip cũ ghi "Đã bàn giao" là TRẠNG THÁI,
+                            // không phải việc nút làm: bấm vào là XOÁ mốc bàn giao.
+                            title={
+                              a.isHandedOver
+                                ? `Huỷ bàn giao SX (đã bàn giao ${fmtDate(a.handoverToProductDate)})`
+                                : 'Bàn giao SX'
+                            }
                           >
                             <span className="material-symbols-outlined text-[14px]">
                               engineering
@@ -553,7 +588,14 @@ function WarehouseNoiDung() {
                                   Biên bản QC ({a.inspections.length})
                                 </div>
                                 <button
-                                  onClick={() => setShowInspForm(a.id)}
+                                  // 26/08/2026 — xoá sạch form TRƯỚC khi mở. expandedId chỉ
+                                  // giữ một dòng nên mở lô B là lô A tự thu lại, form biến mất
+                                  // mà inspForm vẫn giữ số liệu lô A: không xoá ở đây thì form
+                                  // lô B hiện lên đã điền sẵn số của lô A.
+                                  onClick={() => {
+                                    setInspForm(mauQCTrong());
+                                    setShowInspForm(a.id);
+                                  }}
                                   className="text-[11px] font-bold text-[#1B365D] hover:underline flex items-center gap-1"
                                 >
                                   <span className="material-symbols-outlined text-[12px]">
@@ -707,16 +749,22 @@ function WarehouseNoiDung() {
                                 </div>
                                 <div className="flex justify-end gap-2">
                                   <button
-                                    onClick={() => setShowInspForm(null)}
+                                    // 26/08/2026 — đóng form thì phải trả inspForm về mặc định,
+                                    // nếu không số liệu gõ dở còn lại cho lô kế tiếp.
+                                    onClick={() => {
+                                      setShowInspForm(null);
+                                      setInspForm(mauQCTrong());
+                                    }}
                                     className="px-3 py-1 border border-slate-200 rounded text-[11px] font-bold text-slate-600"
                                   >
                                     Huỷ
                                   </button>
                                   <button
                                     onClick={() => submitInspection(a.id)}
-                                    className="px-3 py-1 bg-[#1B365D] text-white rounded text-[11px] font-bold"
+                                    disabled={dangLuuQC}
+                                    className="px-3 py-1 bg-[#1B365D] text-white rounded text-[11px] font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
-                                    Lưu QC
+                                    {dangLuuQC ? 'Đang lưu…' : 'Lưu QC'}
                                   </button>
                                 </div>
                               </div>

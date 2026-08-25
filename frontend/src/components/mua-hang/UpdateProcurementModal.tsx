@@ -18,17 +18,16 @@ interface UpdateProcurementModalProps {
   onClose: () => void;
   onSuccess: () => void;
   projects: Project[];
-  defaultProjectId?: string;
 }
 
 export function UpdateProcurementModal({
   onClose,
   onSuccess,
   projects,
-  defaultProjectId,
 }: UpdateProcurementModalProps) {
   const [selectedProject, setSelectedProject] = useState<Project | null>(
-    defaultProjectId ? projects.find((p) => p.id === defaultProjectId) || null : null
+    null // 26/08/2026 — KHÔNG chọn sẵn dự án. Chọn sẵn thì người dùng thả tệp rồi
+         // bấm ghi vào một dự án mình chưa hề chọn.
   );
   const [file, setFile] = useState<File | null>(null);
   const [createMissing, setCreateMissing] = useState(true);
@@ -47,6 +46,19 @@ export function UpdateProcurementModal({
 
   const handleSubmit = async () => {
     if (!selectedProject || !file) return;
+    // 26/08/2026 — một cú bấm ở đây sửa hàng loạt dòng yêu cầu mua và hợp đồng trong
+    // CSDL, tạo cả mã vật tư mới nếu tuỳ chọn phía trên đang bật, và không có nút hoàn
+    // tác nào. Hỏi lại và đọc to đích đến trước khi ghi. Không nêu số dòng vì chỉ máy
+    // chủ mới đọc được tệp — nói bừa một con số còn tệ hơn không nói.
+    const dongY = window.confirm(
+      `Ghi đè tình trạng mua sắm của dự án ${selectedProject.code}\n` +
+        `Nguồn: ${file.name}\n\n` +
+        (createMissing
+          ? 'Mã vật tư chưa có trong hệ thống SẼ ĐƯỢC TẠO MỚI.\n'
+          : 'Mã vật tư chưa có trong hệ thống sẽ bị bỏ qua.\n') +
+        'Lượt ghi này sửa hàng loạt dòng PR và hợp đồng, KHÔNG hoàn tác được.\n\nTiếp tục?'
+    );
+    if (!dongY) return;
     setIsLoading(true);
     setResult(null);
     const toastId = toast.loading(`Đang xử lý ${file.name}…`);
@@ -294,12 +306,17 @@ export function UpdateProcurementModal({
             </div>
           )}
 
+          {/* 26/08/2026 — câu cũ ("Hệ thống sẽ tìm sheet tracking khớp với mã dự án
+              trong file Excel") trấn an sai và che mất chỗ nguy hiểm nhất của màn này.
+              Máy chủ KHÔNG hề đối chiếu: parseProcurementUpdate không nhận mã dự án,
+              findMasterSheet chọn sheet theo tên/số cột. Thả tệp của dự án khác vào là
+              ghi thẳng sang dự án đang chọn ở đây. Phải nói đúng để người dùng tự kiểm. */}
           {!selectedProject && (
             <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
               <span className="material-symbols-outlined text-amber-500 text-[16px]">info</span>
               <span className="text-[11px] text-amber-700">
-                Vui lòng chọn dự án trước. Hệ thống sẽ tìm sheet tracking khớp với mã dự án trong
-                file Excel.
+                Vui lòng chọn dự án trước. Dữ liệu trong file sẽ được ghi vào ĐÚNG dự án anh chọn
+                ở đây — máy không đối chiếu mã dự án bên trong file, nên chọn nhầm là ghi nhầm.
               </span>
             </div>
           )}
@@ -309,9 +326,18 @@ export function UpdateProcurementModal({
         <div className="border-t border-slate-100 px-6 py-3 flex gap-3 shrink-0">
           <button
             onClick={onClose}
+            // 26/08/2026 — nút này CHỈ gỡ hộp thoại khỏi màn hình, nó không dừng được
+            // lượt POST đang chạy (timeout tới 3 phút). Trước đây suốt lúc đang ghi nó
+            // vẫn ghi "Hủy" — hứa một việc nó không làm. Đổi nhãn thành "Ẩn" khi đang
+            // chạy thay vì khoá nút: khoá là bịt luôn lối thoát duy nhất của người dùng.
+            title={
+              isLoading
+                ? 'Chỉ ẩn hộp thoại — lượt ghi vẫn chạy tiếp trên máy chủ'
+                : undefined
+            }
             className="flex-1 px-4 py-2 text-xs font-bold border border-slate-200 rounded-lg hover:bg-slate-50"
           >
-            {result?.success ? 'Đóng' : 'Hủy'}
+            {isLoading ? 'Ẩn' : result?.success ? 'Đóng' : 'Hủy'}
           </button>
           <button
             onClick={handleSubmit}

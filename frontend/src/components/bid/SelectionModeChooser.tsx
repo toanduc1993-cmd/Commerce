@@ -41,6 +41,14 @@ export function SelectionModeChooser({
     [itemsCount, uniqueGroups]
   );
 
+  // 26/08/2026 — đổi mã máy (PER_GROUP, AUTO_MIN_PRICE…) thành nhãn tiếng Việt.
+  // Vì sao: đây là hộp hỏi trước một thao tác xoá lựa chọn NCC đã duyệt — chỗ cần
+  // nói rõ nhất. Nhãn tử tế đã có sẵn trong SELECTION_MODES, các thẻ chế độ ngay
+  // phía trên đang dùng nó rồi, không lý gì hộp xác nhận lại nói bằng tiếng máy.
+  function nhanCheDo(mode: SelectionMode) {
+    return SELECTION_MODES.find((m) => m.key === mode)?.label ?? mode;
+  }
+
   async function commit(mode: SelectionMode) {
     if (mode === currentMode) {
       setPending(null);
@@ -56,8 +64,8 @@ export function SelectionModeChooser({
       const resetCount = data.resetCount ?? 0;
       toast.success(
         resetCount > 0
-          ? `Đã chuyển sang ${mode}, reset ${resetCount} lựa chọn cũ`
-          : `Đã chuyển sang ${mode}`
+          ? `Đã chuyển sang "${nhanCheDo(mode)}", bỏ ${resetCount} lựa chọn NCC cũ`
+          : `Đã chuyển sang "${nhanCheDo(mode)}"`
       );
       onModeChange?.(mode, resetCount);
     } catch (e) {
@@ -81,7 +89,9 @@ export function SelectionModeChooser({
           <h3 className="text-sm font-bold text-slate-900">Chế độ chọn nhà cung cấp</h3>
           <p className="text-xs text-slate-500 mt-0.5">
             {itemsCount} items · {uniqueGroups} nhóm vật tư · gợi ý:{' '}
-            <span className="font-mono font-bold text-blue-600">{suggested}</span>
+            {/* 26/08/2026 — in NHÃN TIẾNG VIỆT, không in mã máy. Hộp xác nhận đã dẹp mã
+                máy rồi mà chỗ này vẫn để lộ AUTO_MIN_PRICE cho người dùng đọc. */}
+            <span className="font-bold text-blue-600">{nhanCheDo(suggested)}</span>
           </p>
         </div>
         {currentMode !== suggested && (
@@ -171,12 +181,12 @@ export function SelectionModeChooser({
             onClick={(e) => e.stopPropagation()}
           >
             <h4 className="text-lg font-black text-slate-900 mb-2">
-              Xác nhận chuyển sang {pending}?
+              Xác nhận chuyển sang &ldquo;{nhanCheDo(pending)}&rdquo;?
             </h4>
             <p className="text-sm text-slate-600 mb-4">
-              Khi chuyển từ <strong>{currentMode}</strong> sang <strong>{pending}</strong>, các lựa
-              chọn NCC hiện tại có thể bị reset (item-level selections, BID-level winner, group
-              selections, vendor scores). Tiếp tục?
+              Khi chuyển từ <strong>{nhanCheDo(currentMode)}</strong> sang{' '}
+              <strong>{nhanCheDo(pending)}</strong>, các lựa chọn NCC hiện tại có thể bị bỏ
+              (chọn theo từng dòng, NCC thắng cả đợt, chọn theo nhóm, điểm chấm NCC). Tiếp tục?
             </p>
             <div className="flex items-center justify-end gap-2">
               <button
@@ -193,7 +203,7 @@ export function SelectionModeChooser({
                 disabled={saving}
                 className="px-3 py-1.5 rounded text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
               >
-                {saving ? 'Đang lưu...' : `Xác nhận → ${pending}`}
+                {saving ? 'Đang lưu...' : `Xác nhận → ${nhanCheDo(pending)}`}
               </button>
             </div>
           </div>

@@ -158,8 +158,11 @@ function BaoGiaContent() {
       /* 26/08/2026 — CỐ Ý không truyền error cho AppShell ở trang này. Thanh tab nằm
          trong children, mà AppShell khi có error thì thay sạch children: người dùng mất
          luôn ba nút tab và không quay lại được tab "Cần hỏi giá" vốn vẫn chạy tốt (nút
-         tab chỉ gọi setTab, không đẩy ?tab= lên URL). Lỗi dựng ngay trong thân bảng. */
-      onRetry={reload}
+         tab chỉ gọi setTab, không đẩy ?tab= lên URL). Lỗi dựng ngay trong thân bảng.
+         Vì thế cũng KHÔNG truyền onRetry: AppShell chỉ dựng nút "Thử lại" bên trong
+         ShellError, mà ShellError chỉ chạy khi có error — prop đó trước đây không đẻ ra
+         nút nào, chỉ khiến người đọc mã tưởng có hai đường thử lại. Nút thật nằm trong
+         thân bảng (dòng "Không tải được danh sách đợt báo giá"). */
       actions={
         tab === 'requests' ? (
           <>

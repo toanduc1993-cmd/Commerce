@@ -85,6 +85,10 @@ function KiemTraTonKhoNoiDung() {
   const [matchPreview, setMatchPreview] = useState<MatchPreviewRow[]>([]);
   const [importStatus, setImportStatus] = useState<'idle' | 'parsed' | 'confirmed'>('idle');
   const [importProgress, setImportProgress] = useState(0);
+  // 26/08/2026 — nút "Xác nhận & áp dụng" là nút GHI mà trước đây không khoá gì cả:
+  // bấm hai lần là hai lượt POST song song, kéo theo hai lượt loadCheck() đua nhau và
+  // người dùng không biết lượt nào đang chạy. Khoá trong lúc gửi.
+  const [dangNhap, setDangNhap] = useState(false);
   const [importResult, setImportResult] = useState<{ upserted: number; errors: number; matchSummary: { exact: number; partial: number; none: number; total: number } | null } | null>(null);
 
   // History panel
@@ -197,7 +201,9 @@ function KiemTraTonKhoNoiDung() {
   }, [importFile, codeColumn, qtyColumn, nameColumn, selectedSheet, checkResult]);
 
   const handleImportConfirm = useCallback(async () => {
-    if (parsedRows.length === 0) return;
+    if (parsedRows.length === 0 || dangNhap) return;
+    setDangNhap(true);
+    setError(null);
     setImportProgress(0);
     const timer = setInterval(() => setImportProgress((p) => Math.min(p + 10, 90)), 100);
     try {
@@ -216,9 +222,23 @@ function KiemTraTonKhoNoiDung() {
       if (prId) await loadCheck();
     } catch (e) {
       clearInterval(timer);
-      setError(e instanceof Error ? e.message : 'Lỗi nhập tồn kho');
+      // 26/08/2026 — trước đây quên đưa thanh tiến trình về 0, nên nó đứng chết ở ~90%
+      // (điều kiện hiện là 0 < importProgress < 100) NGAY BÊN CẠNH dải báo lỗi: vừa
+      // báo hỏng vừa hiện đang-chạy.
+      setImportProgress(0);
+      // Máy chủ ghi tuần tự từng mã nên tệp vài trăm dòng có thể chạy lâu. Nếu trình
+      // duyệt tự huỷ vì quá hạn chờ thì MÁY CHỦ VẪN ĐANG GHI và sẽ ghi xong — nói rõ
+      // để người dùng đi kiểm tra chứ không nhập lại lần nữa.
+      const heo = e instanceof Error && (e.name === 'AbortError' || /abort/i.test(e.message));
+      setError(
+        heo
+          ? 'Quá hạn chờ phản hồi. Máy chủ có thể VẪN ĐANG ghi và sẽ ghi xong — hãy mở lại bảng đối chiếu để kiểm tra trước khi nhập lại.'
+          : e instanceof Error ? e.message : 'Lỗi nhập tồn kho',
+      );
+    } finally {
+      setDangNhap(false);
     }
-  }, [parsedRows, prId, loadCheck]);
+  }, [parsedRows, prId, loadCheck, dangNhap]);
 
   const handleSaveRemain = useCallback(async () => {
     if (!checkResult) return;
@@ -472,9 +492,12 @@ function KiemTraTonKhoNoiDung() {
 
                   <div className="px-5 py-3 border-t border-slate-100 flex gap-2">
                     <button onClick={handleImportConfirm}
-                      className="px-5 py-2 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:opacity-90 transition-colors">
-                      Xác nhận & áp dụng
+                      disabled={dangNhap}
+                      className="px-5 py-2 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                      {dangNhap ? 'Đang nhập…' : 'Xác nhận & áp dụng'}
                     </button>
+                    {/* Nút Huỷ chỉ dọn màn, không gọi máy chủ — KHÔNG khoá nó trong lúc
+                        nhập, đó là lối thoát duy nhất nếu lượt nhập treo lâu. */}
                     <button onClick={() => { setImportFile(null); setImportStatus('idle'); }}
                       className="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg text-body hover:bg-slate-200 transition-colors">
                       Huỷ
@@ -503,9 +526,23 @@ function KiemTraTonKhoNoiDung() {
                   <div>Khớp với PR: {importResult.matchSummary.exact} đủ tồn · {importResult.matchSummary.partial} một phần · {importResult.matchSummary.none} không có</div>
                 )}
               </div>
-              <button onClick={() => setTab('compare')} className="text-body text-emerald-700 underline">
-                Xem bảng đối chiếu →
-              </button>
+              {/* 26/08/2026 — không có prId thì handleImportConfirm bỏ qua loadCheck(),
+                  checkResult vẫn rỗng, và tab đối chiếu chỉ là màn trống. Nhãn hứa một
+                  bảng mà tình huống đó chắc chắn không có, nên chỉ hiện nút khi thật sự
+                  có phiếu để đối chiếu; còn lại nói thẳng phải mở từ phiếu PR. */}
+              {/* 26/08/2026 (sửa lần 2) — rào bằng checkResult chứ KHÔNG phải prId. Có prId
+                  không có nghĩa là có bảng: loadCheck có thể vừa hỏng, hoặc chưa chạy xong.
+                  Rào bằng prId là vá đúng nhánh không bao giờ hỏng. */}
+              {checkResult ? (
+                <button onClick={() => setTab('compare')} className="text-body text-emerald-700 underline">
+                  Xem bảng đối chiếu →
+                </button>
+              ) : (
+                <div className="text-caption text-emerald-700">
+                  Tồn kho đã ghi vào kho chung. Mở lại trang này từ một phiếu PR để đối chiếu
+                  với nhu cầu của phiếu.
+                </div>
+              )}
             </div>
           )}
         </div>

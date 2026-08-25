@@ -73,6 +73,11 @@ export default function VendorsPage() {
   const [form, setForm] = useState<Partial<VendorMaster>>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
+  // 26/08/2026 — cờ báo lệnh "Dựng từ dữ liệu" đang chạy. Vì sao cần: lời gọi này
+  // đặt hạn chờ tới 60 giây; không khoá nút và không đổi nhãn thì người dùng ngồi
+  // nhìn màn hình đứng im rồi bấm thêm mấy lần nữa mà không biết máy đang làm.
+  const [dangDung, setDangDung] = useState(false);
+
   // Detail drawer
   const [detail, setDetail] = useState<VendorMasterDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -186,17 +191,20 @@ export default function VendorsPage() {
   };
 
   const handleSeed = async () => {
-    if (!confirm('Auto-seed NCC từ hợp đồng & báo giá đã import?')) return;
+    if (!confirm('Tự tạo nhà cung cấp từ hợp đồng & báo giá đã nạp?')) return;
+    setDangDung(true);
     try {
       const r = await seedVendorsFromHistory();
       if (r.success) {
-        toast.success(r.message || 'Seed thành công');
+        toast.success(r.message || 'Đã dựng xong danh sách nhà cung cấp');
         load();
       } else {
-        toast.error('Seed thất bại');
+        toast.error('Dựng nhà cung cấp thất bại');
       }
     } catch (err) {
-      toast.error(`Lỗi seed: ${err instanceof Error ? err.message : 'unknown'}`);
+      toast.error(`Lỗi khi dựng: ${err instanceof Error ? err.message : 'không rõ nguyên nhân'}`);
+    } finally {
+      setDangDung(false);
     }
   };
 
@@ -223,11 +231,14 @@ export default function VendorsPage() {
           />
           <button
             onClick={handleSeed}
-            className="btn btn-secondary"
-            title="Tự tạo nhà cung cấp từ hợp đồng và báo giá đã nạp"
+            disabled={dangDung}
+            className="btn btn-secondary disabled:opacity-50"
+            title={dangDung ? 'Đang dựng, có thể mất tới một phút…' : 'Tự tạo nhà cung cấp từ hợp đồng và báo giá đã nạp'}
           >
-            <span className="material-symbols-outlined text-[16px]">sync</span>
-            Dựng từ dữ liệu
+            <span className={`material-symbols-outlined text-[16px] ${dangDung ? 'animate-spin' : ''}`}>
+              {dangDung ? 'progress_activity' : 'sync'}
+            </span>
+            {dangDung ? 'Đang dựng…' : 'Dựng từ dữ liệu'}
           </button>
           <button onClick={openCreate} className="btn btn-primary">
             <span className="material-symbols-outlined text-[16px]">add</span>

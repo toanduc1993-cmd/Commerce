@@ -166,6 +166,15 @@ function ThanhToanNoiDung() {
     ? filtered.filter((p) => ((p.contractDetail?.contractNo ?? p.saleContract) ?? '') === loHopDong)
     : filtered;
 
+  // 26/08/2026 — đóng hộp thoại tải lên phải dọn luôn tệp và dự án đã chọn.
+  // Vì sao: nếu chỉ tắt hộp thoại, lần mở sau vẫn thấy "✓ tên-tệp-cũ.xlsx" với nút
+  // Upload đang sáng — bấm một cái là nạp đúng cái tệp người dùng vừa từ chối.
+  const dongHopThoaiTaiLen = () => {
+    setShowUpload(false);
+    setUploadFile(null);
+    setUploadProject('');
+  };
+
   const handleUpload = async () => {
     if (!uploadFile) return;
     setIsUploading(true);
@@ -556,7 +565,8 @@ function ThanhToanNoiDung() {
                 </div>
               </div>
               <button
-                onClick={() => setShowUpload(false)}
+                onClick={dongHopThoaiTaiLen}
+                aria-label="Đóng"
                 className="text-white/60 hover:text-white"
               >
                 <span className="material-symbols-outlined">close</span>
@@ -599,7 +609,7 @@ function ThanhToanNoiDung() {
               </div>
               <div className="flex gap-3 pt-2">
                 <button
-                  onClick={() => setShowUpload(false)}
+                  onClick={dongHopThoaiTaiLen}
                   className="flex-1 px-4 py-2 text-xs font-bold border border-slate-200 rounded-lg"
                 >
                   Hủy
