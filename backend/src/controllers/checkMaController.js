@@ -96,4 +96,133 @@ async function tongQuan(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { checkMa, tongQuan };
+/**
+ * GET /api/v1/check-ma/chua-phu?loai=KHONG-TEN|CHUA-DOC-DUOC&tienTo=&q=&trang=1
+ *
+ * Danh mục mã CHƯA lên được bảng tra chéo 5 nguồn. Anh Hưng: "cho hiện danh mục
+ * mã không có tên ở phần check mã đi, anh muốn xem chi tiết".
+ *
+ * Hai loại, hai nguyên nhân khác hẳn nhau — phải tách, gộp lại là mất thông tin:
+ *   KHONG-TEN       sổ không có tên → không tính được vân tay. Chỉ chữa được
+ *                   bằng cách tìm tên ở nguồn khác (đã lấy 5.323 tên từ sổ nhập
+ *                   kho kế toán 25/08, còn lại là mã chưa từng có phiếu nhập).
+ *   CHUA-DOC-DUOC   CÓ tên nhưng thư viện vân tay chưa biết loại vật tư đó —
+ *                   chữa được bằng cách thêm luật, đang làm.
+ */
+async function chuaPhu(req, res, next) {
+  try {
+    const loai = String(req.query.loai || 'KHONG-TEN');
+    const tienTo = String(req.query.tienTo || '');
+    const q = String(req.query.q || '').trim();
+    const trang = Math.max(1, parseInt(req.query.trang, 10) || 1);
+    const moiTrang = 100;
+    const bo = (trang - 1) * moiTrang;
+
+    const khongTen = loai === 'KHONG-TEN';
+    const dsTienTo = tienTo || null;
+    const tuKhoa = q ? `%${q}%` : null;
+
+    const dong = await prisma.$queryRaw`
+      SELECT m."matCode", m.name, m.prefix, m."inKho", m."onHandQty", m.source,
+             mm."maMoi",
+             (SELECT count(*)::int FROM da_phieu_nhap_ke_toan k
+               WHERE k.mat_code = m."matCode")                       AS so_phieu_nhap
+        FROM "MatCode" m
+        LEFT JOIN "MatCodeMap" mm ON mm."maCu" = m."matCode"
+       WHERE (CASE WHEN ${khongTen}
+                   THEN (m.name IS NULL OR m.name = '' OR m.name = '(chưa có tên)')
+                   ELSE (m.name IS NOT NULL AND m.name <> '' AND m.name <> '(chưa có tên)'
+                         AND NOT EXISTS (SELECT 1 FROM ma_thong_nhat_nguon n
+                                          WHERE n.ma = m."matCode")) END)
+         AND (${dsTienTo}::text IS NULL OR m.prefix = ${dsTienTo})
+         AND (${tuKhoa}::text IS NULL OR m."matCode" ILIKE ${tuKhoa}
+              OR coalesce(m.name,'') ILIKE ${tuKhoa})
+       ORDER BY m."matCode"
+       LIMIT ${moiTrang} OFFSET ${bo}`;
+
+    const [dem] = await prisma.$queryRaw`
+      SELECT count(*)::int AS tong FROM "MatCode" m
+       WHERE (CASE WHEN ${khongTen}
+                   THEN (m.name IS NULL OR m.name = '' OR m.name = '(chưa có tên)')
+                   ELSE (m.name IS NOT NULL AND m.name <> '' AND m.name <> '(chưa có tên)'
+                         AND NOT EXISTS (SELECT 1 FROM ma_thong_nhat_nguon n
+                                          WHERE n.ma = m."matCode")) END)
+         AND (${dsTienTo}::text IS NULL OR m.prefix = ${dsTienTo})
+         AND (${tuKhoa}::text IS NULL OR m."matCode" ILIKE ${tuKhoa}
+              OR coalesce(m.name,'') ILIKE ${tuKhoa})`;
+
+    const theoTienTo = await prisma.$queryRaw`
+      SELECT m.prefix, count(*)::int AS so_ma FROM "MatCode" m
+       WHERE (CASE WHEN ${khongTen}
+                   THEN (m.name IS NULL OR m.name = '' OR m.name = '(chưa có tên)')
+                   ELSE (m.name IS NOT NULL AND m.name <> '' AND m.name <> '(chưa có tên)'
+                         AND NOT EXISTS (SELECT 1 FROM ma_thong_nhat_nguon n
+                                          WHERE n.ma = m."matCode")) END)
+       GROUP BY m.prefix ORDER BY count(*) DESC`;
+
+    res.json({ loai, trang, moiTrang, tong: dem?.tong ?? 0, theoTienTo, dong });
+  } catch (err) { next(err); }
+}
+
+/**
+ * GET /api/v1/check-ma/ngoai-le-ten
+ *
+ * Sổ ngoại lệ MÃ KHÔNG CÓ TÊN. Đây là chỗ ghi nhận những mã đã vét hết nguồn mà
+ * vẫn không tra ra tên — anh Hưng yêu cầu: tìm được thì điền, không tìm được thì
+ * phải thành NGOẠI LỆ có lý do, không để lửng lơ.
+ *
+ * do_chac:
+ *   SUY-CHAC       suy từ anh em cùng cụm, cụm đã kiểm là "đuôi mã = cỡ"
+ *   SUY-THIEU-CO   chỉ suy được họ vật tư; cỡ phải điền tay
+ *   TRANH-CHAP     vét ra nhiều tên khác nhau, không tên nào áp đảo
+ *   KHONG-NGUON    không nguồn nào trong vault có tên cho mã này
+ */
+async function ngoaiLeTen(req, res, next) {
+  try {
+    const doChac = String(req.query.doChac || '');
+    const tienTo = String(req.query.tienTo || '');
+    const q = String(req.query.q || '').trim();
+    const trang = Math.max(1, parseInt(req.query.trang, 10) || 1);
+    const moiTrang = 100;
+    const bo = (trang - 1) * moiTrang;
+
+    const dsDoChac = doChac || null;
+    const dsTienTo = tienTo || null;
+    const tuKhoa = q ? `%${q}%` : null;
+
+    const dong = await prisma.$queryRaw`
+      SELECT n.ma, n.cum, n.ten_suy_ra, n.do_chac, n.ly_do, n.so_anh_em,
+             n.nguon_da_vet, n.trang_thai, n.nguoi_duyet, n.duyet_luc,
+             split_part(n.ma, '.', 1) AS tien_to, mm."maMoi"
+        FROM ngoai_le_ma_khong_ten n
+        LEFT JOIN "MatCodeMap" mm ON mm."maCu" = n.ma
+       WHERE (${dsDoChac}::text IS NULL OR n.do_chac = ${dsDoChac})
+         AND (${dsTienTo}::text IS NULL OR split_part(n.ma, '.', 1) = ${dsTienTo})
+         AND (${tuKhoa}::text IS NULL OR n.ma ILIKE ${tuKhoa}
+              OR coalesce(n.ten_suy_ra,'') ILIKE ${tuKhoa})
+       ORDER BY n.do_chac, n.ma
+       LIMIT ${moiTrang} OFFSET ${bo}`;
+
+    const [dem] = await prisma.$queryRaw`
+      SELECT count(*)::int AS tong FROM ngoai_le_ma_khong_ten n
+       WHERE (${dsDoChac}::text IS NULL OR n.do_chac = ${dsDoChac})
+         AND (${dsTienTo}::text IS NULL OR split_part(n.ma, '.', 1) = ${dsTienTo})
+         AND (${tuKhoa}::text IS NULL OR n.ma ILIKE ${tuKhoa}
+              OR coalesce(n.ten_suy_ra,'') ILIKE ${tuKhoa})`;
+
+    const theoDoChac = await prisma.$queryRaw`
+      SELECT do_chac, count(*)::int AS so_ma FROM ngoai_le_ma_khong_ten
+       GROUP BY do_chac ORDER BY count(*) DESC`;
+
+    const theoTienTo = await prisma.$queryRaw`
+      SELECT split_part(ma, '.', 1) AS prefix, count(*)::int AS so_ma
+        FROM ngoai_le_ma_khong_ten
+       WHERE (${dsDoChac}::text IS NULL OR do_chac = ${dsDoChac})
+       GROUP BY 1 ORDER BY count(*) DESC`;
+
+    res.json({ doChac, trang, moiTrang, tong: dem?.tong ?? 0,
+               theoDoChac, theoTienTo, dong });
+  } catch (err) { next(err); }
+}
+
+module.exports = { checkMa, tongQuan, chuaPhu, ngoaiLeTen };

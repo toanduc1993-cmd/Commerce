@@ -532,6 +532,52 @@ function DongDot({
   );
 }
 
+/**
+ * Một ô VNĐ suy ra. Ba trạng thái, và ba trạng thái đó PHẢI nhìn khác nhau:
+ *   · dòng vốn là VNĐ      → in số, ghi rõ "gốc" để không ai tưởng đã quy đổi
+ *   · đã quy đổi           → in số kèm tỷ giá đã dùng
+ *   · chưa quy đổi được    → in "—" chứ KHÔNG in 0. Số 0 là mời người ta cộng
+ *     nhầm thành thiếu tiền; 57 dòng của 095 đang nằm ở cột lẫn hai loại tiền,
+ *     chờ phòng TM xác nhận từng dòng thuộc loại tiền nào.
+ */
+function CotVnd({ giaTri, b }: { giaTri: number | null; b: BaoGiaDong }) {
+  // Dòng đã gắn cờ nghi vấn thì KHÔNG hiện số quy đổi. Ví dụ thật: NGỌC HIẾU
+  // báo 0,67 dưới tiêu đề "VND/KG" — máy tin nhãn nên chép sang cột VNĐ rồi làm
+  // tròn thành "1", trông như giá 1 đồng/kg. Thà để trống còn hơn hiện một con
+  // số mà chính mình không tin.
+  if (b.nghiVan) {
+    return (
+      <td className="num text-[var(--color-warning)]" title={b.nghiVan}>
+        ?
+      </td>
+    );
+  }
+  if (giaTri === null || giaTri === undefined) {
+    return (
+      <td
+        className="num text-[var(--color-warning)]"
+        title={
+          b.tienTe === 'VND'
+            ? 'Không có thành tiền trong nguồn'
+            : 'Chưa quy đổi được — dòng này nằm ở cột lẫn cả USD lẫn VNĐ, đang chờ phòng TM xác nhận'
+        }
+      >
+        —
+      </td>
+    );
+  }
+  const goc = b.tienTe === 'VND';
+  return (
+    <td
+      className={`num mono ${goc ? 'text-[var(--color-muted)]' : ''}`}
+      title={goc ? 'Dòng vốn đã là VNĐ, không quy đổi' : `Quy đổi ở tỷ giá ${soVN(b.tyGiaApDung)}`}
+    >
+      {soVN(giaTri, giaTri < 1000 ? 2 : 0)}
+      {!goc && <span className="ml-1 font-sans text-[var(--color-muted)]">@{soVN(b.tyGiaApDung)}</span>}
+    </td>
+  );
+}
+
 function TheItem({
   i,
   mo,
@@ -579,6 +625,9 @@ function TheItem({
           )}
           <span className="text-caption text-[var(--color-muted)]">
             {i.soNcc} NCC · {i.baoGia.length} báo giá
+            {!!i.soChuaCoGia && (
+              <span className="text-[var(--color-warning)]"> · {i.soChuaCoGia} chưa có giá</span>
+            )}
           </span>
         </span>
       </button>
@@ -591,9 +640,11 @@ function TheItem({
                 <th>Đợt báo giá</th>
                 <th>Nhà cung cấp</th>
                 <th>Phạm vi</th>
-                <th className="num">Đơn giá</th>
+                <th className="num">Đơn giá gốc</th>
                 <th>Đơn vị</th>
-                <th className="num">Thành tiền</th>
+                <th className="num">Đơn giá VNĐ</th>
+                <th className="num">Thành tiền gốc</th>
+                <th className="num">Thành tiền VNĐ</th>
                 <th className="text-center">Hạng TM</th>
                 <th>Ô nguồn</th>
                 <th className="num">Chốt</th>
@@ -633,17 +684,29 @@ function TheItem({
                     )}
                   </td>
                   <td
-                    className={`num mono ${b.reNhat ? 'font-bold text-[var(--color-success)]' : ''}`}
+                    className={`num mono ${
+                      b.chuaCoGia
+                        ? 'text-[var(--color-muted)] line-through'
+                        : b.reNhat
+                          ? 'font-bold text-[var(--color-success)]'
+                          : ''
+                    }`}
+                    title={b.chuaCoGia ? b.nghiVan ?? undefined : undefined}
                   >
                     {soVN(b.donGia, b.donGia < 100 ? 2 : 0)}
                     {b.reNhat && <span className="ml-1 font-sans font-normal">rẻ nhất</span>}
+                    {b.chuaCoGia && (
+                      <span className="ml-1.5 badge badge-warning font-sans">chưa có giá</span>
+                    )}
                   </td>
                   <td className="text-[var(--color-muted)]">
                     {donVi(b)}
                     {b.truocVat && <span> · trước VAT</span>}
-                    {b.tyGia && <span> · quy đổi {soVN(b.tyGia)}</span>}
+                    {b.tyGia && <span> · sổ quy ở {soVN(b.tyGia)}</span>}
                   </td>
+                  <CotVnd giaTri={b.donGiaVnd} b={b} />
                   <td className="num mono text-[var(--color-muted)]">{soVN(b.thanhTien)}</td>
+                  <CotVnd giaTri={b.thanhTienVnd} b={b} />
                   <td className="text-center">
                     {b.xepHang ? (
                       <span

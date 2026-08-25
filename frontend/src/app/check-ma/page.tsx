@@ -14,10 +14,14 @@ import Link from 'next/link';
 import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import {
   checkMa,
+  fetchMaChuaPhu,
   fetchTongQuanMa,
   type CheckMaResponse,
   type KetQuaCheckMa,
+  type MaChuaPhuResponse,
+  type NgoaiLeTenResponse,
   type TongQuanMa,
+  fetchNgoaiLeTen,
 } from '@/lib/api';
 
 const NGUON: Record<string, { ten: string; lop: string; manh: string }> = {
@@ -40,6 +44,45 @@ export default function CheckMaPage() {
   const [dangTim, setDangTim] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [xemTrung, setXemTrung] = useState(false);
+
+  // Danh mục mã CHƯA lên được bảng tra chéo. Anh Hưng muốn xem CHI TIẾT, nên
+  // phải phân trang và lọc được — 1.836 + 3.631 dòng, đổ hết ra là treo màn.
+  const [loaiThieu, setLoaiThieu] = useState<'KHONG-TEN' | 'CHUA-DOC-DUOC' | null>(null);
+  const [dsThieu, setDsThieu] = useState<MaChuaPhuResponse | null>(null);
+  const [tienTo, setTienTo] = useState('');
+  const [timThieu, setTimThieu] = useState('');
+  const [trangThieu, setTrangThieu] = useState(1);
+  const [dangTaiThieu, setDangTaiThieu] = useState(false);
+
+  // Sổ ngoại lệ mã không có tên. Anh Hưng nhắc ba lần: tìm được thì điền, không
+  // tìm được thì phải thành NGOẠI LỆ có lý do — không để lửng lơ ở đâu cả.
+  const [moNgoaiLe, setMoNgoaiLe] = useState(false);
+  const [dsNgoaiLe, setDsNgoaiLe] = useState<NgoaiLeTenResponse | null>(null);
+  const [doChac, setDoChac] = useState('');
+  const [trangNgoaiLe, setTrangNgoaiLe] = useState(1);
+  const [dangTaiNgoaiLe, setDangTaiNgoaiLe] = useState(false);
+
+  useEffect(() => {
+    if (!moNgoaiLe) return;
+    let huy = false;
+    setDangTaiNgoaiLe(true);
+    void fetchNgoaiLeTen({ doChac, trang: trangNgoaiLe })
+      .then((r) => { if (!huy) setDsNgoaiLe(r); })
+      .catch(() => { if (!huy) setDsNgoaiLe(null); })
+      .finally(() => { if (!huy) setDangTaiNgoaiLe(false); });
+    return () => { huy = true; };
+  }, [moNgoaiLe, doChac, trangNgoaiLe]);
+
+  useEffect(() => {
+    if (!loaiThieu) { setDsThieu(null); return; }
+    let huy = false;
+    setDangTaiThieu(true);
+    void fetchMaChuaPhu(loaiThieu, { tienTo, q: timThieu, trang: trangThieu })
+      .then((r) => { if (!huy) setDsThieu(r); })
+      .catch(() => { if (!huy) setDsThieu(null); })
+      .finally(() => { if (!huy) setDangTaiThieu(false); });
+    return () => { huy = true; };
+  }, [loaiThieu, tienTo, timThieu, trangThieu]);
 
   useEffect(() => {
     void (async () => {
@@ -200,10 +243,34 @@ export default function CheckMaPage() {
               <strong>Vì sao cần nguồn thứ 5.</strong> Bốn nguồn cũ không nguồn nào tự thấy được
               mình trùng với nguồn khác. Vân tay vật tư suy tất định từ quy cách nên nối được
               chúng, và nhờ đó lộ ra <strong>{tq.tong.trung_ma} vật tư đang mang nhiều mã</strong>.
-              Còn {tq.tong.khong_ten.toLocaleString('vi-VN')} mã lịch sử không có tên ở bất kỳ đâu
-              thì không logic nào tính được vân tay — không mô tả thì không nhận diện được.
             </span>
           </div>
+
+          <BangThieu
+            tong={tq.tong.tong_matcode}
+            daPhu={tq.tong.ma}
+            loai={loaiThieu}
+            setLoai={(l) => { setLoaiThieu(l); setTienTo(''); setTimThieu(''); setTrangThieu(1); }}
+            ds={dsThieu}
+            dangTai={dangTaiThieu}
+            tienTo={tienTo}
+            setTienTo={(v) => { setTienTo(v); setTrangThieu(1); }}
+            tim={timThieu}
+            setTim={(v) => { setTimThieu(v); setTrangThieu(1); }}
+            trang={trangThieu}
+            setTrang={setTrangThieu}
+          />
+
+          <BangNgoaiLe
+            mo={moNgoaiLe}
+            setMo={setMoNgoaiLe}
+            ds={dsNgoaiLe}
+            dangTai={dangTaiNgoaiLe}
+            doChac={doChac}
+            setDoChac={(v) => { setDoChac(v); setTrangNgoaiLe(1); }}
+            trang={trangNgoaiLe}
+            setTrang={setTrangNgoaiLe}
+          />
 
           <div>
             <button
@@ -246,6 +313,339 @@ export default function CheckMaPage() {
         </>
       )}
     </AppShell>
+  );
+}
+
+/**
+ * Danh mục mã CHƯA lên được bảng tra chéo 5 nguồn.
+ *
+ * Anh Hưng: "cho hiện danh mục mã không có tên ở phần check mã đi, anh muốn xem
+ * chi tiết". Hai loại tách riêng vì NGUYÊN NHÂN và CÁCH CHỮA khác hẳn nhau —
+ * gộp một chỗ là mất thông tin quan trọng nhất.
+ */
+function BangThieu({
+  tong, daPhu, loai, setLoai, ds, dangTai, tienTo, setTienTo, tim, setTim, trang, setTrang,
+}: {
+  tong: number;
+  daPhu: number;
+  loai: 'KHONG-TEN' | 'CHUA-DOC-DUOC' | null;
+  setLoai: (l: 'KHONG-TEN' | 'CHUA-DOC-DUOC' | null) => void;
+  ds: MaChuaPhuResponse | null;
+  dangTai: boolean;
+  tienTo: string;
+  setTienTo: (v: string) => void;
+  tim: string;
+  setTim: (v: string) => void;
+  trang: number;
+  setTrang: (n: number) => void;
+}) {
+  const soTrang = ds ? Math.max(1, Math.ceil(ds.tong / ds.moiTrang)) : 1;
+  return (
+    <div className="card">
+      <div className="card-head flex-wrap gap-2">
+        <span className="card-title">Mã chưa lên được bảng tra chéo</span>
+        <span className="card-note">
+          {daPhu.toLocaleString('vi-VN')}/{tong.toLocaleString('vi-VN')} mã đã phủ
+        </span>
+        <div className="card-actions">
+          <button
+            type="button"
+            aria-pressed={loai === 'KHONG-TEN'}
+            onClick={() => setLoai(loai === 'KHONG-TEN' ? null : 'KHONG-TEN')}
+            className="chip"
+          >
+            Chưa có tên
+          </button>
+          <button
+            type="button"
+            aria-pressed={loai === 'CHUA-DOC-DUOC'}
+            onClick={() => setLoai(loai === 'CHUA-DOC-DUOC' ? null : 'CHUA-DOC-DUOC')}
+            className="chip"
+          >
+            Có tên, vân tay chưa đọc được
+          </button>
+        </div>
+      </div>
+
+      {!loai && (
+        <div className="card-body text-caption text-[var(--color-muted)]">
+          Bấm một trong hai nút trên để xem danh mục. Hai loại này{' '}
+          <strong>nguyên nhân khác nhau</strong>:{' '}
+          <em>chưa có tên</em> là sổ không ghi tên nên không tính được vân tay — chỉ chữa được
+          bằng cách tìm tên ở nguồn khác. <em>Vân tay chưa đọc được</em> là có tên rồi nhưng thư
+          viện chưa biết loại vật tư đó — chữa bằng cách thêm luật.
+        </div>
+      )}
+
+      {loai && (
+        <div className="card-body flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={!tienTo}
+              onClick={() => setTienTo('')}
+              className="chip"
+            >
+              Mọi tiền tố{' '}
+              <span className="opacity-60 tabular-nums">{ds?.tong.toLocaleString('vi-VN')}</span>
+            </button>
+            {(ds?.theoTienTo ?? []).slice(0, 12).map((t) => (
+              <button
+                key={t.prefix ?? '?'}
+                type="button"
+                aria-pressed={tienTo === (t.prefix ?? '')}
+                onClick={() => setTienTo(t.prefix ?? '')}
+                className="chip mono"
+              >
+                {t.prefix ?? '(trống)'}{' '}
+                <span className="opacity-60 tabular-nums">{t.so_ma}</span>
+              </button>
+            ))}
+            <input
+              value={tim}
+              onChange={(e) => setTim(e.target.value)}
+              aria-label="Tìm mã hoặc tên"
+              placeholder="Tìm mã hoặc tên…"
+              className="input ml-auto w-56"
+            />
+          </div>
+
+          {dangTai ? (
+            <div className="empty" role="status">
+              <span className="material-symbols-outlined empty__icon animate-spin">
+                progress_activity
+              </span>
+              <span className="empty__title">Đang tải danh mục…</span>
+            </div>
+          ) : !ds || ds.dong.length === 0 ? (
+            <EmptyState icon="search_off" title="Không có mã nào khớp bộ lọc" />
+          ) : (
+            <>
+              <div className="tbl-wrap max-h-[34rem]">
+                <table className="tbl min-w-max">
+                  <thead>
+                    <tr>
+                      <th>Mã (dấu chấm)</th>
+                      <th>Mã (gạch nối)</th>
+                      <th>Tên trong sổ</th>
+                      <th className="num">Phiếu nhập</th>
+                      <th className="num">Tồn</th>
+                      <th>Nguồn nạp</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ds.dong.map((d) => (
+                      <tr key={d.matCode}>
+                        <td className="mono font-semibold whitespace-nowrap">{d.matCode}</td>
+                        <td className="mono text-[var(--color-muted)] whitespace-nowrap">
+                          {d.maMoi ?? '—'}
+                        </td>
+                        <td className="max-w-[26rem] truncate" title={d.name ?? ''}>
+                          {d.name ?? (
+                            <span className="text-[var(--color-warning)]">chưa có tên</span>
+                          )}
+                        </td>
+                        <td className="num">
+                          {d.so_phieu_nhap > 0 ? (
+                            d.so_phieu_nhap
+                          ) : (
+                            <span className="text-[var(--color-muted)]">—</span>
+                          )}
+                        </td>
+                        <td className="num">
+                          {d.inKho ? (d.onHandQty ?? 0).toLocaleString('vi-VN') : '—'}
+                        </td>
+                        <td className="text-caption text-[var(--color-muted)]">{d.source ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex items-center gap-2 text-caption text-[var(--color-muted)]">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  disabled={trang <= 1}
+                  onClick={() => setTrang(trang - 1)}
+                >
+                  Trang trước
+                </button>
+                <span className="tabular-nums">
+                  trang {trang}/{soTrang} · {ds.tong.toLocaleString('vi-VN')} mã
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  disabled={trang >= soTrang}
+                  onClick={() => setTrang(trang + 1)}
+                >
+                  Trang sau
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const NHAN_DO_CHAC: Record<string, { ten: string; giai: string; lop: string }> = {
+  'XUNG-DOT': {
+    ten: 'Khác loại với anh em cùng cụm',
+    giai: 'Vét ra được tên, nhưng tên đó nói một loại vật tư khác hẳn các mã cùng cụm. '
+        + 'Phần lớn chỉ là cặp Việt–Anh của cùng một thứ ("Ê cu M8" ↔ "Hex nut M16") — '
+        + 'nhưng có cái sai thật, nên máy không tự quyết.',
+    lop: 'border-amber-300 bg-amber-50 text-amber-900',
+  },
+  'KHONG-NGUON': {
+    ten: 'Không nguồn nào có tên',
+    giai: 'Đã mở 10.540 tệp trong vault và sổ kế toán 17.244 dòng. Không tệp nào cho được tên. '
+        + 'Muốn có tên thì phải hỏi người, không tra ra được nữa.',
+    lop: 'border-slate-300 bg-slate-100 text-slate-700',
+  },
+  'TRANH-CHAP': {
+    ten: 'Nhiều tên chia đều',
+    giai: 'Các tệp nói những tên khác nhau, không tên nào áp đảo. Người chọn một cái.',
+    lop: 'border-violet-300 bg-violet-50 text-violet-900',
+  },
+};
+
+/**
+ * Sổ ngoại lệ MÃ KHÔNG CÓ TÊN.
+ *
+ * Anh Hưng nhắc ba lần mới có bảng này: "nếu không thì làm NGOẠI LỆ đi em".
+ * Nguyên tắc của anh — phần nào chưa có luật thì tạo ngoại lệ, thống kê ngoại lệ
+ * rồi rút luật mới từ những cái trùng lặp. Bảng này là bước "ghi nhận" của vòng đó.
+ */
+function BangNgoaiLe({
+  mo, setMo, ds, dangTai, doChac, setDoChac, trang, setTrang,
+}: {
+  mo: boolean;
+  setMo: (v: boolean) => void;
+  ds: NgoaiLeTenResponse | null;
+  dangTai: boolean;
+  doChac: string;
+  setDoChac: (v: string) => void;
+  trang: number;
+  setTrang: (n: number) => void;
+}) {
+  const soTrang = ds ? Math.max(1, Math.ceil(ds.tong / ds.moiTrang)) : 1;
+  const tongTatCa = ds?.theoDoChac.reduce((a, b) => a + b.so_ma, 0) ?? 0;
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setMo(!mo)}
+        aria-expanded={mo}
+        className="btn btn-secondary"
+      >
+        <span className="material-symbols-outlined text-[16px]">
+          {mo ? 'expand_less' : 'expand_more'}
+        </span>
+        Sổ ngoại lệ — mã đã vét hết nguồn mà vẫn không có tên
+      </button>
+
+      {mo && (
+        <div className="mt-3 space-y-3">
+          <div className="note note-info">
+            <span className="material-symbols-outlined text-[18px] shrink-0">rule</span>
+            <span>
+              Quét <strong>10.540 tệp</strong> trong vault, dò từng ô, cộng sổ kế toán
+              17.244 dòng. Điền được <strong>1.739</strong> tên. Số còn lại nằm cả ở đây —
+              mỗi mã một lý do, không mã nào bị bỏ lửng.
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setDoChac('')}
+              className={`chip ${doChac === '' ? 'chip-active' : ''}`}
+            >
+              Tất cả <span className="tabular-nums opacity-70">{tongTatCa}</span>
+            </button>
+            {ds?.theoDoChac.map((t) => (
+              <button
+                key={t.do_chac}
+                type="button"
+                onClick={() => setDoChac(t.do_chac)}
+                className={`chip ${doChac === t.do_chac ? 'chip-active' : ''}`}
+              >
+                {NHAN_DO_CHAC[t.do_chac]?.ten ?? t.do_chac}{' '}
+                <span className="tabular-nums opacity-70">{t.so_ma}</span>
+              </button>
+            ))}
+          </div>
+
+          {doChac && NHAN_DO_CHAC[doChac] && (
+            <div className={`rounded-[var(--radius-lg)] border px-3 py-2.5 text-caption
+                             ${NHAN_DO_CHAC[doChac].lop}`}>
+              {NHAN_DO_CHAC[doChac].giai}
+            </div>
+          )}
+
+          {dangTai && <div className="text-caption text-[var(--color-muted)]">Đang tải…</div>}
+
+          {!dangTai && ds && ds.dong.length === 0 && (
+            <EmptyState icon="check_circle" title="Không còn mã nào ở nhóm này" />
+          )}
+
+          {!dangTai && ds && ds.dong.length > 0 && (
+            <>
+              <div className="tbl-wrap max-h-[34rem]">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>Mã (dấu chấm)</th>
+                      <th>Mã hệ thống</th>
+                      <th>Cụm</th>
+                      <th>Tên vét được</th>
+                      <th>Vì sao chưa điền</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ds.dong.map((d) => (
+                      <tr key={d.ma}>
+                        <td className="mono whitespace-nowrap font-semibold">{d.ma}</td>
+                        <td className="mono whitespace-nowrap text-[var(--color-muted)]">
+                          {d.maMoi ?? '—'}
+                        </td>
+                        <td className="mono whitespace-nowrap text-[var(--color-muted)]">{d.cum}</td>
+                        <td className="max-w-[20rem]">
+                          {d.ten_suy_ra ?? (
+                            <span className="text-[var(--color-muted)]">không tệp nào cho tên</span>
+                          )}
+                        </td>
+                        <td className="max-w-[26rem] text-caption text-[var(--color-muted)]">
+                          {d.ly_do}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {soTrang > 1 && (
+                <div className="flex items-center gap-3 text-caption">
+                  <button type="button" className="btn btn-secondary"
+                          disabled={trang <= 1} onClick={() => setTrang(trang - 1)}>
+                    Trang trước
+                  </button>
+                  <span className="tabular-nums">Trang {trang}/{soTrang} · {ds.tong} mã</span>
+                  <button type="button" className="btn btn-secondary"
+                          disabled={trang >= soTrang} onClick={() => setTrang(trang + 1)}>
+                    Trang sau
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

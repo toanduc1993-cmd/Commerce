@@ -27,10 +27,25 @@ LOAI = [
     ('thep ong|pipe|tubing|(?<![a-z])chs\\d',    'ONG'),
     ('thep tron|round bar|(?<![a-z])rb\\d',      'TRON'),
     ('thep hop|(?<![a-z])rhs\\d|(?<![a-z])shs\\d','HOP'),
-    ('thep hinh h|(?<![a-z])h\\d+x',             'H'),
-    ('thep i|(?<![a-z])i\\d+x',                  'I'),
-    ('thep u|(?<![a-z])[uc]\\d+x',               'U'),
-    ('thep l|thep goc|(?<![a-z])l\\d+x',         'L'),
+    # ── BA CẶP TÊN GỌI CÙNG MỘT LOẠI THÉP HÌNH ──────────────────────────────
+    # Anh Hưng 25/08/2026: "nhiều khái niệm trong phần thép hình bị trùng nhau:
+    # thép U và C hay lẫn nhau, 2 cái này là 1 / thép H và I hay lẫn nhau, 2 cái
+    # này là 1 / thép L và V hay trùng nhau, 2 cái này là 1."
+    #
+    # Đo trước khi gộp, trên 9.966 mã có tên:
+    #   · U đã gộp sẵn C từ trước (mẫu [uc]) — nhưng chỉ bắt 'c100x50', KHÔNG bắt
+    #     chữ 'thép C' viết ra. Nay bắt cả hai.
+    #   · I đang là loại RIÊNG, 51 mã. Gộp vào H.
+    #   · V chưa có trong bảng. Thêm, nhưng phải neo \d+x\d để khỏi nuốt
+    #     "Cốt kim thông V2508" — bút dạ, không phải thép. Đã vấp đúng ca này.
+    #
+    # Gộp xong sinh ra ĐÚNG 10 va chạm vân tay mới, và cả 10 đều là CẶP TRÙNG
+    # THẬT, ví dụ VLC.H100.002 "Thép H100x55x4.5x7x6000" ≡ VLC.I100.002
+    # "Thép I100x55x4.5x7x6000". Đây là cái lợi của việc gộp: nó lộ ra 10 vật tư
+    # đang mang hai mã mà không nguồn nào tự thấy.
+    ('thep hinh h|thep h(?![a-z])|thep hinh i|thep i(?![a-z])|(?<![a-z])[hi]\\d+x', 'H'),
+    ('thep u(?![a-z])|thep c(?![a-z])|thep hinh [uc](?![a-z])|(?<![a-z])[uc]\\d+x', 'U'),
+    ('thep l(?![a-z])|thep v(?![a-z])|thep goc|(?<![a-z])[lv]\\d+x\\d',           'L'),
     ('thep dap gian|expanded metal|expander metal','LUOIDG'),
     ('grating',                                  'GRATING'),
     ('bu long|bolt|vit|screw',                   'BULONG'),

@@ -23,7 +23,7 @@ import {
   type DongCapMa,
 } from '@/lib/api';
 
-type Loc = 'CHAC' | 'CUM-MO-HO' | 'CHUA-CO-QUY-UOC' | 'DA-DUYET' | 'TAT-CA';
+type Loc = 'CHAC' | 'CUM-MO-HO' | 'CHUA-CO-QUY-UOC' | 'NHIEU-UNG-VIEN' | 'DA-DUYET' | 'TAT-CA';
 
 const NHAN_CHAC: Record<string, { chu: string; lop: string; ta: string }> = {
   // Ba mức = ba dải TIN CẬY đã hiệu chuẩn bằng kiểm chéo 5 phần trên 5.087 cặp
@@ -47,6 +47,16 @@ const NHAN_CHAC: Record<string, { chu: string; lop: string; ta: string }> = {
     chu: 'Thiếu cụm',
     lop: 'badge-danger',
     ta: 'Suy được loại và kích thước nhưng cụm tương ứng chưa tồn tại.',
+  },
+  // 25/08/2026 — nhóm này trước KHÔNG hiện ở đâu cả. Bộ nối vân tay treo chúng ở
+  // bảng da_noi_item_matcode, còn màn hình này đọc da_cap_ma_de_xuat, nên 105 dòng
+  // rơi vào khoảng không: vừa trống mã ở /mua-hang, vừa không duyệt được ở đây.
+  // Anh Hưng phát hiện qua cột "Mã kho/anh Huyến".
+  'NHIEU-UNG-VIEN': {
+    chu: 'Nhiều ứng viên',
+    lop: 'badge-info',
+    ta: 'Máy nối được theo CỠ nhưng sổ kho chưa ghi MÁC, nên nhiều mã cùng khớp. '
+      + 'Cùng cỡ khác mác là hai vật tư khác nhau về mua sắm — máy không tự chọn, anh chọn một.',
   },
 };
 
@@ -140,6 +150,7 @@ export default function CapMaPage() {
   const soChac = t?.theoDoChac['CHAC'] ?? 0;
   const soMoHo = t?.theoDoChac['CUM-MO-HO'] ?? 0;
   const soChuaCo = (t?.theoDoChac['CHUA-CO-QUY-UOC'] ?? 0) + (t?.theoDoChac['THIEU-CUM'] ?? 0);
+  const soUngVien = t?.theoDoChac['NHIEU-UNG-VIEN'] ?? 0;
 
   return (
     <AppShell
@@ -174,6 +185,7 @@ export default function CapMaPage() {
             ['CHAC', 'Tin cao — duyệt ngay', soChac],
             ['CUM-MO-HO', 'Tin vừa', soMoHo],
             ['CHUA-CO-QUY-UOC', 'Tin thấp', soChuaCo],
+            ['NHIEU-UNG-VIEN', 'Nhiều ứng viên — anh chọn', soUngVien],
             ['DA-DUYET', 'Đã duyệt', t?.daDuyet ?? 0],
             ['TAT-CA', 'Tất cả', t?.dong ?? 0],
           ] as [Loc, string, number][]).map(([k, nhan, dem]) => (

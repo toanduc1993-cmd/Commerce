@@ -21,6 +21,11 @@ async function baoGiaDuAn(req, res, next) {
     const gia = await prisma.$queryRaw`
       SELECT item, dot, ten_ncc_sheet, vendor_codes, ncc_khop, pham_vi,
              don_gia, thanh_tien, tien_te, co_so, truoc_vat, ty_gia,
+             -- 25/08/2026 — hai cột VNĐ SUY RA, chạy song song với số gốc.
+             -- Là cột GENERATED trong CSDL: máy tự tính từ (số gốc × tỷ giá đã
+             -- chốt), không ai gõ tay vào được. NULL = chưa quy đổi được, KHÔNG
+             -- phải 0 — dòng nào nằm ở cột lẫn hai loại tiền thì để trống hẳn.
+             don_gia_vnd, thanh_tien_vnd, ty_gia_ap_dung,
              xep_hang, nghi_van, cot_don_gia, so_dong_sheet
       FROM da_bao_gia_chi_tiet
       WHERE du_an = ${duAn}
@@ -62,9 +67,17 @@ async function baoGiaDuAn(req, res, next) {
         tienTe: g.tien_te,
         coSo: g.co_so,
         truocVat: g.truoc_vat,
-        tyGia: n(g.ty_gia),
+        tyGia: n(g.ty_gia),                    // tỷ giá NCC tự quy trong báo giá họ
+        tyGiaApDung: n(g.ty_gia_ap_dung),      // tỷ giá CÔNG TY áp
+        donGiaVnd: n(g.don_gia_vnd),
+        thanhTienVnd: n(g.thanh_tien_vnd),
         xepHang: n(g.xep_hang),
         nghiVan: g.nghi_van,
+        // 25/08/2026 — anh Hưng: "dòng nào treo thì ghi nhận lại, xem như CHƯA
+        // CÓ GIÁ, anh bổ sung sau". Con số vẫn giữ để đối chiếu với sổ gốc,
+        // nhưng KHÔNG được dùng như một mức giá: không so rẻ nhất, không cộng
+        // vào tổng, và trên màn phải nhìn ra ngay là chưa dùng được.
+        chuaCoGia: Boolean(g.nghi_van),
         o: `${g.cot_don_gia}${g.so_dong_sheet}`,
       };
       const t = theoItem.get(g.item);
@@ -95,6 +108,9 @@ async function baoGiaDuAn(req, res, next) {
       t.soNcc = new Set(t.baoGia.filter((b) => b.vendorCodes.length).map((b) => b.vendorCodes[0])).size;
       t.soDot = new Set(t.baoGia.map((b) => b.dot)).size;
       t.coNghiVan = t.baoGia.some((b) => b.nghiVan);
+      t.soChuaCoGia = t.baoGia.filter((b) => b.chuaCoGia).length;
+      // Số báo giá DÙNG ĐƯỢC — đây mới là con số để nói "item này có mấy giá".
+      t.soGiaDungDuoc = t.baoGia.filter((b) => !b.chuaCoGia && b.donGia > 0).length;
     }
 
     const daChon = await prisma.$queryRaw`

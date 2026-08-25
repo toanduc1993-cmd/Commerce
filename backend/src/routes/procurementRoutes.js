@@ -294,6 +294,9 @@ router.get('/can-hoi-gia', verifyToken, danhSachCanHoiGia);
 const checkMa = require('../controllers/checkMaController');
 router.get('/check-ma', verifyToken, checkMa.checkMa);
 router.get('/check-ma/tong-quan', verifyToken, checkMa.tongQuan);
+// 25/08/2026 — danh mục mã CHƯA lên được bảng tra chéo, anh Hưng muốn xem chi tiết.
+router.get('/check-ma/chua-phu', verifyToken, checkMa.chuaPhu);
+router.get('/check-ma/ngoai-le-ten', verifyToken, checkMa.ngoaiLeTen);
 
 // ─── Duyệt đề xuất cấp mã vật tư ────────────────────────────────────────────
 const capMa = require('../controllers/capMaController');

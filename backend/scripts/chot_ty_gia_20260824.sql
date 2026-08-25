@@ -62,8 +62,12 @@ WITH cot_sach AS (
   FROM da_bao_gia_chi_tiet WHERE tien_te = 'USD'
   GROUP BY 1,2,3,4 HAVING max(don_gia) < 500
 )
+-- 25/08/2026 — anh Hưng: "nếu đã có tỷ giá trong giá, dùng luôn tỷ giá có sẵn,
+-- nếu chưa có thì áp 26500". Tỷ giá GHI TRONG NGUỒN thắng tỷ giá mặc định của
+-- dự án: nguồn ghi 26.300 nghĩa là chính đợt chào đó đã chốt ở 26.300, quy lại
+-- ở 26.500 là sửa số của người ta.
 UPDATE da_bao_gia_chi_tiet d
-   SET ty_gia_ap_dung = t.ty_gia
+   SET ty_gia_ap_dung = COALESCE(d.ty_gia, t.ty_gia)
   FROM cot_sach s
   JOIN ty_gia_du_an t ON t.du_an = s.du_an AND t.tien_te = 'USD'
  WHERE d.du_an = s.du_an AND d.dot = s.dot

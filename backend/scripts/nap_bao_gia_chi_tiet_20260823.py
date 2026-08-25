@@ -77,6 +77,42 @@ def doc_don_vi(tieu_de):
     truoc_vat = True if ('trước vat' in tl or 'chưa vat' in tl or 'chưa có vat' in tl) else None
     return tien, co_so, truoc_vat, ty_gia
 
+# Tỷ giá thật nằm trong khoảng này. 1000 hay 1.1 KHÔNG phải tỷ giá — đó là đổi
+# đơn vị và hệ số VAT, bắt nhầm là hỏng.
+_TY_GIA = re.compile(r'(?<![\d.])(2[0-9]\d{3})(?![\d.])')
+
+def doc_cong_thuc(ct, gia_hien):
+    """Đọc loại tiền THẬT từ công thức của ô, thắng tiêu đề cột.
+
+    Trả (đơn_giá_VNĐ, tỷ_giá, trước_VAT) nếu ô là giá ngoại tệ quy từ VNĐ,
+    ngược lại (None, None, None).
+
+    Bốn kiểu gặp thật trong tracker 095:
+      =19300/1.1/26300   NGỌC HIẾU — CHIA tỷ giá ⇒ ô đang là USD, gốc là VNĐ
+      =19500/1.1/26300   APEC      — như trên
+      =0.8116*26300      Gnee      — NHÂN tỷ giá ⇒ ô đã là VNĐ, giữ nguyên
+      =26300*1.15        EYANG     — nhân, nhưng ra 30.245: đây là TỶ GIÁ nhân hệ
+                                     số, không phải giá. Không cứu được, để nguyên
+                                     cho lớp nghi vấn bắt.
+    """
+    if not isinstance(ct, str) or not ct.startswith('='):
+        return None, None, None
+    m = _TY_GIA.search(ct)
+    if not m:
+        return None, None, None
+    ty = float(m.group(1))
+    truoc = ct[:m.start()].rstrip()
+    if not truoc.endswith('/'):        # nhân tỷ giá → ô đã là VNĐ, không đụng
+        return None, None, None
+    if not isinstance(gia_hien, (int, float)) or gia_hien <= 0:
+        return None, None
+    # Công thức có chia cho hệ số VAT thì giá là TRƯỚC VAT — bằng chứng nằm ngay
+    # trong công thức, mạnh hơn việc dò chữ "trước VAT" ở tiêu đề. Cột R của APEC
+    # tiêu đề không ghi gì nhưng công thức =19500/1.1/26300 nói rõ đã bỏ VAT.
+    tvat = bool(re.search(r'/\s*1\.(1|08|05)(?![\d])', ct))
+    # Nhân ngược lại tỷ giá để lấy về giá VNĐ mà nhà cung cấp thật sự chào.
+    return gia_hien * ty, ty, tvat
+
 print('⚠  GHI THẬT' if GHI else '○  CHẠY THỬ — thêm --ghi để ghi thật')
 print(f'   Dự án {MA_DA} · {TEN_TEP}\n')
 
@@ -92,12 +128,19 @@ if duyet == 0:
 
 # ── Bóc ─────────────────────────────────────────────────────────────────────
 wb = openpyxl.load_workbook(TRK, data_only=True)
+# 25/08/2026 — mở THÊM bản giữ công thức. Tiêu đề cột có thể nói dối, công thức
+# thì không: ô O12 sheet "Giải tình MCL" ghi tiêu đề "Đơn giá trước VAT (VNĐ/KG)"
+# nhưng công thức là =19300/1.1/26300, tức giá đã quy sang USD. Anh Hưng chỉ ra:
+# Ngọc Hiếu là đơn vị NỘI ĐỊA, chào VNĐ — 19.300 đ/kg mới là giá thật.
+wb_ct = openpyxl.load_workbook(TRK, data_only=False)
 rows, thieu_ten, bo_qua_item = [], collections.Counter(), collections.Counter()
+sua_theo_ct = collections.Counter()   # ô nào bị công thức lật lại loại tiền
 bo_qua_cot = collections.Counter()
 so_dot = 0
 
 for s in wb.sheetnames:
     ws = wb[s]
+    ws_ct = wb_ct[s]
     if 'BID ANALYSIS' not in str(ws.cell(1, 1).value or '').upper():
         continue
     so_dot += 1
@@ -163,16 +206,32 @@ for s in wb.sheetnames:
                 bo_qua_item[item[:40]] += 1     # dòng Tổng, tiêu đề, ô gộp… không nối được
                 continue
             tt_val = ws.cell(r, c_tt).value if c_tt else None
+
+            # CÔNG THỨC THẮNG TIÊU ĐỀ. Ô nào CHIA cho tỷ giá thì con số hiện ra là
+            # ngoại tệ, dù tiêu đề ghi gì; giá NCC thật sự chào là số VNĐ trước đó.
+            dg_thuc, tien_thuc, tg_thuc = float(dg), tien, ty_gia
+            vnd, ty, tvat = doc_cong_thuc(ws_ct.cell(r, c).value, dg)
+            if vnd is not None:
+                dg_thuc, tien_thuc, tg_thuc = vnd, 'VND', ty
+                if tvat:
+                    truoc_vat = True
+                sua_theo_ct[f'{s}|{get_column_letter(c)}'] += 1
+
             rows.append((
                 MA_DA, TEN_TEP, s, r, get_column_letter(c), item, ten,
                 json.dumps(ma or [], ensure_ascii=False), khop,
                 (str(ws.cell(r, c_pv).value).strip() if c_pv and ws.cell(r, c_pv).value else None),
-                float(dg),
+                dg_thuc,
                 float(tt_val) if isinstance(tt_val, (int, float)) else None,
-                tien, co_so, truoc_vat, ' '.join(tieu_de.split()), hang, ty_gia,
+                tien_thuc, co_so, truoc_vat, ' '.join(tieu_de.split()), hang, tg_thuc,
             ))
 
 print(f'   quét {so_dot} đợt · bóc {len(rows)} dòng giá\n')
+if sua_theo_ct:
+    print(f'   ⚑ công thức lật lại loại tiền ở {sum(sua_theo_ct.values())} ô '
+          f'(tiêu đề nói một đằng, công thức một nẻo):')
+    for k, n in sua_theo_ct.most_common():
+        print(f'        {k} × {n}')
 
 k = collections.Counter(r[8] for r in rows)
 print(f'   nối được mã NCC : {k["KHOP"]}')
@@ -208,7 +267,11 @@ if GHI:
         thanh_tien=EXCLUDED.thanh_tien, tien_te=EXCLUDED.tien_te,
         co_so=EXCLUDED.co_so, truoc_vat=EXCLUDED.truoc_vat,
         tieu_de_cot=EXCLUDED.tieu_de_cot, xep_hang=EXCLUDED.xep_hang,
-        ty_gia=EXCLUDED.ty_gia, nghi_van=NULL, nap_luc=now()
+        ty_gia=EXCLUDED.ty_gia, nghi_van=NULL, nap_luc=now(),
+        -- Nạp lại có thể LẬT loại tiền của một dòng (công thức thắng tiêu đề).
+        -- Dòng lật từ USD sang VNĐ mà còn giữ tỷ giá đã áp thì phạm ràng buộc
+        -- "không quy đổi hai lần" và huỷ cả mẻ. Bỏ tỷ giá áp, chốt lại sau.
+        ty_gia_ap_dung=NULL
     """, rows)
     cn.commit()
     cur.execute('SELECT count(*) FROM da_bao_gia_chi_tiet WHERE du_an=%s', (MA_DA,))

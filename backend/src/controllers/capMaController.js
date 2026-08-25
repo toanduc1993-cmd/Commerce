@@ -140,6 +140,16 @@ async function capNhatCapMa(req, res, next) {
     const maCu = truoc?.ma_chot || null;
 
     const nguoi = req.user?.username || req.user?.email || 'khong-ro';
+
+    // Cùng lý do như duyệt hàng loạt: mã phải CÓ THẬT trong "MatCode" trước khi
+    // bảng đề xuất trỏ vào nó. Mã người chọn từ sổ có sẵn thì ghiVaoMatCode
+    // không tạo trùng — nó kiểm tồn tại trước.
+    if (trangThai === 'DA-DUYET') {
+      const [d0] = await prisma.$queryRaw`
+        SELECT ten_vat_tu, cum FROM da_cap_ma_de_xuat WHERE du_an = ${duAn} AND item = ${item}`;
+      await ghiVaoMatCode(maChot, d0?.ten_vat_tu || item, d0?.cum);
+    }
+
     const n = await prisma.$executeRaw`
       UPDATE da_cap_ma_de_xuat
          SET ma_chot = ${maChot}, trang_thai = ${trangThai}, ghi_chu = ${ghiChu},
@@ -148,11 +158,7 @@ async function capNhatCapMa(req, res, next) {
        WHERE du_an = ${duAn} AND item = ${item}`;
     if (!n) return res.status(404).json({ error: `Không thấy item ${item}` });
 
-    if (trangThai === 'DA-DUYET') {
-      const [d] = await prisma.$queryRaw`
-        SELECT ten_vat_tu, cum FROM da_cap_ma_de_xuat WHERE du_an = ${duAn} AND item = ${item}`;
-      await ghiVaoMatCode(maChot, d?.ten_vat_tu || item, d?.cum);
-    } else if (maCu) {
+    if (trangThai !== 'DA-DUYET' && maCu) {
       // Bỏ duyệt / từ chối thì phải gỡ luôn mã khỏi danh mục, không để lại mã mồ côi.
       // CHỈ gỡ mã do chính đợt cấp này sinh ra và CHƯA ai dùng — mã đã khoá, không xoá bừa.
       await goMaNeuChuaDung(maCu);
@@ -182,12 +188,19 @@ async function duyetHangLoatCapMa(req, res, next) {
       const [da] = await prisma.$queryRaw`
         SELECT "matCode" FROM "MatCode" WHERE "matCode" = ${d.ma_de_xuat}`;
       if (da) { bo.push({ item: d.item, ma: d.ma_de_xuat, vi: 'mã đã tồn tại' }); continue; }
+      // 25/08/2026 — TẠO MÃ TRƯỚC, CHỐT SAU. Trước đây ngược lại, mà mỗi
+      // $executeRaw của Prisma tự commit riêng, nên giữa hai lệnh có một khoảnh
+      // khắc bảng đề xuất trỏ vào mã CHƯA tồn tại trong "MatCode". Nếu
+      // ghiVaoMatCode hỏng giữa chừng thì tham chiếu treo đó nằm lại vĩnh viễn.
+      // Đảo thứ tự: hỏng ở bước sau thì cùng lắm thừa một mã trong danh mục —
+      // mã thật, vô hại — chứ không để lại dòng trỏ vào hư không.
+      // Chốt da_cap_ma_chot_phai_co_that bắt đúng lỗi này.
+      await ghiVaoMatCode(d.ma_de_xuat, d.ten_vat_tu, d.cum);
       await prisma.$executeRaw`
         UPDATE da_cap_ma_de_xuat
            SET ma_chot = ${d.ma_de_xuat}, trang_thai = 'DA-DUYET',
                nguoi_duyet = ${nguoi}, duyet_luc = ${new Date()}
          WHERE du_an = ${duAn} AND item = ${d.item} AND trang_thai = 'CHO-DUYET'`;
-      await ghiVaoMatCode(d.ma_de_xuat, d.ten_vat_tu, d.cum);
       ok += 1;
     }
     res.json({ ok: true, soDuyet: ok, boQua: bo });

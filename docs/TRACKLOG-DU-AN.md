@@ -179,6 +179,272 @@ bao giờ khớp. Đã thêm lớp khớp nới bỏ chiều mác, nhưng chỉ 
 
 ---
 
+## Dự án 090 + 095 — các bước 24–25/08/2026
+
+Ghi bù: mấy đợt dưới đây đã chạy thật nhưng tôi QUÊN ghi tracklog ngay lúc làm.
+Anh Hưng phải nhắc. Đây đúng là quy tắc "luôn luôn ghi tracklog khi nạp danh mục
+mới" mà tôi tự lưu vào bộ nhớ rồi vẫn bỏ sót.
+
+### Bước 2 · Báo giá 090 — XONG 24/08
+19 tên NCC (18 anh Hưng duyệt, 1 treo là cột chào chung `HANOIS/VINAS`).
+Nạp **220 dòng giá** · 15 đợt · 135 item · 210 nối được mã NCC · toàn VNĐ.
+80 ô KHÔNG nạp: 78 ô sheet `Sàn nhựa Đại Việt` tổ chức theo MÃ BẢN VẼ
+(`13105R-R001-Z301-000`) chứ không theo mã PR.
+
+### Bước 3 · Cấp mã — XONG PHẦN MÁY 24-25/08
+095: 331/364 · 090: 128/407. Kho mã 9.871 → 10.117 → **10.044** sau khi gộp.
+Gộp **73 mã trùng** do chính đợt cấp sinh ra, chụp lại ở `_backup_matcode_gop_20260824`.
+Tha 7 mã: ISO4014 (ren một phần) ≠ DIN933/ISO4017 (ren suốt), là hàng khác.
+
+### Bước 4 · Tỷ giá — XONG 24-25/08
+1 USD = 26.500. Phương án (b): thêm cột VNĐ suy ra, GIỮ NGUYÊN số ngoại tệ gốc.
+842→849 dòng VNĐ · 161 dòng USD quy đổi · **57 dòng TREO** (cột lẫn hai loại tiền).
+25/08 bổ sung: ưu tiên tỷ giá SẴN CÓ trong nguồn, chưa có mới áp 26.500.
+
+### Bước 5 · Tách + OCR hợp đồng — XONG 25/08
+229 hợp đồng duy nhất (khử trùng sha256 từ 900 bản vật lý) · **3.421 trang** ·
+OCR tesseract `-l vie --psm 6` 300dpi JPEG · 6.926.023 ký tự · 10,4 phút · 0 lỗi.
+Đích `~/Desktop/HOP-DONG-NOTEBOOKLM/` — NGOÀI kho mã nguồn vì kho công khai.
+**Cảnh báo phạm vi**: chỉ 1.424/3.092 tài liệu nằm trong `mua-hang`; 64-77 hợp đồng
+CHỈ có ở `00-RAW/MUA-HANG/tu-synology` và `01-XU-LY/mua-hang/notebooklm-batches`.
+
+### Bước 6 · Lấy tên từ SỔ KẾ TOÁN — XONG 25/08
+**Đây là bài học đắt nhất của hai ngày.** Tôi báo "7.159 mã không có tên, không
+cứu được" — SAI. Tôi chỉ kiểm bảng `da_phieu_nhap_ke_toan` (546 dòng, RIÊNG dự án
+095) rồi kết luận cho cả 7.159, và **chưa từng mở sổ kế toán thật**.
+
+Anh Hưng bác: *"toàn bộ vật tư ở kho kế toán cấp đều có mã của kế toán, nếu không
+thì kế toán đã không thể xử lý thanh toán được, em báo không có mã là vô lý"*.
+
+Sổ thật: `00.DATA/KE-TOAN/CT NK theo NCCCT VT.xlsx` — BẢNG KÊ PHIẾU NHẬP từ
+01/01/2022, **17.244 dòng · 8.702 mã · 0 mã thiếu tên · 0 mã hai tên**.
+Điền được **5.323 tên** (74,4% của 7.159).
+
+| | trước | sau |
+|---|---:|---:|
+| đã lên bảng 5 nguồn | 1.800 · 17,9% | **4.577 · 45,6%** |
+| có tên, vân tay chưa đọc | 1.085 | 3.631 |
+| vẫn không tên | 7.159 · 71,3% | **1.836 · 18,3%** |
+
+Ba cách khớp, mỗi mã chỉ nhận khi khớp DUY NHẤT:
+nguyên văn (5.250) · đệm đuôi số `.01`→`.001` (73) · chữ `O`↔số `0`.
+Hai cách sau lấy từ đợt đối chiếu 17/08 của phòng TM
+(`03.BAO-CAO/DOI-CHIEU-MA-VAT-TU-3-NGUON-20260817.xlsx`) — tệp đó đã đo được
+154 mã lệch cách viết theo đúng hai kiểu này, và xác nhận độc lập con số 8.702.
+
+### Bước 7 · Đẩy mã về dòng PR — XONG 25/08
+Lỗ hổng: cấp mã xong ghi vào bảng nối nhưng KHÔNG ghi ngược `PrDetail."matCode"`,
+mà màn hình vật tư đọc PrDetail. Đẩy **258 dòng** (090: 0→140 · 095: 320→438).
+
+
+### Bước 8 · VÉT TÊN CHO 1.836 MÃ CUỐI — XONG 25/08
+
+Anh Hưng nhắc **lần thứ ba**: *"1836 mã còn lại lấy từ đâu được nữa không, nếu
+không thì làm NGOẠI LỆ đi em."* Hai lần trước tôi báo "không có" rồi để đó —
+đó mới là cái sai, không phải con số.
+
+**Truy gốc trước, không quét mù.** Cả 1.836 mã vào CSDL ngày 22/08 từ
+`mat_code_xref_FINAL.csv`. Trong tệp đó chúng có ĐÚNG MỘT cờ `in_three_way_xref=Y`;
+`name_kho`, `name_ketoan`, `name_reconcile` đều rỗng; không tồn kho, không giá trị.
+Tệp nền không bao giờ có tên cho chúng. (`name_reconcile` cũng không phải cột tên —
+nó chứa `EXACT`. Đã kiểm chứ không đoán.)
+
+**Quét từng ô toàn vault.** 10.540 tệp · 4,9 GB · 12 luồng · 9,4 phút · 14 tệp lỗi.
+`.xlsx/.xlsm` openpyxl · `.xls` xlrd 2.0.2 · `.csv/.tsv/.txt/.json` regex.
+86.158 dòng bắt được. Nguồn chính hoá ra là **danh mục vật tư gốc của phòng Sản
+xuất** ở `00-RAW/SAN-XUAT/.../25-VPI-I-103/1. DNC Vat Tu` và `I-070` — 1.616 mã.
+
+**Bốn bẫy phải vá giữa đường:**
+1. `Ð` U+00D0 (ETH) là bản mojibake của `Đ` U+0110, **khác ký tự**. Không thay thì
+   `VTS.ÐCSC.70` và 9 mã nữa chuẩn hoá ra rỗng, mất hẳn khỏi phép tìm.
+2. Cột `prefix` nằm ngay cạnh cột mã trong mọi bảng → `BAH` bị nhận làm tên của
+   `BAH.AMUA.001`. Phải loại ô trùng tiền tố của chính mã đó.
+3. **Nhãn nhóm** đội lốt tên: "Bu lông - ốc vít" bám 556 mã, "Vật liệu phụ" 331,
+   `new_code` 134. Nhận ra bằng SỐ MÃ nó bám vào chứ không bằng danh sách chép tay —
+   đo được 1.784 tên bám đúng 1 mã (tên thật), 15 tên bám ≥5 mã (nhãn nhóm).
+   Khoảng 2-3 mã thì ngược lại, gần như đều là tên thật bị trùng vì một vật tư
+   đang mang hai mã.
+4. **Tên nở từ tiền tố**: "Dụng hàn" cho `DH.*`, "Vật liệu thầu" cho `VLT.*`.
+
+**Hai phép kiểm chéo, và cái thứ nhất thì DỞ.**
+Phép 1 — cụm trong mã có phải viết tắt của tên không: chỉ 69% khớp, và soi tay
+thì phần lớn "lệch" là do phép kiểm sai chứ không phải tên sai (`M075` là "75mm",
+số 0 đệm; `SP006159` là số thứ tự chứ không phải viết tắt; tên tiếng Anh cho cụm
+viết tắt tiếng Việt). Vá lại còn 375 lệch — vẫn quá nhiều báo động nhầm. **Không
+dùng phép này để quyết.**
+Phép 2 — so ĐẦU TÊN với anh em cùng cụm đã có tên: 57 xung đột. Cái này dùng được,
+nhưng nhược điểm đã biết là nó báo nhầm với **cặp Việt–Anh** ("Ê cu M8" ↔ anh em
+"Hex nut M16" là một thứ) — đúng cái quy luật rút ra sáng cùng ngày. Nên nó chỉ
+ĐẨY SANG SỔ NGOẠI LỆ, không tự loại.
+
+**Kết quả.**
+
+| | trước | sau |
+|---|---:|---:|
+| mã có tên | 8.227 | **9.966** |
+| mã không tên | 1.836 | **97** |
+| bảng tra chéo 5 nguồn | 5.062 | **5.772** |
+| Huyến lên bảng | 4.190 | **4.896** |
+| vân tay đọc được | 4.190 | 4.657 |
+
+97 mã còn lại **đều nằm trong sổ ngoại lệ**, mỗi mã một lý do — chốt trong giao
+dịch từ chối commit nếu còn dù một mã trống mà không có mặt trong sổ:
+`XUNG-DOT` 57 · `KHONG-NGUON` 31 · `TRANH-CHAP` 9.
+Chụp lại ở `_backup_matcode_ten_20260825` trước khi ghi.
+
+Xem trên màn: `/check-ma` → "Sổ ngoại lệ — mã đã vét hết nguồn mà vẫn không có tên".
+API `GET /api/v1/check-ma/ngoai-le-ten`.
+
+
+
+### Bước 9 · Sơ đồ quy trình — VẼ SAI LẦN ĐẦU 25/08
+
+Dựng sơ đồ mua hàng từ `Sidebar.tsx` → ra 6 bước. **Sai.** Anh Hưng bác ngay:
+*"quy trình mua hàng anh nhớ không phải 6 bước."*
+
+Quy trình chính thức **12 bước**, văn bản `IBS HI-QT19-TM` V00 04/7/2024.
+Menu phần mềm là cách bày màn hình, không phải quy trình nghiệp vụ.
+
+**Bẫy để đời:** hỏi về quy trình thì mở văn bản QT/WIP trong vault, đừng suy từ
+mã nguồn. Mã nguồn trả lời được "phần mềm đang làm gì", KHÔNG trả lời được
+"công ty quy định làm gì". Đây là lần thứ ba trong hai ngày tôi đo trên một
+proxy hẹp rồi kết luận cho cái rộng — hai lần trước là đơn giá Ngọc Hiếu và
+tên kế toán.
+
+Nguồn đã đọc: QT19-TM · WIP-06-QS Rev 06 · QT25-TM · Sơ đồ 15 mốc của anh Đức ·
+thư mục biểu mẫu SOP 2025. Tệp ra: `docs/so-do-quy-trinh-mua-sam.html`.
+
+
+
+### Bước 10 · Mã kho còn trống — 25/08
+
+Hai lỗ hổng nữa, cùng một bệnh: **mã có rồi nhưng không đi tới đích**.
+
+- **A**: `da_cap_ma_de_xuat.ma_chot` không đổ sang `da_noi_item_matcode.mat_code`.
+  19 mã 095 đã `DA-DUYET` nằm chết. 095: 438 → 457.
+- **B**: 105 dòng `DA-UNG-VIEN` treo ở bảng nối, mà `/cap-ma` đọc bảng đề xuất →
+  **vô hình cả hai màn**. Chép sang với loại mới `NHIEU-UNG-VIEN`.
+
+**Bẫy**: cột `ung_vien` có hai định dạng — 090 ghi JSON, 095 ghi thô ngăn bằng `|`.
+Cùng một cột, hai bộ nạp, hai kiểu dữ liệu.
+
+**Bẫy**: `da_noi_chinh_thuc_phai_co_ma` bắt `ket_qua ∈ {NOI-DUY-NHAT, CAP-MOI}`
+ĐÚNG BẰNG `mat_code IS NOT NULL`. Dùng `COALESCE` giữ `CHUA-CO-MA` mà điền mã là
+vi phạm — ràng buộc chặn đúng ngay lần chạy đầu.
+
+Nay 0 dòng PR trống mã bị vô hình; chốt trong giao dịch canh điều đó.
+
+
+
+### Bước 11 · Máy TỰ cấp mã — 995/995 · 25/08
+
+Anh Hưng chốt cách làm: **máy tự cấp, không đẩy việc sang anh**. Chưa có luật thì
+đẻ ngoại lệ; có luật thì phải chọn, không được treo.
+
+**Ba cặp tương đương thép hình anh Hưng cho** — vá vào `lib_van_tay.py`:
+`U≡C · H≡I · L≡V`. Gộp xong lộ ra **10 cặp mã trùng thật**, và sửa luôn hai lỗi
+cũ: `thep l` nuốt "cáp thép lõi", `thep i` nuốt "dây thép inox".
+
+**Bẫy quan trọng nhất của đợt này** — ba lỗi tôi tự gây, chốt CSDL bắt được:
+1. Duyệt mã bằng `UPDATE` thô, bỏ qua `ghiVaoMatCode` → 190 tham chiếu treo.
+   Luồng chuẩn: MatCodeMap → MatCode → mới chốt.
+2. `da_cap_ma_dung_khuon` bắt đuôi mã toàn số, SAI với 1.711/10.063 mã thật.
+   Khuôn chữ là công cụ sai cho dữ liệu lịch sử — bất biến đúng là **"mã phải có
+   thật trong sổ"**, cài bằng CONSTRAINT TRIGGER DEFERRABLE.
+3. Ghi `ma_chot` trước, tạo mã sau — mỗi `$executeRaw` của Prisma tự commit nên
+   giữa hai lệnh có khoảnh khắc trỏ vào hư không. Phải đảo thứ tự.
+
+**Bẫy thứ tự luật**: sổ ngoại lệ tra ở cuối hàm nên nhánh yếu nổ trước và nuốt
+mất. Ngoại lệ phải THẮNG phỏng đoán mơ hồ nhưng THUA luật kích thước.
+
+Kết quả: 090 140→**437/437** · 095 438→**558/558** · chờ duyệt 398→**0**.
+
+### Bước 12 · OCR lại có xoay trang — 25/08
+
+Con số nghiệm thu "1.022 ký tự/trang" tôi báo hôm trước là **trung bình theo TỆP**,
+không phải theo trang; theo trang thấp nhất là 77. Và đếm ký tự đo **ngược** chất
+lượng — trang rác dài hơn trang tốt vì đường kẻ bảng đọc nghiêng đẻ ra dấu `|`.
+Phép đo đầu còn tính nhầm hợp đồng **tiếng Anh** là rác.
+
+Dò hướng từng trang bằng OSD, xoay, chạy cả `psm 6` lẫn `psm 1`, giữ bản tốt hơn.
+**1.246/3.421 trang phải xoay · rác 37,8% → 7,4%** · 19,4 phút · 0 lỗi.
+
+
+---
+
+## Sổ ngoại lệ gán cụm — dựng 25/08/2026
+
+Bảng `ngoai_le_cum_vat_tu`. Dùng khi vật tư **không có con số nào để suy cụm**.
+
+**Ranh giới, đừng lẫn:**
+- **LUẬT** — suy từ CON SỐ, đúng cho cả cỡ chưa gặp bao giờ.
+  `L100x100x8 → VLC.L100` · `SHS120x60 → VLC.HO120` · `Thread rod M20 → BL.RE20`
+  Luật viết vào `de_xuat_cap_ma_20260823.py`, **không** nhét vào bảng ngoại lệ.
+- **NGOẠI LỆ** — chỉ nhận ra bằng TỪ KHOÁ. `cóc cáp → VLP.CKCA` · `tăng đơ → VLP.TDCA`
+
+Thêm ngoại lệ: sửa `backend/scripts/nap_ngoai_le_cum_20260825.sql` rồi chạy lại.
+Script tự chốt: cụm nào không có thật trong sổ mã thì huỷ cả mẻ.
+
+**Đợt 25/08 chuyển được 5 nhóm từ "ngoại lệ" THÀNH LUẬT** — thép hình L,
+thép hộp, thanh ren, và nới hai luật tấm/ống. Đó là hướng đúng: gặp nhóm mới
+thì hỏi trước "có con số nào suy được không", có thì viết luật.
+
+### Bẫy chữ `đ` — mất 24 dòng trong im lặng
+`đ` (U+0111) **không tách được** như dấu thanh; nó là chữ cái riêng. Dùng
+`unicodedata.normalize('NFD', x).encode('ascii','ignore')` thì nó bị **xoá hẳn**:
+
+```
+'tăng đơ'   → 'tang o'    (không phải 'tang do')
+'đai chằng' → 'ai chang'
+```
+
+Mọi từ khoá có `đ` trượt hết mà không báo lỗi. Cách đúng — hai thư viện
+`lib_van_tay` và `lib_suy_cum` đã làm từ đầu: lọc ký tự loại `Mn` rồi
+`.replace('đ','d')`.
+
+---
+
+### Thống kê ngoại lệ → rút luật mới — 25/08/2026
+
+Anh Hưng: *"thống kê ngoại lệ rồi xây dựng nguyên tắc mới theo các ngoại lệ
+trùng lặp"*. Đây là vòng đầu tiên chạy đủ: đo → tìm chỗ trùng → rút luật → vá.
+
+**Đo.** 28 dòng ngoại lệ, chỉ **13 dòng có công**, phủ **24 item**. 15 dòng nằm im.
+
+**Chỗ trùng lặp.** Không phải trùng ngẫu nhiên — **5 trong 13 dòng có công là CẶP
+VIỆT–ANH của cùng một vật tư**, mỗi cặp do hai lần vấp khác nhau sinh ra:
+
+| cụm | dòng tiếng Việt | dòng tiếng Anh |
+|---|---|---|
+| `VLP.DDVP` | dai chang | polyme belt |
+| `BL.CHCH`  | chot che  | cotter pin |
+| `BT`       | (bậc thang) | ladder rung |
+| `VLP.TDCA` | tang do   | turnbuckle |
+| `LOXO`     | (lò xo)   | spring |
+
+**Luật rút ra.** Hồ sơ IBSHI trộn hai thứ tiếng trong CÙNG một bảng kê — người
+nhập gõ "chốt chẻ" hay "cotter pin" tuỳ tay. Nên **mỗi ngoại lệ phải có cặp
+song ngữ**, không được để một chiều.
+
+**Vá.** Soát 28 dòng → **9 cụm mới chỉ có từ tiếng Việt**. Thêm 10 từ tiếng Anh:
+`shackle` (ma ni) · `wire rope` + `steel cable` (cáp thép) · `wire rope clip`
+(cóc cáp) · `foam` (xốp) · `parallel key` (then) · `grating clip` (kẹp sàn) ·
+`plate clamp` (kẹp tôn) · `chain link` (lưới B40) · `mesh` (lưới).
+Sổ ngoại lệ **28 → 38 dòng / 18 cụm · 0 cụm còn một chiều**.
+
+**Đo lại sau khi vá — KHÔNG được lợi gì hôm nay.** Chạy lại máy đề xuất cho cả
+hai dự án: vẫn đúng **24 item** nhờ ngoại lệ, **10 từ mới bắt 0 dòng** trong 312
+dòng đang treo. Ba từ có mặt thật trong sổ 10.044 mã (`mesh` 11 · `parallel key`
+4 · `foam` 1) nên không phải từ bịa, nhưng đây là **phòng xa cho đợt nạp sau**,
+không phải kết quả. Ghi rõ để lần sau không ai đọc nhầm thành thắng lợi.
+
+**Hai chỗ cố ý KHÔNG làm:**
+- `key` (then), `clip`, `clamp` đứng một mình — quá phổ thông, bắt nhầm nhiều hơn
+  bắt đúng. Chỉ nhận cụm đủ dài: `parallel key`, `grating clip`, `plate clamp`.
+- `mesh` để `CUM-MO-HO` chứ không `CHAC` — sổ tách ít nhất ba loại lưới
+  (`VLC.LUOI` lưới sắt · `VLC.LB40` B40 · lưới dập giãn `TDGI`), gán thẳng dễ sai loại.
+
+
 ## Checklist chép cho dự án sau
 
 Chép nguyên khối này, thay `<mã>`, tick dần.

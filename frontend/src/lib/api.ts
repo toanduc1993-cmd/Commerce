@@ -1886,9 +1886,18 @@ export interface BaoGiaDong {
   tienTe: string | null;
   coSo: string | null;
   truocVat: boolean | null;
+  /** Tỷ giá NHÀ CUNG CẤP tự quy trong báo giá của họ (đọc từ tiêu đề cột). */
   tyGia: number | null;
+  /** Tỷ giá CÔNG TY áp. NULL = dòng nằm ở cột lẫn hai loại tiền, chưa quy đổi. */
+  tyGiaApDung: number | null;
+  /** VNĐ suy ra — cột GENERATED trong CSDL, không ai gõ tay. NULL ≠ 0. */
+  donGiaVnd: number | null;
+  thanhTienVnd: number | null;
   xepHang: number | null;
   nghiVan: string | null;
+  /** Dòng treo — CHƯA CÓ GIÁ. Số vẫn giữ để đối chiếu sổ gốc nhưng không dùng
+   *  làm giá: không so rẻ nhất, không cộng tổng. Anh Hưng bổ sung sau. */
+  chuaCoGia: boolean;
   o: string;
   reNhat: boolean;
   duocChon: boolean;
@@ -1906,6 +1915,8 @@ export interface BaoGiaItem {
   matCode: string | null;
   ketQuaNoi: string | null;
   soNcc: number;
+  soChuaCoGia?: number;
+  soGiaDungDuoc?: number;
   soDot: number;
   coNghiVan: boolean;
   daChon: DaChon | null;
@@ -2092,6 +2103,78 @@ export async function checkMa(q: string): Promise<CheckMaResponse> {
   return apiRequest<CheckMaResponse>(`/api/v1/check-ma?q=${encodeURIComponent(q)}`, {
     headers: getHeaders(),
   }, 20000);
+}
+
+export interface MaChuaPhuDong {
+  matCode: string;
+  name: string | null;
+  prefix: string | null;
+  inKho: boolean | null;
+  onHandQty: number | null;
+  source: string | null;
+  maMoi: string | null;
+  so_phieu_nhap: number;
+}
+export interface MaChuaPhuResponse {
+  loai: 'KHONG-TEN' | 'CHUA-DOC-DUOC';
+  trang: number;
+  moiTrang: number;
+  tong: number;
+  theoTienTo: { prefix: string | null; so_ma: number }[];
+  dong: MaChuaPhuDong[];
+}
+
+/** Danh mục mã CHƯA lên được bảng tra chéo 5 nguồn. */
+export async function fetchMaChuaPhu(
+  loai: 'KHONG-TEN' | 'CHUA-DOC-DUOC',
+  opt: { tienTo?: string; q?: string; trang?: number } = {}
+): Promise<MaChuaPhuResponse> {
+  const p = new URLSearchParams({ loai, trang: String(opt.trang ?? 1) });
+  if (opt.tienTo) p.set('tienTo', opt.tienTo);
+  if (opt.q) p.set('q', opt.q);
+  return apiRequest<MaChuaPhuResponse>(`/api/v1/check-ma/chua-phu?${p}`, {
+    headers: getHeaders(),
+  }, 30000);
+}
+
+export type DoChacTen = 'SUY-CHAC' | 'SUY-THIEU-CO' | 'TRANH-CHAP' | 'KHONG-NGUON';
+
+export interface NgoaiLeTenDong {
+  ma: string;
+  cum: string;
+  ten_suy_ra: string | null;
+  do_chac: DoChacTen;
+  ly_do: string;
+  so_anh_em: number | null;
+  nguon_da_vet: string | null;
+  trang_thai: string;
+  nguoi_duyet: string | null;
+  duyet_luc: string | null;
+  tien_to: string;
+  maMoi: string | null;
+}
+
+export interface NgoaiLeTenResponse {
+  doChac: string;
+  trang: number;
+  moiTrang: number;
+  tong: number;
+  theoDoChac: { do_chac: DoChacTen; so_ma: number }[];
+  theoTienTo: { prefix: string | null; so_ma: number }[];
+  dong: NgoaiLeTenDong[];
+}
+
+/** Sổ ngoại lệ mã không có tên — đã vét hết nguồn mà vẫn không tra ra. */
+export async function fetchNgoaiLeTen(
+  opt: { doChac?: string; tienTo?: string; q?: string; trang?: number } = {}
+): Promise<NgoaiLeTenResponse> {
+  const p = new URLSearchParams({ trang: String(opt.trang ?? 1) });
+  if (opt.doChac) p.set('doChac', opt.doChac);
+  if (opt.tienTo) p.set('tienTo', opt.tienTo);
+  if (opt.q) p.set('q', opt.q);
+  return apiRequest<NgoaiLeTenResponse>(`/api/v1/check-ma/ngoai-le-ten?${p}`, {
+    headers: getHeaders(),
+  }, 30000);
 }
 
 export async function fetchTongQuanMa(): Promise<TongQuanMa> {
