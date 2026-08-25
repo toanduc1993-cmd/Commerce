@@ -56,6 +56,7 @@ function ThanhToanNoiDung() {
     }>
   >([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loi, setLoi] = useState<string | null>(null);
   const [filterMonth, setFilterMonth] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterProject, setFilterProject] = useState<string>('all');
@@ -68,12 +69,18 @@ function ThanhToanNoiDung() {
 
   const reload = async () => {
     setIsLoading(true);
+    setLoi(null);
     try {
       const r = await fetchPaymentSchedules();
       setSchedules(r.data);
       setSummary(r.summary);
     } catch (err) {
       toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoi(
+        `Máy chủ không phản hồi — /api/v1/payment-schedules (${
+          err instanceof Error ? err.message : 'không rõ nguyên nhân'
+        })`
+      );
     } finally {
       setIsLoading(false);
     }
@@ -194,6 +201,10 @@ function ThanhToanNoiDung() {
       eyebrow="Quy trình mua sắm"
       title="Kế Hoạch Thanh Toán"
       subtitle="Lịch thanh toán theo tháng · phương thức T/T, LC, DP · theo dõi hạn L/C."
+      // Chỉ thế cả trang bằng màn lỗi khi CHƯA có dòng nào để bày; đang có bảng
+      // mà lượt làm mới hỏng thì toast là đủ, không nuốt mất dữ liệu cũ.
+      error={schedules.length === 0 ? loi : null}
+      onRetry={reload}
       actions={
         <>
           <div className="w-72">

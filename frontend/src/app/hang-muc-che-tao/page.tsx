@@ -51,6 +51,9 @@ export default function TrangHangMucCheTao() {
   const [duAnId, setDuAnId] = useState('');
   const [hangMucs, setHangMucs] = useState<HangMucCheTao[]>([]);
   const [dangTai, setDangTai] = useState(false);
+  // Lỗi của lượt NẠP (danh sách dự án hoặc danh mục hạng mục). Chỉ gán ở hai
+  // chỗ nạp; các thao tác ghi (thêm/sửa/xoá) vẫn chỉ báo bằng toast như cũ.
+  const [loi, setLoi] = useState<string | null>(null);
   const [dongMoi, setDongMoi] = useState<DongMoi>(DONG_TRONG);
   const [dangSua, setDangSua] = useState<string | null>(null);
   const [nhap, setNhap] = useState<DongMoi>(DONG_TRONG);
@@ -60,31 +63,37 @@ export default function TrangHangMucCheTao() {
   const duAnDangChon = useMemo(() => duAns.find((d) => d.id === duAnId), [duAns, duAnId]);
 
   // ── Nạp danh sách dự án ──
-  useEffect(() => {
-    (async () => {
-      try {
-        // fetchProjects trả thẳng mảng ProjectRow
-        const r = await fetchProjects();
-        const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
-        setDuAns(ds);
-        if (ds.length && !duAnId) setDuAnId(ds[0].id);
-      } catch {
-        toast.error('Không nạp được danh sách dự án');
-      }
-    })();
-    // chỉ chạy một lần khi mở trang
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Tách khỏi useEffect để nút "Thử lại" của khung chung gọi lại được đúng hàm này.
+  const napDuAn = useCallback(async () => {
+    setLoi(null);
+    try {
+      // fetchProjects trả thẳng mảng ProjectRow
+      const r = await fetchProjects();
+      const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
+      setDuAns(ds);
+      // Dạng hàm để không phải phụ thuộc duAnId: vẫn là "chưa chọn thì lấy dự án đầu".
+      setDuAnId((truoc) => truoc || ds[0]?.id || '');
+    } catch {
+      toast.error('Không nạp được danh sách dự án');
+      setLoi('Máy chủ không phản hồi — /api/v1/projects');
+    }
   }, []);
+
+  useEffect(() => {
+    void napDuAn();
+  }, [napDuAn]);
 
   const napHangMuc = useCallback(async (pid: string) => {
     if (!pid) return;
     setDangTai(true);
+    setLoi(null);
     try {
       const r = await fetchHangMucCheTao(pid);
       setHangMucs(r.categories ?? []);
     } catch {
       toast.error('Không nạp được danh mục hạng mục');
       setHangMucs([]);
+      setLoi(`Máy chủ không phản hồi — /api/v1/projects/${pid}/fab-categories`);
     } finally {
       setDangTai(false);
     }
@@ -95,6 +104,12 @@ export default function TrangHangMucCheTao() {
     setKetQuaNhap(null);
     setDangSua(null);
   }, [duAnId, napHangMuc]);
+
+  // Nút "Thử lại": hỏng ở bước nào thì nạp lại đúng bước đó.
+  const thuLai = useCallback(() => {
+    if (!duAnId) void napDuAn();
+    else void napHangMuc(duAnId);
+  }, [duAnId, napDuAn, napHangMuc]);
 
   // ── Thêm một hạng mục ──
   const them = async () => {
@@ -180,6 +195,11 @@ export default function TrangHangMucCheTao() {
   };
 
   return (
+    <>
+      {/* Toaster để NGOÀI AppShell: khi khung chung dựng trạng thái lỗi thì
+          children bị thay, Toaster nằm trong sẽ tháo mất và toast không hiện.
+          Nó là phần tử position:fixed nên chỗ hiện trên màn hình không đổi. */}
+      <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
     <AppShell
       eyebrow="Yêu cầu mua (PR)"
       title="Hạng Mục Chế Tạo"
@@ -217,8 +237,9 @@ export default function TrangHangMucCheTao() {
           <input ref={fileRef} type="file" accept=".xlsx,.xls" onChange={chonFile} className="hidden" />
         </>
       }
+      error={hangMucs.length === 0 ? loi : null}
+      onRetry={thuLai}
     >
-      <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
 
         {/* ── Vùng cuộn ── */}
         <div className="flex-1 overflow-auto min-h-0 space-y-5">
@@ -420,5 +441,6 @@ export default function TrangHangMucCheTao() {
         </div>
       
     </AppShell>
+    </>
   );
 }

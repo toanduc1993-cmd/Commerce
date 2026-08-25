@@ -7,7 +7,7 @@
  * Module này chỉ làm catalog tra cứu mã vật tư từ PrDetail.
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchMaterialCatalog, type MaterialCatalogRow } from '@/lib/api';
@@ -31,23 +31,31 @@ export default function InventoryPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [groupFilter, setGroupFilter] = useState<string>('all');
+  // Lỗi của lượt NẠP danh mục — chỉ gán trong catch của nap(), không gán ở đâu khác.
+  const [loi, setLoi] = useState<string | null>(null);
+
+  const nap = useCallback(async () => {
+    setIsLoading(true);
+    setLoi(null);
+    try {
+      const cat = await fetchMaterialCatalog();
+      setCatalog(cat);
+    } catch (err) {
+      const chiTiet = err instanceof Error ? err.message : 'unknown';
+      toast.error(`Lỗi tải catalog: ${chiTiet}`);
+      setLoi(`Không tải được danh mục vật tư — /api/v1/material-catalog (${chiTiet})`);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!localStorage.getItem('ibshi_authed')) {
       router.push('/login');
       return;
     }
-    (async () => {
-      try {
-        const cat = await fetchMaterialCatalog();
-        setCatalog(cat);
-      } catch (err) {
-        toast.error(`Lỗi tải catalog: ${err instanceof Error ? err.message : 'unknown'}`);
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  }, [router]);
+    void nap();
+  }, [router, nap]);
 
   const groups = Array.from(
     new Set(catalog.map((c) => c.materialGroupCode).filter(Boolean))
@@ -72,6 +80,8 @@ export default function InventoryPage() {
       eyebrow="Dữ liệu chủ"
       title="Danh Mục Vật Tư"
       subtitle="Sổ vật tư gốc — tra mã, quy cách, mác, đơn trọng. Chỉ đọc; tồn kho thời gian thực nằm ở ERP riêng."
+      error={catalog.length === 0 ? loi : null}
+      onRetry={() => void nap()}
       actions={
         <input
           type="search"

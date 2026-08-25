@@ -531,7 +531,11 @@ function LamRoKyThuatNoiDung() {
       const res = await fetchTechThreadsByPR(prId);
       setData(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi tải dữ liệu');
+      setError(
+        `Không tải được nội dung làm rõ kỹ thuật — /api/v1/tech-comments. ${
+          e instanceof Error ? e.message : 'Máy chủ không phản hồi'
+        }`
+      );
     } finally {
       setLoading(false);
     }
@@ -566,6 +570,8 @@ function LamRoKyThuatNoiDung() {
     //   · cột dọc h-screen overflow-hidden; tiêu đề, thẻ đếm và thanh lọc nằm ngoài vùng cuộn
     //     nên luôn thấy (M-04). Trước đây cả trang cao 51.949px — 58 màn hình — cuộn xuống
     //     12% là thanh lọc và nút Tạo RFQ đã ra khỏi màn, muốn lọc lại phải cuộn ngược lên đầu.
+    // 26/08/2026 — error chỉ chuyển lên khung khi CHƯA có gì để bày (!data). Đang xem
+    //   danh sách mà lượt tải lại hỏng thì giữ nguyên bảng; dải đỏ trong thân trang báo là đủ.
     <AppShell
       step="1c"
       eyebrow={
@@ -576,6 +582,8 @@ function LamRoKyThuatNoiDung() {
       title="Làm Rõ Kỹ Thuật"
       subtitle="Các dòng vật tư còn vướng về kỹ thuật, và tiến độ gỡ vướng trước khi hỏi giá."
       variant="fill"
+      error={!data ? error : null}
+      onRetry={load}
       actions={
         summary ? (
           <a href={`/bao-gia?prId=${prId}`} className="btn btn-primary">
@@ -696,7 +704,10 @@ function LamRoKyThuatNoiDung() {
           </div>
         )}
 
-        {!loading && prId && !error && data && (
+        {/* 26/08/2026 — bỏ `!error` khỏi điều kiện này. Có nó thì đang xem danh sách
+            mà lượt tải lại hỏng là bảng, thẻ đếm và biểu mẫu BIẾN MẤT sạch, chỉ còn
+            dải đỏ. Lỗi khi đã có dữ liệu thì báo bên cạnh, không được nuốt dữ liệu. */}
+        {!loading && prId && data && (
           <>
             {data.rows.length === 0 ? (
               // Chưa ai nêu yêu cầu nào. KHÔNG dùng dấu tích xanh: 'xong rồi' và

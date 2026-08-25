@@ -108,6 +108,10 @@ export default function TrangPhanBoCheTao() {
   const [dongs, setDongs] = useState<DongPhanBo[]>([]);
   const [dangTai, setDangTai] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
+  // Chỉ gán trong catch của hai lượt NẠP (danh sách dự án, lưới phân bổ).
+  // TUYỆT ĐỐI không gán từ catch của luu() — ghi hỏng thì toast là đủ, không
+  // được xoá trắng lưới đang có dữ liệu.
+  const [loi, setLoi] = useState<string | null>(null);
 
   const [sua, setSua] = useState<Map<string, OSua>>(new Map());
   const [dangChonO, setDangChonO] = useState<{ dong: DongPhanBo; cot: CotHangMuc } | null>(null);
@@ -131,27 +135,35 @@ export default function TrangPhanBoCheTao() {
   const duAnDangChon = useMemo(() => duAns.find((d) => d.id === duAnId), [duAns, duAnId]);
 
   // ── Nạp danh sách dự án ──
-  useEffect(() => {
-    (async () => {
-      try {
-        const r = await fetchProjects();
-        const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
-        setDuAns(ds);
-        if (ds.length) setDuAnId((cu) => cu || ds[0].id);
-      } catch {
-        toast.error('Không nạp được danh sách dự án');
-      }
-    })();
+  const napDuAn = useCallback(async () => {
+    setLoi(null);
+    try {
+      const r = await fetchProjects();
+      const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
+      setDuAns(ds);
+      if (ds.length) setDuAnId((cu) => cu || ds[0].id);
+    } catch (e) {
+      toast.error('Không nạp được danh sách dự án');
+      setLoi(
+        `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/projects`
+      );
+    }
   }, []);
+
+  useEffect(() => {
+    void napDuAn();
+  }, [napDuAn]);
 
   // ── Nạp lưới ──
   const napLuoi = useCallback(async (pid: string) => {
     if (!pid) return;
     setDangTai(true);
+    setLoi(null);
     try {
       const r = await fetchLuoiPhanBo(pid);
       if (r.error) {
         toast.error(r.error);
+        setLoi(`${r.error} — /api/v1/projects/${pid}/fab-allocations`);
         setHangMucs([]);
         setDongs([]);
         return;
@@ -170,8 +182,11 @@ export default function TrangPhanBoCheTao() {
           ),
         }))
       );
-    } catch {
+    } catch (e) {
       toast.error('Không nạp được lưới phân bổ');
+      setLoi(
+        `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/projects/${pid}/fab-allocations`
+      );
       setHangMucs([]);
       setDongs([]);
     } finally {
@@ -421,6 +436,8 @@ export default function TrangPhanBoCheTao() {
         </>
       }
       variant="fill"
+      error={dongs.length === 0 ? loi : null}
+      onRetry={() => (duAnId ? void napLuoi(duAnId) : void napDuAn())}
       actions={
         <>
           <select

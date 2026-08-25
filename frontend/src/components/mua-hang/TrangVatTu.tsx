@@ -312,6 +312,9 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showCreateRfqModal, setShowCreateRfqModal] = useState(false);
   const [isUsingMock, setIsUsingMock] = useState(false);
+  // Lỗi của lượt NẠP danh sách PR. Chỉ gán trong reloadPrs — không gán từ các
+  // thao tác ghi (tải tệp lên, cập nhật mua sắm): ghi hỏng thì toast là đủ.
+  const [loiNap, setLoiNap] = useState<string | null>(null);
 
   // Điều khiển REV columns — lift lên page để dùng ở toolbar bar chính
   const [showAllRevs, setShowAllRevs] = useState(false);
@@ -361,6 +364,8 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
   // ─── Reload PR data từ backend (dùng cho cả mount và sau update) ────────
   const reloadPrs = async () => {
     if (typeof window === 'undefined' || !localStorage.getItem('ibshi_authed')) return;
+    setIsLoading(true);
+    setLoiNap(null);
     try {
       const token = localStorage.getItem('ibshi_token');
       const res = await fetch(`${API_URL}/api/v1/prs`, {
@@ -371,9 +376,18 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
       const d = await res.json();
       if (d.success && Array.isArray(d.data)) {
         setPrs(d.data);
+      } else {
+        setLoiNap(
+          d?.error
+            ? `Máy chủ báo lỗi: ${d.error} — /api/v1/prs`
+            : 'Máy chủ trả dữ liệu không đọc được — /api/v1/prs'
+        );
       }
     } catch {
-      /* backend offline — giữ array hiện tại */
+      /* backend offline — giữ array hiện tại, chỉ dựng dải báo lỗi */
+      setLoiNap('Máy chủ không phản hồi — /api/v1/prs');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -897,6 +911,28 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
         {tableFilters.activeCount > 0 && (
           <div className="border-b border-slate-200 bg-white px-4 py-1.5 shrink-0">
             <ActiveFilterChips filters={tableFilters} />
+          </div>
+        )}
+
+        {/* ── Dải báo lỗi nạp — nằm TRÊN bảng, không thay chỗ của bảng, để dữ
+            liệu cũ (nếu có) vẫn còn nguyên mà người dùng vẫn biết máy đang hỏng ── */}
+        {loiNap && (
+          <div
+            role="alert"
+            className="border-b border-red-200 bg-red-50 px-4 py-1.5 shrink-0 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[15px] text-red-600">error</span>
+            <span className="text-[11px] text-red-700">
+              <b className="font-bold">Không tải được dữ liệu</b> — {loiNap}
+            </span>
+            <button
+              type="button"
+              onClick={() => reloadPrs()}
+              className="ml-auto flex items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[13px]">refresh</span>
+              Thử lại
+            </button>
           </div>
         )}
 

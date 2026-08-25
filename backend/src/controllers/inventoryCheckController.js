@@ -31,6 +31,11 @@ async function checkInventoryForPR(req, res, next) {
         itemCode: true,
         matCode: true,
         matCodeSource: true,
+        // 26/08/2026 — hai hệ mã chạy song song và VĨNH VIỄN không hợp nhất:
+        // matCode dấu chấm là khoá kế toán, matCodeMoi gạch nối là khoá hiển thị.
+        // KHÔNG suy matCodeMoi bằng replace(".","-"): đo trên MatCodeMap 10.357 cặp thì
+        // 115 cặp ra sai — Ð (ETH) khác Đ, dấu * đổi thành X, khoảng trắng bị bỏ.
+        matCodeMoi: true,
         itemName: true,
         profile: true,
         grade: true,
@@ -76,6 +81,7 @@ async function checkInventoryForPR(req, res, next) {
         itemCode: d.itemCode,
         matCode: d.matCode,
         matCodeSource: d.matCodeSource,
+        matCodeMoi: d.matCodeMoi,
         itemName: d.itemName,
         profile: d.profile,
         grade: d.grade,

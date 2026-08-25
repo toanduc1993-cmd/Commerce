@@ -80,11 +80,16 @@ export default function BaoGiaDuAnPage() {
 
   const nap = useCallback(async () => {
     setDangTai(true);
+    setLoi(null);
     try {
       setD(await fetchBaoGiaDuAn(duAn));
       setLoi(null);
     } catch (e) {
-      setLoi(e instanceof Error ? e.message : 'Không tải được báo giá');
+      setLoi(
+        `Máy chủ không phản hồi — /api/v1/bao-gia-du-an (${
+          e instanceof Error ? e.message : 'không rõ nguyên nhân'
+        })`
+      );
     } finally {
       setDangTai(false);
     }
@@ -257,6 +262,10 @@ export default function BaoGiaDuAnPage() {
       }
       loading={dangTai && !d}
       loadingText="Đang tải báo giá…"
+      // !d là bắt buộc: `loi` còn mang cả lỗi lưu lựa chọn NCC — treo thẳng lên
+      // AppShell thì chốt NCC hỏng một lần là mất luôn bảng đang làm dở.
+      error={!d ? loi : null}
+      onRetry={nap}
       toolbar={
         <div className="flex items-center gap-1" role="tablist">
           {([

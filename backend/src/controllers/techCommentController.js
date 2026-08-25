@@ -45,6 +45,10 @@ async function listThreadsByPR(req, res, next) {
       select: {
         id: true,
         itemCode: true,
+        // 26/08/2026 — màn Làm rõ kỹ thuật trước đây không hiện mã kho, người đọc
+        // phải tự nhớ dòng PR nào ứng với mã nào. Dữ liệu đã có sẵn 995/995.
+        matCode: true,
+        matCodeMoi: true,
         itemName: true,
         profile: true,
         grade: true,
@@ -71,6 +75,8 @@ async function listThreadsByPR(req, res, next) {
       return {
         prDetailId: d.id,
         itemCode: d.itemCode,
+        matCode: d.matCode,
+        matCodeMoi: d.matCodeMoi,
         itemName: d.itemName,
         profile: d.profile,
         grade: d.grade,
@@ -134,7 +140,10 @@ async function listThreadsByPR(req, res, next) {
     const prLines = await prisma.prDetail.findMany({
       where: { prId },
       orderBy: { itemCode: 'asc' },
-      select: { id: true, itemCode: true, itemName: true, profile: true, grade: true, uom: true },
+      select: {
+        id: true, itemCode: true, matCode: true, matCodeMoi: true,
+        itemName: true, profile: true, grade: true, uom: true,
+      },
     });
 
     return res.json({
@@ -171,6 +180,8 @@ async function getThread(req, res, next) {
     return res.json({
       prDetailId: detail.id,
       itemCode: detail.itemCode,
+      matCode: detail.matCode,
+      matCodeMoi: detail.matCodeMoi,
       itemName: detail.itemName,
       comments: detail.techComments.map((c) => ({
         id: c.id,

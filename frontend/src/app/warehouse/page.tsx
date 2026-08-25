@@ -57,6 +57,8 @@ function WarehouseNoiDung() {
   const [loHopDong, setLoHopDong] = useState(searchParams.get('contractNo') ?? '');
   const [stats, setStats] = useState<ArrivalStats | null>(null);
   const [loading, setLoading] = useState(true);
+  // Lỗi của lượt NẠP dữ liệu (load). Không gán từ catch của các thao tác ghi.
+  const [loi, setLoi] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterQC, setFilterQC] = useState<string>('all');
   const [filterType, setFilterType] = useState<'all' | 'DOMESTIC' | 'IMPORT'>('all');
@@ -77,12 +79,15 @@ function WarehouseNoiDung() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoi(null);
     try {
       const [list, st] = await Promise.all([fetchArrivals(), fetchArrivalStats()]);
       setArrivals(list);
       setStats(st);
     } catch (err) {
-      toast.error(`Lỗi tải dữ liệu: ${err instanceof Error ? err.message : 'unknown'}`);
+      const m = err instanceof Error ? err.message : 'unknown';
+      setLoi(`Máy chủ không phản hồi — /api/v1/arrivals (${m})`);
+      toast.error(`Lỗi tải dữ liệu: ${m}`);
     } finally {
       setLoading(false);
     }
@@ -191,6 +196,9 @@ function WarehouseNoiDung() {
       eyebrow="Quy trình mua sắm"
       title="Tồn Kho — Hàng Về & QC"
       subtitle="Theo mốc: hàng về → mời QC → kết quả → bàn giao sản xuất."
+      // Chỉ treo màn lỗi khi không còn dữ liệu cũ để bày.
+      error={arrivals.length === 0 ? loi : null}
+      onRetry={load}
       actions={
         <input
           type="search"
@@ -380,6 +388,8 @@ function WarehouseNoiDung() {
                   </td>
                 </tr>
               )}
+              {/* Không còn dòng spinner tự dựng ở đây: khi loading, AppShell đã thay
+                  toàn bộ thân trang bằng màn "Đang tải dữ liệu…" nên nó không bao giờ hiện. */}
               {!loading && hienThi.length === 0 && (
                 <tr>
                   <td colSpan={10} className="text-center py-12 text-slate-400 text-xs">

@@ -65,6 +65,10 @@ function KiemTraTonKhoNoiDung() {
   const [saveLoading, setSaveLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // Lỗi riêng của lượt NẠP bảng đối chiếu. Không dùng chung với `error` vì `error`
+  // còn mang lỗi chọn sai định dạng file và lỗi các thao tác GHI (nhập tồn, lưu phân bổ);
+  // đưa `error` lên khung là chọn nhầm một file .pdf cũng xoá sạch màn hình.
+  const [loiNap, setLoiNap] = useState<string | null>(null);
 
   // Import sub-tab state
   const [dragOver, setDragOver] = useState(false);
@@ -98,6 +102,7 @@ function KiemTraTonKhoNoiDung() {
     if (!prId) return;
     setLoading(true);
     setError(null);
+    setLoiNap(null);
     try {
       const res = await checkInventoryForPR(prId);
       setCheckResult(res);
@@ -109,7 +114,9 @@ function KiemTraTonKhoNoiDung() {
       setEditedRemain(init);
       setTab('compare');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi tải tồn kho');
+      const chiTiet = e instanceof Error ? e.message : 'Lỗi tải tồn kho';
+      setError(chiTiet);
+      setLoiNap(`Không tải được bảng đối chiếu tồn kho — /api/v1/inventory/check (${chiTiet})`);
     } finally {
       setLoading(false);
     }
@@ -246,6 +253,11 @@ function KiemTraTonKhoNoiDung() {
       title="Kiểm Tra Tồn Kho"
       subtitle="Đối chiếu nhu cầu trong PR với tồn kho thực tế, rồi chốt phần còn phải mua."
       variant="fill"
+      /* 26/08/2026 — chốt thêm điều kiện tab. Trang có HAI thẻ độc lập; lỗi của lượt
+         gọi inventory/check không được xoá mất thẻ "Nhập file tồn kho" — đó chính là
+         đường thoát: nhập lại tệp rồi đối chiếu. Tab khởi tạo là "import". */
+      error={tab === 'compare' && !checkResult ? loiNap : null}
+      onRetry={() => void loadCheck()}
       actions={
         checkResult ? (
           <button onClick={handleSaveRemain} disabled={saveLoading} className="btn btn-primary">

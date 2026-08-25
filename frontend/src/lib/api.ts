@@ -111,6 +111,16 @@ async function apiRequest<T>(url: string, options: RequestInit = {}, timeoutMs =
   if (res.status === 401 || res.status === 403) {
     const err = await res.json().catch(() => ({}));
     const msg = String(err.error || err.message || '');
+    // 26/08/2026 — ĐANG Ở TRANG ĐĂNG NHẬP thì 401 KHÔNG phải "phiên hết hạn".
+    // Trước đây mọi 401 đều ném câu "Phiên đã hết hạn — đang chuyển về trang đăng nhập",
+    // nên gõ sai mật khẩu lại hiện câu đó: người dùng chưa từng có phiên nào để hết hạn,
+    // và máy chủ thì vẫn đang phản hồi bình thường. Ở /login, trả nguyên văn lời máy chủ
+    // kèm mã HTTP để biểu mẫu tự phân loại.
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/login')) {
+      const e = new Error(msg || `HTTP ${res.status}`) as Error & { status?: number };
+      e.status = res.status;
+      throw e;
+    }
     if (
       typeof window !== 'undefined' &&
       (res.status === 401 || msg.includes('Token') || msg.includes('hết hạn') || msg.includes('Chưa đăng nhập'))
@@ -568,16 +578,14 @@ export const fetchMaterialCatalog = (groupCode?: string, search?: string) => {
   const qs = params.toString();
   return fetchList<MaterialCatalogRow>('/api/v1/material-catalog' + (qs ? `?${qs}` : ''));
 };
+// Không nuốt lỗi ở đây: trang /dashboard cần bắt được lỗi để dựng trạng thái
+// "Máy chủ không phản hồi" kèm nút Thử lại, thay vì im lặng trả null.
 export async function fetchDashboardStats(): Promise<DashboardStats | null> {
-  try {
-    const r = await apiRequest<{ success: boolean; data: DashboardStats }>(
-      '/api/v1/dashboard/stats',
-      { headers: getHeaders() }
-    );
-    return r.success ? r.data : null;
-  } catch {
-    return null;
-  }
+  const r = await apiRequest<{ success: boolean; data: DashboardStats }>(
+    '/api/v1/dashboard/stats',
+    { headers: getHeaders() }
+  );
+  return r.success ? r.data : null;
 }
 
 // ─── Module 2/3: Bid Analyses ────────────────────────────────────────────────

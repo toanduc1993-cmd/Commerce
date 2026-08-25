@@ -10,7 +10,7 @@
  *  - Group breakdown VTC/VPK/VDK/...
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchDashboardStats, type DashboardStats } from '@/lib/api';
@@ -56,23 +56,34 @@ export default function DashboardPage() {
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loi, setLoi] = useState<string | null>(null);
+
+  // Lượt nạp chính tách riêng để nút "Thử lại" của AppShell gọi lại được.
+  const napLai = useCallback(async () => {
+    setIsLoading(true);
+    setLoi(null);
+    try {
+      const data = await fetchDashboardStats();
+      setStats(data);
+    } catch (err) {
+      toast.error(`Lỗi tải stats: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoi('Máy chủ không phản hồi — /api/v1/dashboard/stats');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!localStorage.getItem('ibshi_authed')) {
+      // 26/08/2026 — KHÔNG đặt lỗi ở đây. Chưa đăng nhập là điều hướng bình thường,
+      // không phải máy hỏng; đặt lỗi thì AppShell dựng báo động đỏ kèm nút Thử lại,
+      // mà bấm nút chỉ gọi API khi chưa có phiên rồi lại bị đẩy về /login lần nữa.
+      // Giữ vòng quay cho tới khi chuyển trang xong.
       router.push('/login');
       return;
     }
-    (async () => {
-      try {
-        const data = await fetchDashboardStats();
-        setStats(data);
-      } catch (err) {
-        toast.error(`Lỗi tải stats: ${err instanceof Error ? err.message : 'unknown'}`);
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  }, [router]);
+    void napLai();
+  }, [router, napLai]);
 
   // Hai trạng thái đang tải / không có số liệu do AppShell dựng, để mọi trang
   // hiện giống nhau thay vì mỗi trang một kiểu chữ xám.
@@ -83,7 +94,8 @@ export default function DashboardPage() {
         title="Bảng Điều Khiển"
         loading={isLoading}
         loadingText="Đang tải bảng điều khiển…"
-        error={isLoading ? null : 'Không đọc được số liệu tổng hợp — kiểm tra máy chủ.'}
+        error={isLoading ? null : (loi ?? 'Máy chủ không phản hồi — /api/v1/dashboard/stats')}
+        onRetry={napLai}
       >
         {null}
       </AppShell>

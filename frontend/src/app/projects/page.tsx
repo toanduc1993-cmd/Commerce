@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchProjects, type ProjectRow } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
@@ -28,23 +28,35 @@ const fmtNum = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits:
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // 26/08/2026 — trước đây máy chủ hỏng chỉ hiện toast vài giây rồi trang rơi về
+  // dòng "Không có dự án nào khớp filter", không phân biệt được rỗng với hỏng.
+  const [loi, setLoi] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'on-hold' | 'completed'>(
     'all'
   );
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const data = await fetchProjects();
-        setProjects(data);
-      } catch (err) {
-        toast.error(`Lỗi tải dự án: ${err instanceof Error ? err.message : 'unknown'}`);
-      } finally {
-        setIsLoading(false);
-      }
-    })();
+  const napLai = useCallback(async () => {
+    setIsLoading(true);
+    setLoi(null);
+    try {
+      const data = await fetchProjects();
+      setProjects(data);
+    } catch (err) {
+      toast.error(`Lỗi tải dự án: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoi(
+        `Không tải được danh sách dự án — /api/v1/projects. ${
+          err instanceof Error ? err.message : 'Máy chủ không phản hồi'
+        }`
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    napLai();
+  }, [napLai]);
 
   const filtered = projects.filter((p) => {
     if (filterStatus !== 'all' && p.status !== filterStatus) return false;
@@ -63,6 +75,10 @@ export default function ProjectsPage() {
   const activeCount = projects.filter((p) => p.status === 'active').length;
 
   return (
+    <>
+      {/* Toaster nằm NGOÀI AppShell: khi AppShell dựng khung tải/khung lỗi thì
+          children bị thay, nếu để trong đó thì toast sẽ không có chỗ hiện. */}
+      <Toaster position="top-right" />
     <AppShell
       eyebrow="Tổng quan"
       title="Thông Tin Dự Án"
@@ -77,8 +93,9 @@ export default function ProjectsPage() {
           className="input w-64"
         />
       }
+      error={projects.length === 0 ? loi : null}
+      onRetry={napLai}
     >
-      <Toaster position="top-right" />
 
 
         {/* KPI cards */}
@@ -275,5 +292,6 @@ export default function ProjectsPage() {
         </div>
       
     </AppShell>
+    </>
   );
 }

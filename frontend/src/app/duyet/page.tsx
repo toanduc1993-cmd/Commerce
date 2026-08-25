@@ -10,7 +10,7 @@
  * 1 fetch fetchBidAnalyses, 1 BidListSidebar, 1 data context shared by both tabs.
  */
 
-import { useEffect, useMemo, useState, Suspense, Fragment } from 'react';
+import { useCallback, useEffect, useMemo, useState, Suspense, Fragment } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AppFrame } from '@/components/layout/AppShell';
@@ -63,6 +63,10 @@ function DuyetContent() {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [creatingPO, setCreatingPO] = useState(false);
+  // Lỗi của lượt NẠP dữ liệu (danh sách đợt / chi tiết đợt). Trang này dùng AppFrame nên
+  // không có chỗ nhận `error` như AppShell — trạng thái lỗi dựng thẳng trong thân trang,
+  // đúng chỗ đang hiện câu "Chọn 1 đợt báo giá". Không gán biến này từ catch của thao tác GHI.
+  const [loi, setLoi] = useState<string | null>(null);
   const [invalidLines, setInvalidLines] = useState<
     Array<{ itemCode?: string | null; vendorName?: string | null; lyDo: string }> | null
   >(null);
@@ -74,27 +78,42 @@ function DuyetContent() {
   }, [searchParams]);
 
   // Load bid list
+  const napDanhSach = useCallback(async () => {
+    setIsLoading(true);
+    setLoi(null);
+    try {
+      const data = await fetchBidAnalyses();
+      setBidList(data);
+      setSelectedBidId((cur) => cur ?? (data.length > 0 ? data[0].id : null));
+    } catch (err) {
+      const chiTiet = err instanceof Error ? err.message : 'unknown';
+      toast.error(`Lỗi: ${chiTiet}`);
+      setLoi(`Không tải được danh sách đợt báo giá — /api/v1/bid-analyses (${chiTiet})`);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!localStorage.getItem('ibshi_authed')) {
       router.push('/login');
       return;
     }
-    (async () => {
-      try {
-        const data = await fetchBidAnalyses();
-        setBidList(data);
-        if (!selectedBidId && data.length > 0) setSelectedBidId(data[0].id);
-      } catch (err) {
-        toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  }, [router]);
+    void napDanhSach();
+  }, [router, napDanhSach]);
 
   // Load detail + summary when bid changes
   const reloadDetail = async (bidId: string) => {
     setIsLoadingDetail(true);
+    setLoi(null);
+    // 26/08/2026 — XOÁ chi tiết của đợt trước ngay khi bắt đầu nạp đợt mới.
+    // Không xoá thì lượt nạp đợt B hỏng sẽ để nguyên dữ liệu đợt A trên màn hình:
+    // thanh bên tô sáng đợt B, còn bảng so sánh, đầu trang và các nút duyệt vẫn là
+    // của đợt A. Đó không phải "giữ dữ liệu cũ khi làm mới hỏng" — đó là gán nhầm
+    // dữ liệu sang bản ghi khác, và người dùng có thể bấm duyệt hoặc tạo PO trên
+    // số liệu của đợt sai.
+    setBidDetail(null);
+    setSummary(null);
     try {
       const [d, s] = await Promise.all([
         fetchBidAnalysisDetail(bidId),
@@ -102,9 +121,20 @@ function DuyetContent() {
       ]);
       setBidDetail(d);
       setSummary(s);
+    } catch (err) {
+      // Tải hỏng thì phải nói ra. Trước đây không có catch nên màn hình lặng lẽ
+      // quay về câu "Chọn 1 đợt báo giá" — y hệt lúc chưa chọn gì.
+      const chiTiet = err instanceof Error ? err.message : 'unknown';
+      toast.error(`Lỗi: ${chiTiet}`);
+      setLoi(`Không tải được đợt báo giá — /api/v1/bid-analyses/${bidId} (${chiTiet})`);
     } finally {
       setIsLoadingDetail(false);
     }
+  };
+
+  const thuLaiNap = () => {
+    void napDanhSach();
+    if (selectedBidId) void reloadDetail(selectedBidId);
   };
 
   useEffect(() => {
@@ -248,6 +278,20 @@ function DuyetContent() {
             <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
               {isLoadingDetail ? (
                 <span className="material-symbols-outlined animate-spin mr-2">progress_activity</span>
+              ) : loi ? (
+                <div role="alert" className="flex flex-col items-center gap-2 px-6 text-center">
+                  <span className="material-symbols-outlined text-[40px] text-rose-600">error</span>
+                  <span className="text-base font-bold text-slate-700">Không tải được dữ liệu</span>
+                  <span className="max-w-md break-words text-xs text-slate-500">{loi}</span>
+                  <button
+                    type="button"
+                    onClick={thuLaiNap}
+                    className="mt-2 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D]"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">refresh</span>
+                    Thử lại
+                  </button>
+                </div>
               ) : (
                 'Chọn 1 đợt báo giá để bắt đầu'
               )}

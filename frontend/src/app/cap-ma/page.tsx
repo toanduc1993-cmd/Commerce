@@ -69,6 +69,9 @@ export default function CapMaPage() {
   const [d, setD] = useState<CapMaResponse | null>(null);
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState<string | null>(null);
+  // Tách riêng: `loi` là dải thông báo kết quả duyệt/lưu (trang vẫn còn dữ liệu);
+  // `loiNap` chỉ do lượt NẠP hỏng, và chỉ nó mới được dựng khung lỗi cả trang.
+  const [loiNap, setLoiNap] = useState<string | null>(null);
   const [loc, setLoc] = useState<Loc>('CHAC');
   const [phanMuc, setPhanMuc] = useState('');
   const [tim, setTim] = useState('');
@@ -77,11 +80,14 @@ export default function CapMaPage() {
 
   const nap = useCallback(async () => {
     setDangTai(true);
+    setLoiNap(null);
     try {
       setD(await fetchCapMa(duAn));
       setLoi(null);
     } catch (e) {
-      setLoi(e instanceof Error ? e.message : 'Không tải được đề xuất');
+      setLoiNap(
+        `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/cap-ma?duAn=${duAn}`
+      );
     } finally {
       setDangTai(false);
     }
@@ -167,6 +173,8 @@ export default function CapMaPage() {
       }
       loading={dangTai && !d}
       loadingText="Đang tải đề xuất cấp mã…"
+      error={!d ? loiNap : null}
+      onRetry={() => void nap()}
       actions={
         <button
           type="button"
@@ -235,6 +243,17 @@ export default function CapMaPage() {
             tone="warning"
           />
           <StatCard label="Đã duyệt" value={t.daDuyet} hint="đã vào danh mục" tone="brand" />
+        </div>
+      )}
+
+      {/* Đang có bảng cũ mà lượt làm mới hỏng: không xoá bảng, chỉ báo dai ở đây. */}
+      {d && loiNap && (
+        <div className="note note-danger" role="alert">
+          {loiNap}
+          <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => void nap()}>
+            <span className="material-symbols-outlined text-[14px]">refresh</span>
+            Thử lại
+          </button>
         </div>
       )}
 

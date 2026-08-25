@@ -16,7 +16,7 @@
  * API GET /api/v1/pos đã có sẵn từ trước (listController.js:156) nhưng chưa trang nào gọi.
  */
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import { fetchPOs, type PORow } from '@/lib/api';
@@ -53,19 +53,25 @@ export default function DonHangPage() {
   const [moRong, setMoRong] = useState<string | null>(null);
   const [tim, setTim] = useState('');
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setPos(await fetchPOs());
-      } catch (e) {
-        const m = (e as Error).message;
-        setLoi(m);
-        toast.error(`Không tải được danh sách đơn hàng: ${m}`);
-      } finally {
-        setDangTai(false);
-      }
-    })();
+  // Tách khối tải ra khỏi useEffect để nút "Thử lại" gọi lại đúng hàm này.
+  // Mỗi lượt nạp tự đặt lại cờ đang tải và xoá lỗi cũ.
+  const nap = useCallback(async () => {
+    setDangTai(true);
+    setLoi(null);
+    try {
+      setPos(await fetchPOs());
+    } catch (e) {
+      const m = (e as Error).message;
+      setLoi(`Máy chủ không phản hồi — /api/v1/pos (${m})`);
+      toast.error(`Không tải được danh sách đơn hàng: ${m}`);
+    } finally {
+      setDangTai(false);
+    }
   }, []);
+
+  useEffect(() => {
+    nap();
+  }, [nap]);
 
   const hienThi = useMemo(() => {
     const q = tim.trim().toLowerCase();
@@ -92,7 +98,9 @@ export default function DonHangPage() {
       subtitle="Đơn đặt hàng sinh ra từ bước 3. Số hợp đồng chỉ điền sau khi ký giấy với nhà cung cấp."
       loading={dangTai}
       loadingText="Đang tải đơn hàng…"
-      error={loi}
+      // Chỉ treo màn lỗi khi không còn dữ liệu cũ để bày.
+      error={pos.length === 0 ? loi : null}
+      onRetry={nap}
       actions={
         <div className="relative">
           <span className="material-symbols-outlined text-[18px] absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)] pointer-events-none">

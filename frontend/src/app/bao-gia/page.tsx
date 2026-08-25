@@ -47,6 +47,8 @@ function BaoGiaContent() {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [bids, setBids] = useState<BidAnalysisRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Lỗi của lượt NẠP danh sách đợt báo giá. Chỉ gán ở đây, không gán từ thao tác ghi.
+  const [loi, setLoi] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -58,11 +60,17 @@ function BaoGiaContent() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const reload = async () => {
+    setIsLoading(true);
+    setLoi(null);
     try {
       const data = await fetchBidAnalyses();
       setBids(data);
     } catch (err) {
-      toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
+      const m = err instanceof Error ? err.message : 'unknown';
+      setLoi(`Máy chủ không phản hồi — /api/v1/bid-analyses (${m})`);
+      toast.error(`Lỗi: ${m}`);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -76,7 +84,9 @@ function BaoGiaContent() {
         const data = await fetchBidAnalyses();
         setBids(data);
       } catch (err) {
-        toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
+        const m = err instanceof Error ? err.message : 'unknown';
+        setLoi(`Máy chủ không phản hồi — /api/v1/bid-analyses (${m})`);
+        toast.error(`Lỗi: ${m}`);
       } finally {
         setIsLoading(false);
       }
@@ -143,6 +153,13 @@ function BaoGiaContent() {
       eyebrow="Quy trình mua sắm"
       title="Báo Giá Vật Tư"
       subtitle="Tạo yêu cầu chào giá → theo dõi nhà cung cấp gửi về → tải lên và quản lý báo giá đã nhận."
+      // Màn lỗi chỉ treo khi KHÔNG có gì để bày, và KHÔNG treo ở tab 'Cần hỏi giá':
+      // tab đó lấy dữ liệu từ API khác (BangCanHoiGia) nên hỏng ở đây không liên quan.
+      /* 26/08/2026 — CỐ Ý không truyền error cho AppShell ở trang này. Thanh tab nằm
+         trong children, mà AppShell khi có error thì thay sạch children: người dùng mất
+         luôn ba nút tab và không quay lại được tab "Cần hỏi giá" vốn vẫn chạy tốt (nút
+         tab chỉ gọi setTab, không đẩy ?tab= lên URL). Lỗi dựng ngay trong thân bảng. */
+      onRetry={reload}
       actions={
         tab === 'requests' ? (
           <>
@@ -280,7 +297,28 @@ function BaoGiaContent() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 && (
+                {loi && filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="text-center py-12">
+                      <span className="material-symbols-outlined text-[40px] block mx-auto text-[#A84A16]">
+                        error
+                      </span>
+                      <p className="text-body mt-2 font-semibold text-slate-700">
+                        Không tải được danh sách đợt báo giá
+                      </p>
+                      <p className="text-caption text-slate-500 mt-1">{loi}</p>
+                      <button
+                        type="button"
+                        onClick={() => void reload()}
+                        className="inline-flex items-center gap-1 mt-3 px-3 py-1.5 rounded-md border border-slate-300 text-body font-semibold hover:bg-slate-50"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">refresh</span>
+                        Thử lại
+                      </button>
+                    </td>
+                  </tr>
+                )}
+                {!loi && filtered.length === 0 && (
                   <tr>
                     <td colSpan={9} className="text-center py-12 text-slate-400">
                       <span className="material-symbols-outlined text-[40px] block mx-auto opacity-30">

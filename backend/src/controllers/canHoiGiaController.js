@@ -50,7 +50,7 @@ async function danhSachCanHoiGia(req, res, next) {
     const limit = Math.min(Number(req.query.limit) || 500, 2000);
 
     const dong = await prisma.$queryRawUnsafe(`
-      SELECT d.id, d."itemCode", d."matCode", d."itemName", d.profile, d.grade, d.uom,
+      SELECT d.id, d."itemCode", d."matCode", d."matCodeMoi", d."itemName", d.profile, d.grade, d.uom,
              d."toBuyQty", d."toBuyWeight", d."requiredDate", d."materialFamily",
              d."materialGroupCode", p.code AS "projectCode", p.name AS "projectName",
              r."prRef"

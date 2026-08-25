@@ -48,6 +48,9 @@ export default function AnhXaNccPage() {
   const [duLieu, setDuLieu] = useState<AnhXaNccResponse | null>(null);
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState<string | null>(null);
+  // Lỗi của LƯỢT NẠP — tách hẳn khỏi `loi` (lỗi thao tác lưu/duyệt, hiện ở dải
+  // trong thân trang). Gộp chung thì một lần lưu hỏng sẽ xoá trắng cả bảng.
+  const [loiNap, setLoiNap] = useState<string | null>(null);
   const [loc, setLoc] = useState<Loc>('CHO-DUYET');
   const [timKiem, setTimKiem] = useState('');
   const [dangLuu, setDangLuu] = useState<string | null>(null);
@@ -57,11 +60,16 @@ export default function AnhXaNccPage() {
 
   const nap = useCallback(async () => {
     setDangTai(true);
+    setLoiNap(null);
     try {
       setDuLieu(await fetchAnhXaNcc(duAn));
       setLoi(null);
     } catch (e) {
-      setLoi(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setLoiNap(
+        e instanceof Error
+          ? `${e.message} — /api/v1/anh-xa-ncc`
+          : 'Máy chủ không phản hồi — /api/v1/anh-xa-ncc'
+      );
     } finally {
       setDangTai(false);
     }
@@ -162,6 +170,8 @@ export default function AnhXaNccPage() {
       }
       loading={dangTai && !duLieu}
       loadingText="Đang tải bảng ánh xạ…"
+      error={!duLieu ? loiNap : null}
+      onRetry={() => void nap()}
       actions={
         <button
           type="button"
@@ -217,7 +227,12 @@ export default function AnhXaNccPage() {
         </div>
       )}
 
-      {loi && <div className="note note-warning" role="alert">{loi}</div>}
+      {/* Dải này vẫn là dải thông báo THAO TÁC. Thêm `duLieu && loiNap` chỉ để
+          không nuốt mất lỗi của lượt LÀM MỚI khi bảng cũ đang bày — lúc đó khung
+          chung không hiện lỗi (đúng luật: có dữ liệu thì đừng xoá trắng trang). */}
+      {(loi || (duLieu && loiNap)) && (
+        <div className="note note-warning" role="alert">{loi ?? loiNap}</div>
+      )}
 
       <div className="tbl-wrap max-h-[68vh]">
         <table className="tbl min-w-max">

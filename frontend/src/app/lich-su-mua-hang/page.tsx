@@ -139,13 +139,22 @@ function LichSuMuaHangNoiDung() {
     if (codes.length === 0) return;
     setLoading(true);
     setError(null);
+    // 26/08/2026 — xoá kết quả lượt trước NGAY ĐẦU lượt tra. Không xoá thì bảng của
+    // mã cũ đứng lại và bị đọc nhầm là lịch sử của mã vừa gõ. Xoá ở đây rồi mới treo
+    // error theo điều kiện rỗng, thay vì để error đè lên dữ liệu đang có.
+    setResults([]);
+    setNotFound([]);
     try {
       const res = await fetchPurchaseHistory(codes);
       setResults(res.data);
       setNotFound(res.notFound);
       if (res.data.length > 0) setSelectedItemCode(res.data[0].itemCode);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi tải dữ liệu');
+      setError(
+        `Máy chủ không phản hồi — /api/v1/purchase-history (${
+          e instanceof Error ? e.message : 'không rõ nguyên nhân'
+        })`
+      );
     } finally {
       setLoading(false);
     }
@@ -174,6 +183,12 @@ function LichSuMuaHangNoiDung() {
       eyebrow="Dữ liệu chủ"
       title="Lịch Sử Mua Hàng"
       subtitle="Tra lịch sử đơn giá, nhà cung cấp và khối lượng theo mã vật tư."
+      loading={loading}
+      loadingText="Đang tra lịch sử mua hàng…"
+      // Lượt tra hỏng thì phải che kết quả cũ: bảng của mã cũ đứng lại bên dưới
+      // một dòng lỗi sẽ bị đọc nhầm là lịch sử của mã vừa tra.
+      error={results.length === 0 ? error : null}
+      onRetry={() => doSearch(activeItemCodes)}
       toolbar={
         <div className="flex gap-3">
           <div className="flex-1 relative">
@@ -201,13 +216,7 @@ function LichSuMuaHangNoiDung() {
       }
     >
 
-      {/* Error */}
-      {error && (
-        <div className="mt-0 p-4 bg-red-50 rounded-lg text-red-600 text-body flex items-center gap-2">
-          <span className="material-symbols-outlined text-[18px]">error</span>
-          {error}
-        </div>
-      )}
+      {/* Trạng thái lỗi nay do AppShell dựng (error + onRetry ở trên) */}
 
       {/* Not found chips */}
       {notFound.length > 0 && (

@@ -7,7 +7,7 @@
  * Phân biệt DOM/IMP với fields đầy đủ.
  */
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchContracts, type ContractRow } from '@/lib/api';
@@ -36,27 +36,42 @@ function HopDongNoiDung() {
   const searchParams = useSearchParams();
   const [loHopDong, setLoHopDong] = useState(searchParams.get('contractNo') ?? '');
   const [isLoading, setIsLoading] = useState(true);
+  // 26/08/2026 — máy chủ hỏng trước đây chỉ có toast vài giây rồi bảng rơi về
+  // "Chưa có hợp đồng nào"; không phân biệt được kho rỗng với máy hỏng.
+  const [loi, setLoi] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'DOMESTIC' | 'IMPORT'>('all');
   const [filterProject, setFilterProject] = useState<string>('all');
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
+  const tai = useCallback(async () => {
+    setIsLoading(true);
+    setLoi(null);
+    try {
+      const data = await fetchContracts();
+      setContracts(data);
+    } catch (err) {
+      toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoi(
+        `Không tải được danh sách hợp đồng — /api/v1/contracts. ${
+          err instanceof Error ? err.message : 'Máy chủ không phản hồi'
+        }`
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!localStorage.getItem('ibshi_authed')) {
+      // Tắt cờ tải trước khi rời trang: để nguyên true thì trang đứng ở khung
+      // "Đang tải dữ liệu…" trong lúc chuyển, trông như treo.
+      setIsLoading(false);
       router.push('/login');
       return;
     }
-    (async () => {
-      try {
-        const data = await fetchContracts();
-        setContracts(data);
-      } catch (err) {
-        toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  }, [router]);
+    tai();
+  }, [router, tai]);
 
   // ─── Search + per-column filter ──────────────────────────────────────────
   const tableFilters = useTableFilters<ContractRow>({
@@ -111,6 +126,10 @@ function HopDongNoiDung() {
   const impCount = contracts.filter((c) => c.contractType === 'IMPORT').length;
 
   return (
+    <>
+      {/* Toaster nằm NGOÀI AppShell: lúc AppShell dựng khung tải/khung lỗi thì
+          children bị thay, để trong đó thì toast mất chỗ hiện. */}
+      <Toaster position="top-right" />
     <AppShell
       step="4"
       eyebrow="Quy trình mua sắm"
@@ -127,8 +146,9 @@ function HopDongNoiDung() {
           />
         </div>
       }
+      error={contracts.length === 0 ? loi : null}
+      onRetry={tai}
     >
-      <Toaster position="top-right" />
 
 
         {/* ── Lọc theo hợp đồng đến từ module Theo dõi mua hàng ─────────────────
@@ -451,6 +471,7 @@ function HopDongNoiDung() {
         </div>
       
     </AppShell>
+    </>
   );
 }
 

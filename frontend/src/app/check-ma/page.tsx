@@ -43,6 +43,9 @@ export default function CheckMaPage() {
   const [tq, setTq] = useState<TongQuanMa | null>(null);
   const [dangTim, setDangTim] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  // Lỗi của bảng tổng quan tách riêng khỏi lỗi tra cứu: bảng hỏng thì ô tìm kiếm
+  // vẫn phải dùng được, nên KHÔNG đẩy vào error của AppShell (sẽ nuốt cả ô tìm).
+  const [loiTongQuan, setLoiTongQuan] = useState<string | null>(null);
   const [xemTrung, setXemTrung] = useState(false);
 
   // Danh mục mã CHƯA lên được bảng tra chéo. Anh Hưng muốn xem CHI TIẾT, nên
@@ -53,6 +56,8 @@ export default function CheckMaPage() {
   const [timThieu, setTimThieu] = useState('');
   const [trangThieu, setTrangThieu] = useState(1);
   const [dangTaiThieu, setDangTaiThieu] = useState(false);
+  const [loiThieu, setLoiThieu] = useState<string | null>(null);
+  const [thuLaiThieu, setThuLaiThieu] = useState(0);
 
   // Sổ ngoại lệ mã không có tên. Anh Hưng nhắc ba lần: tìm được thì điền, không
   // tìm được thì phải thành NGOẠI LỆ có lý do — không để lửng lơ ở đâu cả.
@@ -61,34 +66,61 @@ export default function CheckMaPage() {
   const [doChac, setDoChac] = useState('');
   const [trangNgoaiLe, setTrangNgoaiLe] = useState(1);
   const [dangTaiNgoaiLe, setDangTaiNgoaiLe] = useState(false);
+  const [loiNgoaiLe, setLoiNgoaiLe] = useState<string | null>(null);
+  const [thuLaiNgoaiLe, setThuLaiNgoaiLe] = useState(0);
 
   useEffect(() => {
     if (!moNgoaiLe) return;
     let huy = false;
     setDangTaiNgoaiLe(true);
+    setLoiNgoaiLe(null);
     void fetchNgoaiLeTen({ doChac, trang: trangNgoaiLe })
       .then((r) => { if (!huy) setDsNgoaiLe(r); })
-      .catch(() => { if (!huy) setDsNgoaiLe(null); })
+      .catch((e) => {
+        if (huy) return;
+        setDsNgoaiLe(null);
+        setLoiNgoaiLe(
+          `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/check-ma/ngoai-le-ten`
+        );
+      })
       .finally(() => { if (!huy) setDangTaiNgoaiLe(false); });
     return () => { huy = true; };
-  }, [moNgoaiLe, doChac, trangNgoaiLe]);
+  }, [moNgoaiLe, doChac, trangNgoaiLe, thuLaiNgoaiLe]);
 
   useEffect(() => {
-    if (!loaiThieu) { setDsThieu(null); return; }
+    if (!loaiThieu) { setDsThieu(null); setLoiThieu(null); return; }
     let huy = false;
     setDangTaiThieu(true);
+    setLoiThieu(null);
     void fetchMaChuaPhu(loaiThieu, { tienTo, q: timThieu, trang: trangThieu })
       .then((r) => { if (!huy) setDsThieu(r); })
-      .catch(() => { if (!huy) setDsThieu(null); })
+      .catch((e) => {
+        if (huy) return;
+        setDsThieu(null);
+        setLoiThieu(
+          `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/check-ma/chua-phu`
+        );
+      })
       .finally(() => { if (!huy) setDangTaiThieu(false); });
     return () => { huy = true; };
-  }, [loaiThieu, tienTo, timThieu, trangThieu]);
+  }, [loaiThieu, tienTo, timThieu, trangThieu, thuLaiThieu]);
+
+  const napTongQuan = useCallback(async () => {
+    setLoiTongQuan(null);
+    try {
+      setTq(await fetchTongQuanMa());
+    } catch (e) {
+      // Bảng tổng quan không chặn tra cứu — nhưng phải nói rõ là HỎNG, đừng để
+      // màn hình trống trơn khiến người dùng tưởng chưa có dữ liệu.
+      setLoiTongQuan(
+        `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/check-ma/tong-quan`
+      );
+    }
+  }, []);
 
   useEffect(() => {
-    void (async () => {
-      try { setTq(await fetchTongQuanMa()); } catch { /* bảng tổng quan không chặn tra cứu */ }
-    })();
-  }, []);
+    void napTongQuan();
+  }, [napTongQuan]);
 
   const tim = useCallback(async (tuKhoa: string) => {
     if (!tuKhoa.trim()) { setKq(null); return; }
@@ -97,7 +129,12 @@ export default function CheckMaPage() {
       setKq(await checkMa(tuKhoa));
       setLoi(null);
     } catch (e) {
-      setLoi(e instanceof Error ? e.message : 'Không tra được');
+      // Xoá kết quả cũ: nếu không, kết quả của lần tra TRƯỚC đứng ngay dưới dải
+      // lỗi của lần tra này, trông như thể lần này vẫn ra kết quả.
+      setKq(null);
+      setLoi(
+        `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/check-ma`
+      );
     } finally {
       setDangTim(false);
     }
@@ -196,6 +233,24 @@ export default function CheckMaPage() {
         </section>
       )}
 
+      {/* Bảng tổng quan hỏng: nói rõ HỎNG, đừng để khoảng trống trông như "chưa có". */}
+      {!tq && !kq && loiTongQuan && (
+        <div className="note note-danger" role="alert">
+          <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
+          <span>
+            <strong>Không tải được bảng tổng quan 5 nguồn.</strong> {loiTongQuan}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm ml-2"
+              onClick={() => void napTongQuan()}
+            >
+              <span className="material-symbols-outlined text-[14px]">refresh</span>
+              Thử lại
+            </button>
+          </span>
+        </div>
+      )}
+
       {/* ── Toàn cảnh 5 nguồn ───────────────────────────────────────────── */}
       {tq && !kq && (
         <>
@@ -252,6 +307,8 @@ export default function CheckMaPage() {
             setLoai={(l) => { setLoaiThieu(l); setTienTo(''); setTimThieu(''); setTrangThieu(1); }}
             ds={dsThieu}
             dangTai={dangTaiThieu}
+            loi={loiThieu}
+            thuLai={() => setThuLaiThieu((n) => n + 1)}
             tienTo={tienTo}
             setTienTo={(v) => { setTienTo(v); setTrangThieu(1); }}
             tim={timThieu}
@@ -265,6 +322,8 @@ export default function CheckMaPage() {
             setMo={setMoNgoaiLe}
             ds={dsNgoaiLe}
             dangTai={dangTaiNgoaiLe}
+            loi={loiNgoaiLe}
+            thuLai={() => setThuLaiNgoaiLe((n) => n + 1)}
             doChac={doChac}
             setDoChac={(v) => { setDoChac(v); setTrangNgoaiLe(1); }}
             trang={trangNgoaiLe}
@@ -323,7 +382,7 @@ export default function CheckMaPage() {
  * gộp một chỗ là mất thông tin quan trọng nhất.
  */
 function BangThieu({
-  tong, daPhu, loai, setLoai, ds, dangTai, tienTo, setTienTo, tim, setTim, trang, setTrang,
+  tong, daPhu, loai, setLoai, ds, dangTai, loi, thuLai, tienTo, setTienTo, tim, setTim, trang, setTrang,
 }: {
   tong: number;
   daPhu: number;
@@ -331,6 +390,8 @@ function BangThieu({
   setLoai: (l: 'KHONG-TEN' | 'CHUA-DOC-DUOC' | null) => void;
   ds: MaChuaPhuResponse | null;
   dangTai: boolean;
+  loi: string | null;
+  thuLai: () => void;
   tienTo: string;
   setTienTo: (v: string) => void;
   tim: string;
@@ -416,6 +477,20 @@ function BangThieu({
               </span>
               <span className="empty__title">Đang tải danh mục…</span>
             </div>
+          ) : loi ? (
+            /* Trước đây gọi hỏng cũng rơi vào "Không có mã nào khớp bộ lọc" — hai
+               cảnh khác hẳn nhau: một bên là lọc chặt, một bên là máy chủ hỏng. */
+            <EmptyState
+              icon="error"
+              title="Không tải được danh mục"
+              hint={loi}
+              action={
+                <button type="button" className="btn btn-secondary" onClick={thuLai}>
+                  <span className="material-symbols-outlined text-[16px]">refresh</span>
+                  Thử lại
+                </button>
+              }
+            />
           ) : !ds || ds.dong.length === 0 ? (
             <EmptyState icon="search_off" title="Không có mã nào khớp bộ lọc" />
           ) : (
@@ -519,12 +594,14 @@ const NHAN_DO_CHAC: Record<string, { ten: string; giai: string; lop: string }> =
  * rồi rút luật mới từ những cái trùng lặp. Bảng này là bước "ghi nhận" của vòng đó.
  */
 function BangNgoaiLe({
-  mo, setMo, ds, dangTai, doChac, setDoChac, trang, setTrang,
+  mo, setMo, ds, dangTai, loi, thuLai, doChac, setDoChac, trang, setTrang,
 }: {
   mo: boolean;
   setMo: (v: boolean) => void;
   ds: NgoaiLeTenResponse | null;
   dangTai: boolean;
+  loi: string | null;
+  thuLai: () => void;
   doChac: string;
   setDoChac: (v: string) => void;
   trang: number;
@@ -588,7 +665,22 @@ function BangNgoaiLe({
 
           {dangTai && <div className="text-caption text-[var(--color-muted)]">Đang tải…</div>}
 
-          {!dangTai && ds && ds.dong.length === 0 && (
+          {/* Không có dòng này thì gọi hỏng chỉ để lại khoảng trống, không chữ nào. */}
+          {!dangTai && loi && (
+            <EmptyState
+              icon="error"
+              title="Không tải được sổ ngoại lệ"
+              hint={loi}
+              action={
+                <button type="button" className="btn btn-secondary" onClick={thuLai}>
+                  <span className="material-symbols-outlined text-[16px]">refresh</span>
+                  Thử lại
+                </button>
+              }
+            />
+          )}
+
+          {!dangTai && !loi && ds && ds.dong.length === 0 && (
             <EmptyState icon="check_circle" title="Không còn mã nào ở nhóm này" />
           )}
 

@@ -24,6 +24,9 @@ export default function AlertsPage() {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AlertRecord[]>([]);
   const [summary, setSummary] = useState<AlertSummary | null>(null);
+  // Lỗi của lượt NẠP. Toast báo ngay rồi tắt; biến này để khung chung báo dai,
+  // nếu không người dùng nhìn bảng rỗng lại tưởng đã hết cảnh báo.
+  const [loi, setLoi] = useState<string | null>(null);
 
   // Filter state
   const [severity, setSeverity] = useState<Severity | 'ALL'>('ALL');
@@ -37,6 +40,7 @@ export default function AlertsPage() {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setLoading(true);
+    setLoi(null);
     const params = new URLSearchParams();
     if (severity !== 'ALL') params.set('severity', severity);
     if (search.trim()) params.set('search', search.trim());
@@ -56,6 +60,7 @@ export default function AlertsPage() {
       }
       if (!res.ok) {
         toast.error(`Tải alerts thất bại: HTTP ${res.status}`);
+        setLoi(`Máy chủ trả lỗi HTTP ${res.status} — /api/v1/alerts`);
         return;
       }
       const json = await res.json();
@@ -64,6 +69,7 @@ export default function AlertsPage() {
         setSummary(json.summary || null);
       } else {
         toast.error(`Tải alerts thất bại: ${json.error || 'không rõ'}`);
+        setLoi(`Máy chủ báo lỗi: ${json.error || 'không rõ'} — /api/v1/alerts`);
       }
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
@@ -71,6 +77,7 @@ export default function AlertsPage() {
         toast.error(
           `Không kết nối được API. Kiểm tra NEXT_PUBLIC_API_URL (current: ${API_URL}).`
         );
+        setLoi(`Máy chủ không phản hồi — ${API_URL}/api/v1/alerts`);
       }
     } finally {
       if (!ctrl.signal.aborted) setLoading(false);
@@ -91,6 +98,11 @@ export default function AlertsPage() {
   }, [severity, search, showResolved]);
 
   return (
+    <>
+      {/* Toaster nằm NGOÀI AppShell: khi khung chung dựng trạng thái lỗi thì
+          children bị thay, Toaster ở trong sẽ tháo mất và toast không hiện.
+          Nó là phần tử position:fixed nên chỗ hiện trên màn hình không đổi. */}
+      <Toaster position="top-right" />
     <AppShell
       eyebrow="Đối soát"
       title="Trung tâm cảnh báo"
@@ -111,9 +123,9 @@ export default function AlertsPage() {
           Tải lại
         </button>
       }
+      error={data.length === 0 ? loi : null}
+      onRetry={load}
     >
-      <Toaster position="top-right" />
-
       <AlertKpiCards summary={summary} loading={loading} />
 
       <AlertFilterBar
@@ -127,5 +139,6 @@ export default function AlertsPage() {
 
       <AlertTable data={data} loading={loading} onChanged={load} />
     </AppShell>
+    </>
   );
 }

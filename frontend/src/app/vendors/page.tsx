@@ -48,6 +48,9 @@ const EMPTY_FORM: Partial<VendorMaster> = {
 export default function VendorsPage() {
   const [vendors, setVendors] = useState<VendorMaster[]>([]);
   const [loading, setLoading] = useState(true);
+  // Chỉ gán trong catch của load(). Toast tắt sau vài giây, dải này ở lại để
+  // người dùng phân biệt "máy hỏng" với "chưa có nhà cung cấp nào".
+  const [loi, setLoi] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'DOMESTIC' | 'IMPORT' | 'MIXED'>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'ACTIVE' | 'INACTIVE' | 'BLACKLIST'>(
@@ -63,14 +66,19 @@ export default function VendorsPage() {
   // Detail drawer
   const [detail, setDetail] = useState<VendorMasterDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [loiChiTiet, setLoiChiTiet] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoi(null);
     try {
       const data = await fetchVendorsMaster();
       setVendors(data);
     } catch (err) {
       toast.error(`Lỗi tải NCC: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoi(
+        `${err instanceof Error ? err.message : 'Máy chủ không phản hồi'} — /api/v1/vendor-master`
+      );
     } finally {
       setLoading(false);
     }
@@ -106,12 +114,19 @@ export default function VendorsPage() {
 
   const openDetail = async (v: VendorMaster) => {
     setDetailLoading(true);
+    setLoiChiTiet(null);
     setDetail({ ...v, contracts: [] });
     try {
       const d = await fetchVendorMasterDetail(v.id);
+      // null = gọi hỏng hoặc máy chủ trả success:false, KHÔNG phải "không có hợp đồng".
+      // Trước đây hai cảnh này rơi chung vào dòng chữ "Chưa có hợp đồng nào".
       if (d) setDetail(d);
+      else setLoiChiTiet(`Máy chủ không phản hồi — /api/v1/vendor-master/${v.id}`);
     } catch (err) {
       toast.error(`Lỗi tải chi tiết: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoiChiTiet(
+        `${err instanceof Error ? err.message : 'Máy chủ không phản hồi'} — /api/v1/vendor-master/${v.id}`
+      );
     } finally {
       setDetailLoading(false);
     }
@@ -184,6 +199,8 @@ export default function VendorsPage() {
       eyebrow="Dữ liệu chủ"
       title="Nhà Cung Cấp"
       subtitle="Sổ nhà cung cấp — thông tin, mã số thuế, liên hệ, lịch sử giao dịch."
+      error={vendors.length === 0 ? loi : null}
+      onRetry={() => void load()}
       actions={
         <>
           <input
@@ -767,6 +784,24 @@ export default function VendorsPage() {
                 </div>
                 {detailLoading ? (
                   <div className="text-center py-6 text-slate-400 text-xs">Đang tải…</div>
+                ) : loiChiTiet ? (
+                  <div
+                    className="text-center py-6 text-xs bg-slate-50 rounded-lg"
+                    role="alert"
+                  >
+                    <div className="font-bold text-[var(--color-danger)]">
+                      Không tải được lịch sử giao dịch
+                    </div>
+                    <div className="text-slate-500 mt-1">{loiChiTiet}</div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm mt-2"
+                      onClick={() => void openDetail(detail)}
+                    >
+                      <span className="material-symbols-outlined text-[14px]">refresh</span>
+                      Thử lại
+                    </button>
+                  </div>
                 ) : detail.contracts.length === 0 ? (
                   <div className="text-center py-6 text-slate-400 text-xs bg-slate-50 rounded-lg">
                     Chưa có hợp đồng nào
