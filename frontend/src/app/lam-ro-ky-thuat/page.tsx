@@ -14,6 +14,7 @@ import {
 import { AppShell } from '@/components/layout/AppShell';
 import { PurchaseHistoryPanel } from '@/components/PurchaseHistoryPanel';
 import { useWorkspace } from '@/context/WorkspaceContext';
+import { OMaVatTu } from '@/components/OMaVatTu';
 
 const STATUS_CONFIG = {
   PENDING: { label: 'Chưa làm rõ', cls: 'bg-slate-100 text-slate-500', icon: 'pending' },
@@ -277,6 +278,8 @@ function SkuCard({ row, onOpenPanel, onOpenHistory, onQuickStatus }: {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-[var(--color-brand,#002046)]">{row.itemCode}</span>
+            {/* 26/08/2026 — thêm mã kho cạnh mã dòng PR. */}
+            <OMaVatTu matCode={row.matCode} matCodeMoi={row.matCodeMoi} className="ml-2" />
             <span className={`flex items-center gap-1 px-2 py-0.5 rounded text-caption font-medium ${cfg.cls}`}>
               <span className="material-symbols-outlined text-[12px]">{cfg.icon}</span>
               {cfg.label}

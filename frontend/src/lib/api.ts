@@ -1435,6 +1435,11 @@ export async function fetchPurchaseHistorySummary(itemCode: string): Promise<Pur
 export interface InventoryCheckRow {
   prDetailId: string;
   itemCode: string;
+  /** 26/08/2026 — hai hệ mã: dấu chấm là khoá kế toán, gạch nối là khoá hiển thị.
+   *  Máy chủ trả cả hai; KHÔNG suy bằng replace(".","-") — 115/10.357 cặp ra sai. */
+  matCode?: string | null;
+  matCodeMoi?: string | null;
+  matCodeSource?: string | null;
   itemName: string;
   profile: string | null;
   grade: string | null;
@@ -1509,6 +1514,10 @@ export interface TechCommentItem {
 export interface TechThreadRow {
   prDetailId: string;
   itemCode: string;
+  /** 26/08/2026 — hai hệ mã: dấu chấm là khoá kế toán, gạch nối là khoá hiển thị.
+   *  Máy chủ trả cả hai; KHÔNG suy bằng replace(".","-") — 115/10.357 cặp ra sai. */
+  matCode?: string | null;
+  matCodeMoi?: string | null;
   itemName: string;
   profile: string | null;
   grade: string | null;
@@ -1789,6 +1798,9 @@ export interface DongCanHoiGia {
   id: string;
   itemCode: string;
   matCode: string | null;
+  /** 26/08/2026 — hai hệ mã: dấu chấm là khoá kế toán, gạch nối là khoá hiển thị.
+   *  Máy chủ trả cả hai; KHÔNG suy bằng replace(".","-") — 115/10.357 cặp ra sai. */
+  matCodeMoi: string | null;
   itemName: string;
   profile: string | null;
   grade: string | null;

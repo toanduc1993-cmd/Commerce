@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { fetchCanHoiGia, type CanHoiGiaResult, type DongCanHoiGia } from '@/lib/api';
+import { OMaVatTu } from '@/components/OMaVatTu';
 
 const TEN_HO: Record<string, string> = {
   thep_tam: 'Thép tấm', thep_hinh: 'Thép hình', thep_ong: 'Thép ống',
@@ -168,7 +169,7 @@ export function BangCanHoiGia() {
                 <td className="px-3 py-1.5 font-mono text-[11px] text-slate-500 whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-slate-50">{r.projectCode}</td>
                 <td className="px-3 py-1.5 font-mono text-[11px] whitespace-nowrap sticky left-[88px] z-10 bg-white group-hover:bg-slate-50">{r.itemCode}</td>
                 <td className="px-3 py-1.5 font-mono text-[11px] text-[#1B365D] whitespace-nowrap sticky left-[200px] z-10 bg-white group-hover:bg-slate-50">
-                  {r.matCode ?? <span className="text-slate-300">—</span>}
+                  <OMaVatTu matCode={r.matCode} matCodeMoi={r.matCodeMoi} />
                 </td>
                 <td className="px-3 py-1.5 max-w-[220px] truncate sticky left-[312px] z-10 bg-white group-hover:bg-slate-50" title={r.itemName}>{r.itemName}</td>
                 <td className="px-3 py-1.5 font-mono text-[11px] max-w-[280px] truncate" title={r.profile ?? ''}>{r.profile}</td>

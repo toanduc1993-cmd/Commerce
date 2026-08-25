@@ -12,6 +12,7 @@ import {
   type StockImportRow,
 } from '@/lib/api';
 import { AppShell } from '@/components/layout/AppShell';
+import { OMaVatTu } from '@/components/OMaVatTu';
 import { PurchaseHistoryPanel } from '@/components/PurchaseHistoryPanel';
 
 type SubTab = 'import' | 'compare';
@@ -548,7 +549,17 @@ function KiemTraTonKhoNoiDung() {
                       const avail = row.inventory?.availableQty ?? 0;
                       return (
                         <tr key={row.prDetailId} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-2 py-2 font-medium text-slate-800">{row.itemCode}</td>
+                          <td className="px-2 py-2 font-medium text-slate-800">
+                            {row.itemCode}
+                            {/* 26/08/2026 — thêm mã kho dưới mã dòng PR: đối chiếu tồn mà
+                                không thấy mã kho thì phải mở màn khác để tra. */}
+                            <OMaVatTu
+                              matCode={row.matCode}
+                              matCodeMoi={row.matCodeMoi}
+                              matCodeSource={row.matCodeSource}
+                              className="mt-0.5"
+                            />
+                          </td>
                           <td className="px-2 py-2 text-slate-600 max-w-[150px] truncate" title={row.itemName}>{row.itemName}</td>
                           <td className="px-2 py-2 text-slate-500 max-w-[110px] truncate" title={row.profile || ''}>{row.profile || '—'}</td>
                           <td className="px-2 py-2 text-slate-500 max-w-[90px] truncate" title={row.grade || ''}>{row.grade || '—'}</td>
