@@ -5,6 +5,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchVendorsMaster,
@@ -821,7 +822,18 @@ export default function VendorsPage() {
                         {detail.contracts.map((c) => (
                           <tr key={c.id} className="border-t border-slate-200">
                             <td className="px-2 py-1 font-mono font-bold text-[#1B365D]">
-                              {c.contractNo || '—'}
+                              {/* 26/08/2026 — bấm số HĐ là mở đúng hợp đồng đó. */}
+                              {c.contractNo ? (
+                                <Link
+                                  href={`/hop-dong?contractNo=${encodeURIComponent(c.contractNo)}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="hover:underline"
+                                >
+                                  {c.contractNo}
+                                </Link>
+                              ) : (
+                                '—'
+                              )}
                             </td>
                             <td className="px-2 py-1 text-slate-500">
                               {c.contractDate

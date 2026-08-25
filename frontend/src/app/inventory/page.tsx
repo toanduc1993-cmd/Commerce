@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchMaterialCatalog, type MaterialCatalogRow } from '@/lib/api';
@@ -246,7 +247,16 @@ export default function InventoryPage() {
                   className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                 >
                   <td className="px-3 py-2 text-center text-slate-400 font-mono">{idx + 1}</td>
-                  <td className="px-3 py-2 font-mono font-bold text-[#1B365D]">{c.itemCode}</td>
+                  <td className="px-3 py-2 font-mono font-bold text-[#1B365D]">
+                    {/* 26/08/2026 — bấm mã là xem được lịch sử mua của chính mã đó. */}
+                    <Link
+                      href={`/lich-su-mua-hang?itemCodes=${encodeURIComponent(c.itemCode)}`}
+                      className="hover:underline"
+                      title={`Xem lịch sử mua ${c.itemCode}`}
+                    >
+                      {c.itemCode}
+                    </Link>
+                  </td>
                   <td className="px-3 py-2 text-slate-700">{c.itemName}</td>
                   <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
                     {c.profile || '—'}

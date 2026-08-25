@@ -9,6 +9,7 @@
  */
 
 import { Suspense, useEffect, useState, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import {
@@ -460,7 +461,18 @@ function ThanhToanNoiDung() {
                     <td className="px-2 py-1.5 text-center font-mono text-slate-400">{idx + 1}</td>
                     <td className="px-2 py-1.5 font-bold text-[#1B365D]">{s.supplier}</td>
                     <td className="px-2 py-1.5 font-mono text-[11px] text-slate-600">
-                      {s.saleContract || '—'}
+                      {/* 26/08/2026 — bấm số hợp đồng bán là mở đúng hợp đồng. */}
+                      {s.saleContract ? (
+                        <Link
+                          href={`/hop-dong?contractNo=${encodeURIComponent(s.saleContract)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="hover:underline"
+                        >
+                          {s.saleContract}
+                        </Link>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className="px-2 py-1.5 font-mono text-[11px]">{s.projectCode || '—'}</td>
                     <td className="px-2 py-1.5 text-right font-mono font-bold text-emerald-700">
