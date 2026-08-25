@@ -11,7 +11,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchContracts, type ContractRow } from '@/lib/api';
-import { PROJECTS } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import { tomTatTheoTien } from '@/lib/format';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
@@ -41,7 +41,16 @@ function HopDongNoiDung() {
   const [loi, setLoi] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'DOMESTIC' | 'IMPORT'>('all');
+  /* 26/08/2026 — nguồn dự án lấy từ WorkspaceContext, tức ĐÚNG cái bộ chọn ở thanh
+     menu đang dùng. Trước đây trang đọc hằng số PROJECTS ghi cứng trong
+     ProjectContext — một hệ khác hẳn — nên anh chọn dự án ở menu mà trang không
+     đổi gì, lại còn phải chọn lại lần nữa bằng ô riêng ngay bên dưới. */
+  const { project: duAnMenu } = useWorkspace();
   const [filterProject, setFilterProject] = useState<string>('all');
+  // Menu đổi dự án thì trang đi theo. Menu để 'Tất cả dự án' thì trang cũng 'all'.
+  useEffect(() => {
+    setFilterProject(duAnMenu?.code ?? 'all');
+  }, [duAnMenu]);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   const tai = useCallback(async () => {
@@ -237,19 +246,15 @@ function HopDongNoiDung() {
                 {t === 'all' ? 'Tất cả' : t === 'DOMESTIC' ? 'Trong nước' : 'Nhập khẩu'}
               </button>
             ))}
-            <span className="label ml-3">Dự án</span>
-            <select
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
-              className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
-            >
-              <option value="all">Tất cả</option>
-              {PROJECTS.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.code}
-                </option>
-              ))}
-            </select>
+            {/* 26/08/2026 — GỠ ô chọn dự án riêng của trang. Trước đây màn hình có HAI bộ
+                chọn dự án cùng lúc: một ở thanh menu, một ở đây, mà hai cái đọc hai nguồn
+                khác nhau. Nay chỉ còn bộ ở thanh menu; đây chỉ hiện đang lọc theo gì. */}
+            {filterProject !== 'all' && (
+              <span className="label ml-3 text-slate-500">
+                Dự án: <b className="font-mono text-slate-700">{filterProject}</b>
+                <span className="ml-1 text-slate-400">(đổi ở thanh menu)</span>
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1 flex-wrap">
@@ -305,10 +310,23 @@ function HopDongNoiDung() {
                   </td>
                 </tr>
               )}
+              {/* 26/08/2026 — chép mẫu báo rỗng của /duyet: nói rõ SỰ THẬT, nói dữ liệu
+                  thật đang nằm ở đâu kèm số, rồi chỉ đường. Câu "Chưa có hợp đồng nào"
+                  cụt lủn trước đây trùng đúng với chữ hiện ra khi máy chủ hỏng. */}
               {!isLoading && hienThi.length === 0 && (
                 <tr>
-                  <td colSpan={12} className="text-center py-12 text-slate-400 text-xs">
-                    Chưa có hợp đồng nào
+                  <td colSpan={12} className="py-10 px-6 text-slate-500 text-xs">
+                    <p className="font-semibold text-slate-700 text-body">
+                      Chưa nạp hợp đồng nào vào hệ thống
+                    </p>
+                    <p className="mt-1.5 max-w-[68ch]">
+                      Bảng <code>ContractDetail</code> đang trống. Hồ sơ hợp đồng thì đã có —
+                      kho scan giữ <b>111 tệp</b> ở mục <code>01-HOP-DONG</code> (332&nbsp;MB),
+                      nhưng chưa tệp nào được bóc thành dòng hợp đồng.
+                    </p>
+                    <p className="mt-1 text-slate-400">
+                      Việc bóc hồ sơ scan thành dữ liệu nằm ngoài màn hình này.
+                    </p>
                   </td>
                 </tr>
               )}

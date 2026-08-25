@@ -17,7 +17,7 @@ import {
   updatePaymentScheduleStatus,
   type PaymentScheduleRow,
 } from '@/lib/api';
-import { PROJECTS } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import { tomTatTheoTien } from '@/lib/format';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
@@ -59,7 +59,12 @@ function ThanhToanNoiDung() {
   const [loi, setLoi] = useState<string | null>(null);
   const [filterMonth, setFilterMonth] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  /* 26/08/2026 — nguồn dự án lấy từ WorkspaceContext, đúng cái thanh menu đang dùng. */
+  const { project: duAnMenu, allProjects } = useWorkspace();
   const [filterProject, setFilterProject] = useState<string>('all');
+  useEffect(() => {
+    setFilterProject(duAnMenu?.code ?? 'all');
+  }, [duAnMenu]);
   const [search, setSearch] = useState('');
   const [showUpload, setShowUpload] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -103,7 +108,7 @@ function ThanhToanNoiDung() {
       projectCode: {
         type: 'select',
         label: 'Dự án',
-        options: PROJECTS.map((p) => ({ value: p.code, label: p.code })),
+        options: allProjects.map((p) => ({ value: p.code, label: p.code })),
       },
       paymentMonth: { type: 'text', label: 'Tháng TT' },
       status: {
@@ -355,20 +360,15 @@ function ThanhToanNoiDung() {
               </button>
             ))}
             <span className="label ml-3">Dự án</span>
-            <select
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
-              className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
-            >
-              <option value="all">Tất cả</option>
-              {PROJECTS.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.code}
-                </option>
-              ))}
-              <option value="DA 095">DA 095</option>
-              <option value="DA 090">DA 090</option>
-            </select>
+            {/* 26/08/2026 — GỠ ô chọn dự án riêng. Hai mục thêm tay "DA 095" và "DA 090"
+                cũng gỡ: chúng không phải mã dự án (mã thật là 25-VPI-I-095 / 25-BRA-I-090),
+                chọn vào chỉ ra bảng rỗng. Nay chỉ còn bộ chọn ở thanh menu. */}
+            {filterProject !== 'all' && (
+              <span className="label text-slate-500">
+                Dự án: <b className="font-mono text-slate-700">{filterProject}</b>
+                <span className="ml-1 text-slate-400">(đổi ở thanh menu)</span>
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1 flex-wrap">
@@ -434,10 +434,19 @@ function ThanhToanNoiDung() {
                   </td>
                 </tr>
               )}
+              {/* 26/08/2026 — chép mẫu báo rỗng của /duyet. Câu cũ "Chưa có kế hoạch
+                  thanh toán" trùng đúng chữ hiện ra khi máy chủ hỏng. */}
               {!isLoading && hienThi.length === 0 && (
                 <tr>
-                  <td colSpan={16} className="text-center py-12 text-slate-400 text-xs">
-                    Chưa có kế hoạch thanh toán
+                  <td colSpan={16} className="py-10 px-6 text-slate-500 text-xs">
+                    <p className="font-semibold text-slate-700 text-body">
+                      Chưa nạp kế hoạch thanh toán
+                    </p>
+                    <p className="mt-1.5 max-w-[68ch]">
+                      Bảng <code>PaymentSchedule</code> đang trống. Kế hoạch thanh toán nạp vào
+                      bằng tệp Excel — dùng nút <b>Tải lên</b> ở đầu trang. Kho scan cũng đang
+                      giữ <b>76 tệp</b> ở mục <code>10-THANH-TOAN</code> (100&nbsp;MB) chưa bóc.
+                    </p>
                   </td>
                 </tr>
               )}
@@ -531,7 +540,8 @@ function ThanhToanNoiDung() {
                 className="w-full px-3 py-2 border border-slate-200 rounded text-xs"
               >
                 <option value="">— Tự động detect —</option>
-                {PROJECTS.map((p) => (
+                {/* Danh sách dự án THẬT từ máy chủ, không phải hằng số ghi cứng. */}
+                {allProjects.map((p) => (
                   <option key={p.id} value={p.code}>
                     {p.code}
                   </option>

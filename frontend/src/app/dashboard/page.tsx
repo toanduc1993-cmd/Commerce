@@ -299,9 +299,21 @@ export default function DashboardPage() {
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-sm font-black text-[#1B365D]">Phân bổ theo nhóm vật tư</h2>
-            <span className="text-[11px] text-slate-400">
-              Tổng {stats.groupBreakdown.reduce((s, g) => s + g.itemCount, 0)} mã vật tư
-            </span>
+            {/* 26/08/2026 — khi mọi dòng đều rơi vào OTHER thì bảng này vô nghĩa:
+                một dòng, một bộ lọc một lựa chọn. Nói thẳng ra là CHƯA GÁN NHÓM,
+                đừng để người đọc tưởng đây là kết quả phân nhóm thật.
+                Đây là khoảng trống DỮ LIỆU (PrDetail.materialGroupCode rỗng 995/995),
+                không phải lỗi giao diện — việc nạp nhóm nằm ngoài màn hình này. */}
+            {stats.groupBreakdown.every((g) => !g.groupCode || g.groupCode === 'OTHER') ? (
+              <span className="text-[11px] font-semibold text-[#A84A16]">
+                {stats.groupBreakdown.reduce((s, g) => s + g.itemCount, 0)} mã chưa gán nhóm —
+                bảng phân nhóm chưa dùng được
+              </span>
+            ) : (
+              <span className="text-[11px] text-slate-400">
+                Tổng {stats.groupBreakdown.reduce((s, g) => s + g.itemCount, 0)} mã vật tư
+              </span>
+            )}
           </div>
           <table className="w-full text-[11px]">
             <thead className="bg-slate-50">

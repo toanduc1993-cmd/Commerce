@@ -37,7 +37,10 @@ function ONccDeXuat({ ds }: { ds: DongCanHoiGia['nccDeXuat'] }) {
     return <span className="text-caption text-slate-300">chưa có gợi ý</span>;
   }
   return (
-    <div className="flex flex-wrap gap-1">
+    /* 26/08/2026 — bỏ flex-wrap. Trước đây các chip NCC xuống hàng, kéo chiều cao dòng
+       nhảy từ 31px lên 103px một cách lộn xộn (đo 60 dòng đầu: 31·82·83·103). Nay xếp
+       một hàng, tràn thì cuộn trong ô — mọi dòng cao bằng nhau. */
+    <div className="flex flex-nowrap gap-1 overflow-x-auto max-w-[260px]">
       {ds.slice(0, 3).map((v) => (
         <span
           key={v.id}
@@ -142,21 +145,33 @@ export function BangCanHoiGia() {
         <table className="w-full text-caption">
           <thead className="bg-[var(--color-brand,#002046)] text-white">
             <tr>
-              {['Dự án', 'Mã dòng PR', 'Mã kho', 'Tên vật tư', 'Quy cách', 'Mác', 'ĐVT', 'Cần mua', 'Ngày cần', 'NCC đề xuất'].map((h) => (
-                <th key={h} className="px-3 py-2 text-left label text-white whitespace-nowrap">{h}</th>
+              {/* 26/08/2026 — GHIM bốn cột đầu. Bảng rộng 1.471px trong khung 958px nên
+                  phải kéo ngang 513px; không ghim thì kéo sang phải là mất luôn Mã kho và
+                  Tên vật tư — đúng hai cột cần để biết đang đọc dòng nào.
+                  Mẫu lấy từ MasterTrackingTable (ghim 4 cột) và TrangVatTu (ghim 5). */}
+              {['Dự án', 'Mã dòng PR', 'Mã kho', 'Tên vật tư', 'Quy cách', 'Mác', 'ĐVT', 'Cần mua', 'Ngày cần', 'NCC đề xuất'].map((h, i) => (
+                <th
+                  key={h}
+                  className={`px-3 py-2 text-left label text-white whitespace-nowrap${
+                    i < 4 ? ' sticky z-20 bg-[var(--color-brand,#002046)]' : ''
+                  }`}
+                  style={i < 4 ? { left: [0, 88, 200, 312][i] } : undefined}
+                >
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r) => (
-              <tr key={r.id} className="hover:bg-slate-50">
-                <td className="px-3 py-1.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">{r.projectCode}</td>
-                <td className="px-3 py-1.5 font-mono text-[11px] whitespace-nowrap">{r.itemCode}</td>
-                <td className="px-3 py-1.5 font-mono text-[11px] text-[#1B365D] whitespace-nowrap">
+              <tr key={r.id} className="group hover:bg-slate-50">
+                <td className="px-3 py-1.5 font-mono text-[11px] text-slate-500 whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-slate-50">{r.projectCode}</td>
+                <td className="px-3 py-1.5 font-mono text-[11px] whitespace-nowrap sticky left-[88px] z-10 bg-white group-hover:bg-slate-50">{r.itemCode}</td>
+                <td className="px-3 py-1.5 font-mono text-[11px] text-[#1B365D] whitespace-nowrap sticky left-[200px] z-10 bg-white group-hover:bg-slate-50">
                   {r.matCode ?? <span className="text-slate-300">—</span>}
                 </td>
-                <td className="px-3 py-1.5 max-w-[220px] truncate" title={r.itemName}>{r.itemName}</td>
-                <td className="px-3 py-1.5 font-mono text-[11px] max-w-[160px] truncate" title={r.profile ?? ''}>{r.profile}</td>
+                <td className="px-3 py-1.5 max-w-[220px] truncate sticky left-[312px] z-10 bg-white group-hover:bg-slate-50" title={r.itemName}>{r.itemName}</td>
+                <td className="px-3 py-1.5 font-mono text-[11px] max-w-[280px] truncate" title={r.profile ?? ''}>{r.profile}</td>
                 <td className="px-3 py-1.5 text-[11px] whitespace-nowrap">{r.grade}</td>
                 <td className="px-3 py-1.5 text-[11px]">{r.uom}</td>
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">

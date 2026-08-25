@@ -108,8 +108,11 @@ export default function InventoryPage() {
             },
             {
               label: 'Số nhóm',
+              // 26/08/2026 — thẻ này hiện 0 vì cột nhóm chưa ai nhập (PrDetail
+              // .materialGroupCode rỗng 995/995), không phải vì đếm sai. Nói ra ở
+              // dòng phụ để không ai tưởng phần mềm đếm hỏng.
               value: groups.length,
-              sub: 'nhóm vật tư',
+              sub: groups.length === 0 ? 'chưa mã nào được gán nhóm' : 'nhóm vật tư',
               icon: 'category',
               color: '#0d6efd',
             },
