@@ -4853,3 +4853,48 @@ bằng số từ có nghĩa ở CẢ hai thứ tiếng.
 rồi chạy cả `--psm 6` lẫn `--psm 1`, giữ bản nhiều từ có nghĩa hơn.
 **1.246/3.421 trang phải xoay (36,4%). Rác 37,8% → 7,4%.** 19,4 phút, 0 lỗi.
 Bản cũ giữ nguyên ở `TEXT/`, bản mới ở `TEXT-V2/`.
+
+### 10. Trang 2b — cột Mác vật tư, bộ lọc mác/vật liệu, chốt NCC hàng loạt
+
+Theo đề bài anh Hưng 25/08.
+
+**Cột Mác.** Hiện cạnh Quy cách ở đầu thẻ item, lấy từ `PrDetail.grade` nối theo
+`itemCode`. PR không ghi mác thì hiện `—`, không suy đoán, không mượn mác dòng khác.
+`grade` vốn đã chảy sẵn qua API nên chỉ là việc hiển thị.
+
+**Ba trục lọc.**
+- *Vật liệu* (thô): Thép cacbon · Inox · Mạ kẽm. Suy từ chính cột `grade` bằng
+  `lib_van_tay`, lưu ở cột mới `PrDetail.materialKind` — 880/995 dòng. KHÔNG dùng
+  `materialGroupCode` (cột đó bẩn, chú thích `canHoiGiaController` đã ghi lý do).
+- *Mác* (chi tiết): chọn nhiều, giữ NGUYÊN VĂN mác của PR, không gom — gom lại là
+  mất đường tra ngược. Có ô riêng cho nhóm **chưa ghi mác**.
+- Ô tìm nay tìm cả theo mác.
+
+**Đếm theo phân diện.** Bản đầu đếm số trên chip bằng toàn bộ 382 item nên chip ghi
+`SUS304 9` mà bảng ra 4 — vì bộ lọc trạng thái đang thu hẹp sẵn. Số không khớp cái
+người ta nhìn thấy là số gây mất tin. Sửa: mỗi trục đếm trên tập đã áp MỌI trục
+khác TRỪ chính nó; mác đang chọn luôn hiện kể cả khi về 0, nếu không thì không còn
+nút nào để bỏ chọn.
+
+**Chốt NCC hàng loạt** — trang này trước đó chỉ chốt lẻ từng item.
+`POST /api/v1/bao-gia-du-an/chon-hang-loat`. Ba ràng buộc:
+1. Server KHÔNG tự đoán "rẻ nhất" và KHÔNG tự mở rộng tập — máy khách gửi đúng bộ ba
+   (item, đợt, ô nguồn) đang hiện. Đoán hộ ở đây đúng là bẫy anh Hưng dặn tránh.
+2. Máy khách dùng cờ `reNhat` của server, không tự tính min — server đã so trong
+   CÙNG loại tiền và CÙNG cơ sở. Tự tính min trên `donGiaVnd` là so 0,667 USD/kg
+   với 15.000 đ/kg.
+3. Hai NCC cùng rẻ nhất, hoặc dòng có cờ nghi vấn đơn vị → KHÔNG chốt hàng loạt.
+
+Đổi bộ lọc thì tự bỏ tick những item vừa biến mất — không bao giờ chốt trúng dòng
+người dùng không nhìn thấy.
+
+**Nghiệm thu (chạy thật trên trình duyệt, dự án 095).** Lọc mác `SUS304` → bảng còn
+4 item, trục Vật liệu tự thu về `Inox 3` (item thứ tư là "LƯỚI INOX" chưa suy được
+vật liệu) → bấm chọn tất cả → nút ghi "Chốt NCC rẻ nhất cho 4 item" → chốt →
+`Chốt 4/4 item`. Kiểm CSDL: **đúng 4 dòng, cả 4 đều SUS304, 0 dòng ngoài bộ lọc**.
+Đã gỡ 4 dòng thử để trả về nguyên trạng.
+
+**Chỗ lệch so với đề bài, nói rõ:** đề bài viết "chọn tất cả → số dòng được chọn
+đúng bằng số dòng đang hiện". Thực tế nút ghi *"Chọn tất cả N item chốt được (trong
+M item đang hiện)"* và N ≤ M — item không có đúng một dòng rẻ nhất sạch thì không
+tick được, phải mở ra chốt lẻ. Chốt bừa cho đủ số mới là sai.

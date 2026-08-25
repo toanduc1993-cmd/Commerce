@@ -1914,6 +1914,8 @@ export interface BaoGiaItem {
   reqWeight: number | null;
   matCode: string | null;
   ketQuaNoi: string | null;
+  /** THEP | INOX | MAKEM — suy từ mác bằng lib_van_tay, dùng làm bộ lọc thô. */
+  vatLieu: 'THEP' | 'INOX' | 'MAKEM' | null;
   soNcc: number;
   soChuaCoGia?: number;
   soGiaDungDuoc?: number;
@@ -2122,6 +2124,29 @@ export interface MaChuaPhuResponse {
   tong: number;
   theoTienTo: { prefix: string | null; so_ma: number }[];
   dong: MaChuaPhuDong[];
+}
+
+export interface ChotHangLoatKetQua {
+  ok: boolean;
+  soChot: number;
+  soBoQua: number;
+  boQua: { item: string; vi: string }[];
+}
+
+/**
+ * Chốt nhà cung cấp HÀNG LOẠT cho các item đang hiện sau khi lọc.
+ * Gửi đúng bộ ba (item, đợt, ô nguồn) của phần ĐANG HIỆN — không gửi cả bảng,
+ * và không để server tự đoán "rẻ nhất".
+ */
+export async function chonNccHangLoat(
+  duAn: string,
+  chon: { item: string; dot: string; o: string }[]
+): Promise<ChotHangLoatKetQua> {
+  return apiRequest<ChotHangLoatKetQua>('/api/v1/bao-gia-du-an/chon-hang-loat', {
+    method: 'POST',
+    headers: { ...getHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ duAn, chon }),
+  }, 60000);
 }
 
 /** Danh mục mã CHƯA lên được bảng tra chéo 5 nguồn. */

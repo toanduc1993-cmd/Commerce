@@ -370,6 +370,28 @@ Dò hướng từng trang bằng OSD, xoay, chạy cả `psm 6` lẫn `psm 1`, g
 **1.246/3.421 trang phải xoay · rác 37,8% → 7,4%** · 19,4 phút · 0 lỗi.
 
 
+
+### Bước 13 · Module 2 — đề xuất NCC sống lại, và trang 2b có mác — 25/08
+
+**Đề xuất NCC** vốn đã dựng tốt nhưng TỐI vì thiếu hai thứ, không phải vì thiếu mã:
+`PrDetail.materialFamily` NULL 995/995, và `AccountingInbound` **0 dòng**.
+Nạp sổ kế toán vào: 15.112 dòng · **433,6 tỷ** — khớp đúng con số "432 tỷ" mà chú
+thích của chính bộ điều khiển viện dẫn. Mở rộng bộ phân họ 60% → 79%.
+
+**Lỗi chất lượng bắt được sau khi bật:** bu lông, thép tấm, thép tròn gợi ý Y HỆT
+nhau vì xếp hạng theo TỔNG chi tiêu của cả nhóm NCC. Sửa sang xếp theo lịch sử của
+CHÍNH HỌ VẬT TƯ đó (bảng `ncc_theo_ho_vat_tu`). Bu lông giờ ra VSAN 1.195 lần /
+10,6 tỷ thay vì SUPER MRO — vốn là NCC vật tư tiêu hao.
+
+**Bẫy**: `phan_ho_vat_tu_20260818.py` KHÔNG có chốt `if __name__ == '__main__'`,
+nên `import` là nó CHẠY — còn `--ghi` trong `sys.argv` thì nó GHI. Phải cất argv
+trước khi import.
+
+**Trang 2b**: thêm cột Mác, ba trục lọc (vật liệu thô · mác chi tiết · chưa ghi mác),
+và chốt NCC hàng loạt. Đếm trên chip phải theo PHÂN DIỆN, nếu không chip ghi 9 mà
+bảng ra 4.
+
+
 ---
 
 ## Sổ ngoại lệ gán cụm — dựng 25/08/2026

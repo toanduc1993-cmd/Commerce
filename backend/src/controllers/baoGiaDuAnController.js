@@ -34,7 +34,7 @@ async function baoGiaDuAn(req, res, next) {
     // Thông tin item lấy từ dòng nhu cầu PR + bảng nối mã vật tư.
     const items = await prisma.$queryRaw`
       SELECT p."itemCode"  AS item, p."itemName" AS ten, p.profile, p.grade, p.uom,
-             p."reqQty", p."reqWeight", p."matCode",
+             p."reqQty", p."reqWeight", p."matCode", p."materialKind",
              nm.ket_qua, nm.phan_muc
       FROM "PrDetail" p
       LEFT JOIN da_noi_item_matcode nm
@@ -50,7 +50,13 @@ async function baoGiaDuAn(req, res, next) {
       theoItem.set(it.item, {
         item: it.item, ten: it.ten, phanMuc: it.phan_muc, profile: it.profile,
         grade: it.grade, uom: it.uom, reqQty: n(it.reqQty), reqWeight: n(it.reqWeight),
-        matCode: it.matCode, ketQuaNoi: it.ket_qua, baoGia: [],
+        matCode: it.matCode, ketQuaNoi: it.ket_qua,
+        // 25/08/2026 — trục vật liệu THEP/INOX/MAKEM suy từ chính cột grade bằng
+        // lib_van_tay (phan_vat_lieu_prdetail_20260825.py). Dùng làm BỘ LỌC THÔ
+        // cạnh bộ lọc mác chi tiết: mác viết 168 kiểu khác nhau, lọc thẳng theo
+        // mác thì ra danh sách không ai dùng nổi.
+        vatLieu: it.materialKind,
+        baoGia: [],
       });
     }
     for (const g of gia) {
@@ -269,4 +275,71 @@ async function chonNcc(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { baoGiaDuAn, chonNcc };
+/**
+ * POST /api/v1/bao-gia-du-an/chon-hang-loat
+ * Body: { duAn, chon: [{ item, dot, o }] }
+ *
+ * Anh Hưng 25/08: bộ lọc mác "phải ăn vào cả hai thao tác hàng loạt… chọn tất cả
+ * sau khi lọc thì chỉ chọn đúng phần đang hiện, không chọn cả bảng".
+ *
+ * Vì thế server KHÔNG tự đoán "rẻ nhất" và KHÔNG tự mở rộng tập. Máy khách gửi
+ * đúng danh sách bộ ba (item, đợt, ô nguồn) đang hiện trên màn; server chỉ kiểm
+ * và ghi. Đoán hộ ở đây là đúng cái bẫy anh Hưng dặn tránh — lọc một đằng, duyệt
+ * một nẻo.
+ *
+ * Mỗi dòng kiểm y hệt đường chốt lẻ: ô nguồn phải có thật, và phải THUỘC ĐÚNG
+ * item đó. Dòng nào hỏng thì bỏ qua kèm lý do, các dòng còn lại vẫn ghi — báo
+ * cáo đủ để người dùng biết cái gì đã vào, cái gì không.
+ */
+async function chonNccHangLoat(req, res, next) {
+  try {
+    const duAn = String(req.body.duAn || '095');
+    const ds = Array.isArray(req.body.chon) ? req.body.chon : [];
+    if (!ds.length) return res.status(400).json({ error: 'Danh sách chốt rỗng' });
+    if (ds.length > 500) return res.status(400).json({ error: 'Quá 500 dòng một lần' });
+
+    const nguoi = req.user?.username || req.user?.email || 'khong-ro';
+    const xong = [];
+    const bo = [];
+
+    for (const x of ds) {
+      const item = String(x.item || '').trim();
+      const dot = String(x.dot || '').trim();
+      const o = String(x.o || '').trim();
+      if (!item || !dot || !o) { bo.push({ item, vi: 'thiếu item/đợt/ô nguồn' }); continue; }
+
+      const m = /^([A-Z]+)(\d+)$/i.exec(o);
+      if (!m) { bo.push({ item, vi: `ô nguồn không hợp lệ: ${o}` }); continue; }
+      const cot = m[1].toUpperCase();
+      const dong = Number(m[2]);
+
+      const [bg] = await prisma.$queryRaw`
+        SELECT nguon_tep, item, nghi_van FROM da_bao_gia_chi_tiet
+        WHERE du_an = ${duAn} AND dot = ${dot}
+          AND so_dong_sheet = ${dong} AND cot_don_gia = ${cot}`;
+      if (!bg) { bo.push({ item, vi: `không thấy báo giá ở ô ${o} của đợt "${dot}"` }); continue; }
+      if (bg.item !== item) {
+        bo.push({ item, vi: `ô ${o} thuộc item ${bg.item}` });
+        continue;
+      }
+      // Dòng gắn cờ nghi vấn nhãn đơn vị KHÔNG được chốt hàng loạt — phải mở ra xem.
+      if (bg.nghi_van) { bo.push({ item, vi: 'dòng có cờ nghi vấn đơn vị, phải chốt lẻ' }); continue; }
+
+      await prisma.$executeRaw`
+        INSERT INTO da_chon_ncc (du_an, item, nguon_tep, dot, so_dong_sheet, cot_don_gia,
+                                 nguoi_chon, chon_luc, ghi_chu)
+        VALUES (${duAn}, ${item}, ${bg.nguon_tep}, ${dot}, ${dong}, ${cot},
+                ${nguoi}, ${new Date()}, 'chốt hàng loạt 25/08')
+        ON CONFLICT (du_an, item) DO UPDATE SET
+          nguon_tep = EXCLUDED.nguon_tep, dot = EXCLUDED.dot,
+          so_dong_sheet = EXCLUDED.so_dong_sheet, cot_don_gia = EXCLUDED.cot_don_gia,
+          nguoi_chon = EXCLUDED.nguoi_chon, chon_luc = EXCLUDED.chon_luc,
+          ghi_chu = EXCLUDED.ghi_chu`;
+      xong.push(item);
+    }
+
+    res.json({ ok: true, soChot: xong.length, soBoQua: bo.length, boQua: bo });
+  } catch (err) { next(err); }
+}
+
+module.exports = { baoGiaDuAn, chonNcc, chonNccHangLoat };

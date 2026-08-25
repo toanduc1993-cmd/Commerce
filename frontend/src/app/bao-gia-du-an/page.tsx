@@ -23,6 +23,7 @@ import { maNganDuAn } from '@/lib/duAnHienTai';
 import {
   fetchBaoGiaDuAn,
   chonNccTheoBaoGia,
+  chonNccHangLoat,
   type BaoGiaDuAnResponse,
   type BaoGiaItem,
   type BaoGiaDong,
@@ -31,6 +32,15 @@ import {
 
 type The = 'DANH-SACH' | 'CHON-NCC';
 type LocItem = 'CHUA-CHON' | 'SO-SANH' | 'DA-CHON' | 'TAT-CA';
+
+/** Nhãn trục vật liệu. Suy từ mác bằng lib_van_tay, không phải cột thứ hai người nhập. */
+const NHAN_VAT_LIEU: Record<string, string> = {
+  THEP: 'Thép cacbon',
+  INOX: 'Inox',
+  MAKEM: 'Mạ kẽm',
+};
+/** Giá trị riêng cho ô lọc "chưa ghi mác" — không trùng được với mác thật nào. */
+const KHONG_MAC = '\u0000chua-ghi-mac';
 
 function soVN(v: number | null | undefined, le = 0) {
   if (v === null || v === undefined) return '—';
@@ -58,6 +68,15 @@ export default function BaoGiaDuAnPage() {
   const [locTheoDot, setLocTheoDot] = useState('');
   const [moItem, setMoItem] = useState<Set<string>>(new Set());
   const [dangLuu, setDangLuu] = useState<string | null>(null);
+
+  // ── Lọc theo MÁC và VẬT LIỆU (anh Hưng 25/08) ──────────────────────────────
+  // Thép tấm SS400 và thép tấm SUS304 cùng cỡ là hai thứ khác nhà cung cấp, khác
+  // giá. Không tách được theo mác thì chốt hàng loạt sẽ gộp nhầm.
+  const [locMac, setLocMac] = useState<Set<string>>(new Set());
+  const [locVatLieu, setLocVatLieu] = useState<Set<string>>(new Set());
+  const [daTick, setDaTick] = useState<Set<string>>(new Set());
+  const [dangChotLoat, setDangChotLoat] = useState(false);
+  const [ketQuaLoat, setKetQuaLoat] = useState<string | null>(null);
 
   const nap = useCallback(async () => {
     setDangTai(true);
@@ -94,6 +113,55 @@ export default function BaoGiaDuAnPage() {
     return [...s].sort();
   }, [d]);
 
+  /** Các bộ lọc KHÁC bộ lọc mác/vật liệu — nền để đếm số trên từng thẻ lọc.
+   *
+   *  Đếm trên toàn bộ 382 item thì chip ghi "SUZ304 9" mà danh sách chỉ ra 4,
+   *  vì bộ lọc trạng thái "Còn phải chọn" đang thu hẹp sẵn. Số không khớp cái
+   *  người ta nhìn thấy là số gây mất tin. Đếm theo kiểu phân diện: mỗi trục lọc
+   *  đếm trên tập đã áp MỌI trục khác, TRỪ chính nó. */
+  const nenLoc = useMemo(() => {
+    if (!d) return [];
+    const q = timItem.trim().toLowerCase();
+    return d.item.filter((i) => {
+      if (locItem === 'CHUA-CHON' && (i.daChon || i.soNcc < 2)) return false;
+      if (locItem === 'SO-SANH' && i.soNcc < 2) return false;
+      if (locItem === 'DA-CHON' && !i.daChon) return false;
+      if (phanMuc && i.phanMuc !== phanMuc) return false;
+      if (locTheoDot && !i.baoGia.some((b) => b.dot === locTheoDot)) return false;
+      if (q && !`${i.item} ${i.ten ?? ''} ${i.profile ?? ''} ${i.grade ?? ''}`.toLowerCase().includes(q))
+        return false;
+      return true;
+    });
+  }, [d, locItem, phanMuc, locTheoDot, timItem]);
+
+  // Mác GIỮ NGUYÊN VĂN, không gom: sổ viết A312-TP304 · JIS.G4304_SUS304 ·
+  // SUS304 cho cùng một thứ, gom lại là mất đường tra ngược về dòng PR gốc.
+  // Muốn lọc thô thì dùng trục vật liệu bên trên.
+  const dsMac = useMemo(() => {
+    const m = new Map<string, number>();
+    nenLoc
+      .filter((i) => !locVatLieu.size || (i.vatLieu && locVatLieu.has(i.vatLieu)))
+      .forEach((i) => {
+        const k = i.grade?.trim() ? i.grade.trim() : KHONG_MAC;
+        m.set(k, (m.get(k) ?? 0) + 1);
+      });
+    // Mác đang được chọn phải LUÔN hiện, kể cả khi trục khác lọc nó về 0 —
+    // không thì người dùng không còn nút nào để bỏ chọn nó.
+    locMac.forEach((k) => { if (!m.has(k)) m.set(k, 0); });
+    return [...m.entries()].sort((a, b) =>
+      a[0] === KHONG_MAC ? 1 : b[0] === KHONG_MAC ? -1 : b[1] - a[1] || a[0].localeCompare(b[0])
+    );
+  }, [nenLoc, locVatLieu, locMac]);
+
+  const dsVatLieu = useMemo(() => {
+    const m = new Map<string, number>();
+    nenLoc
+      .filter((i) => !locMac.size || locMac.has(i.grade?.trim() ? i.grade.trim() : KHONG_MAC))
+      .forEach((i) => i.vatLieu && m.set(i.vatLieu, (m.get(i.vatLieu) ?? 0) + 1));
+    locVatLieu.forEach((k) => { if (!m.has(k)) m.set(k, 0); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [nenLoc, locMac, locVatLieu]);
+
   const dotHienThi = useMemo(() => {
     if (!d) return [];
     const q = timDot.trim().toLowerCase();
@@ -103,19 +171,73 @@ export default function BaoGiaDuAnPage() {
     );
   }, [d, timDot]);
 
-  const itemHienThi = useMemo(() => {
-    if (!d) return [];
-    const q = timItem.trim().toLowerCase();
-    return d.item.filter((i) => {
-      if (locItem === 'CHUA-CHON' && (i.daChon || i.soNcc < 2)) return false;
-      if (locItem === 'SO-SANH' && i.soNcc < 2) return false;
-      if (locItem === 'DA-CHON' && !i.daChon) return false;
-      if (phanMuc && i.phanMuc !== phanMuc) return false;
-      if (locTheoDot && !i.baoGia.some((b) => b.dot === locTheoDot)) return false;
-      if (q && !`${i.item} ${i.ten ?? ''} ${i.profile ?? ''}`.toLowerCase().includes(q)) return false;
-      return true;
+  // Danh sách hiện = nền lọc + hai trục mác/vật liệu. Không chép lại điều kiện
+  // ở hai nơi, kẻo sửa một chỗ quên chỗ kia rồi số trên chip lệch số dưới bảng.
+  const itemHienThi = useMemo(
+    () =>
+      nenLoc.filter((i) => {
+        if (locMac.size && !locMac.has(i.grade?.trim() ? i.grade.trim() : KHONG_MAC)) return false;
+        if (locVatLieu.size && !(i.vatLieu && locVatLieu.has(i.vatLieu))) return false;
+        return true;
+      }),
+    [nenLoc, locMac, locVatLieu]
+  );
+
+  // ── Chốt hàng loạt ─────────────────────────────────────────────────────────
+  // Chỉ tick được item ĐANG HIỆN. Đổi bộ lọc là bỏ tick những item vừa biến mất,
+  // để không bao giờ chốt trúng dòng người dùng không nhìn thấy.
+  useEffect(() => {
+    const hien = new Set(itemHienThi.map((i) => i.item));
+    setDaTick((truoc) => {
+      const sau = new Set([...truoc].filter((x) => hien.has(x)));
+      return sau.size === truoc.size ? truoc : sau;
     });
-  }, [d, locItem, phanMuc, timItem, locTheoDot]);
+  }, [itemHienThi]);
+
+  /** Item chốt hàng loạt được: đang hiện, chưa chốt, có ĐÚNG MỘT dòng rẻ nhất.
+   *
+   *  Dùng cờ reNhat của máy chủ, KHÔNG tự tính lại: máy chủ đã so trong CÙNG một
+   *  loại tiền và CÙNG cơ sở tính, và đã bỏ dòng gắn cờ nghi vấn đơn vị. Tự tính
+   *  min trên donGiaVnd ở đây là so 0,667 USD/kg với 15.000 đ/kg — vô nghĩa.
+   *  Hai NCC cùng rẻ nhất thì KHÔNG tự chốt, để người quyết. */
+  const chotDuoc = useMemo(
+    () =>
+      itemHienThi
+        .filter((i) => !i.daChon)
+        .map((i) => {
+          const re = i.baoGia.filter((b) => b.reNhat && !b.nghiVan && !b.chuaCoGia);
+          return re.length === 1 ? { i, b: re[0] } : null;
+        })
+        .filter(Boolean) as { i: BaoGiaItem; b: BaoGiaDong }[],
+    [itemHienThi]
+  );
+  const chotDuocMap = useMemo(
+    () => new Map(chotDuoc.map((x) => [x.i.item, x.b])),
+    [chotDuoc]
+  );
+
+  async function chotLoat() {
+    const gui = [...daTick]
+      .map((it) => ({ it, b: chotDuocMap.get(it) }))
+      .filter((x) => x.b)
+      .map((x) => ({ item: x.it, dot: (x.b as BaoGiaDong).dot, o: (x.b as BaoGiaDong).o }));
+    if (!gui.length) return;
+    setDangChotLoat(true);
+    setKetQuaLoat(null);
+    try {
+      const r = await chonNccHangLoat(duAn, gui);
+      setKetQuaLoat(
+        `Chốt ${r.soChot}/${gui.length} item` +
+          (r.soBoQua ? ` · bỏ qua ${r.soBoQua}: ${r.boQua.slice(0, 3).map((x) => `${x.item} (${x.vi})`).join(' · ')}` : '')
+      );
+      setDaTick(new Set());
+      await nap();
+    } catch (e) {
+      setKetQuaLoat(e instanceof Error ? e.message : 'Không chốt được');
+    } finally {
+      setDangChotLoat(false);
+    }
+  }
 
   const itemTheoDot = useCallback(
     (dot: string) => (d?.item ?? []).filter((i) => i.baoGia.some((b) => b.dot === dot)),
@@ -318,6 +440,120 @@ export default function BaoGiaDuAnPage() {
                 </button>
               </div>
 
+              {/* Lọc theo VẬT LIỆU — bộ lọc thô. Mác trong sổ viết 168 kiểu nên
+                  lọc thẳng theo mác ra danh sách quá dài; trục này gom sẵn. */}
+              {dsVatLieu.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="label">Vật liệu</span>
+                  {dsVatLieu.map(([k, n]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={locVatLieu.has(k)}
+                      onClick={() => {
+                        const x = new Set(locVatLieu);
+                        x.has(k) ? x.delete(k) : x.add(k);
+                        setLocVatLieu(x);
+                      }}
+                      className={`chip ${locVatLieu.has(k) ? 'chip-active' : ''}`}
+                    >
+                      {NHAN_VAT_LIEU[k] ?? k} <span className="opacity-60 tabular-nums">{n}</span>
+                    </button>
+                  ))}
+                  {locVatLieu.size > 0 && (
+                    <button type="button" onClick={() => setLocVatLieu(new Set())} className="chip">
+                      <span className="material-symbols-outlined text-[14px]">close</span>bỏ lọc
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Lọc theo MÁC — chọn nhiều. Giữ NGUYÊN VĂN mác của PR, không gom,
+                  để tra ngược về dòng gốc được. Ô cuối là nhóm PR chưa ghi mác. */}
+              {dsMac.length > 0 && (
+                <details className="card px-3 py-2" open={locMac.size > 0}>
+                  <summary className="cursor-pointer text-caption font-semibold">
+                    Mác vật tư
+                    {locMac.size > 0 && (
+                      <span className="badge badge-brand ml-2">đang lọc {locMac.size}</span>
+                    )}
+                    <span className="text-[var(--color-muted)] font-normal ml-2">
+                      {dsMac.length} giá trị · viết nguyên văn như PR
+                    </span>
+                  </summary>
+                  <div className="flex flex-wrap gap-1.5 mt-2 max-h-40 overflow-y-auto">
+                    {dsMac.map(([k, n]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={locMac.has(k)}
+                        onClick={() => {
+                          const x = new Set(locMac);
+                          x.has(k) ? x.delete(k) : x.add(k);
+                          setLocMac(x);
+                        }}
+                        className={`chip ${locMac.has(k) ? 'chip-active' : ''} ${
+                          k === KHONG_MAC ? 'italic' : 'mono'
+                        }`}
+                      >
+                        {k === KHONG_MAC ? 'chưa ghi mác' : k}{' '}
+                        <span className="opacity-60 tabular-nums">{n}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {locMac.size > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setLocMac(new Set())}
+                      className="chip mt-2"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">close</span>
+                      bỏ lọc mác
+                    </button>
+                  )}
+                </details>
+              )}
+
+              {/* Thanh chốt hàng loạt. Chỉ thao tác trên phần ĐANG HIỆN — "chọn
+                  tất cả" không bao giờ vượt ra ngoài kết quả lọc. */}
+              <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)]
+                              border border-[var(--color-outline)] px-3 py-2">
+                <label className="flex items-center gap-2 text-caption cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={chotDuoc.length > 0 && daTick.size === chotDuoc.length}
+                    ref={(el) => {
+                      if (el) el.indeterminate = daTick.size > 0 && daTick.size < chotDuoc.length;
+                    }}
+                    onChange={(e) =>
+                      setDaTick(e.target.checked ? new Set(chotDuoc.map((x) => x.i.item)) : new Set())
+                    }
+                    disabled={chotDuoc.length === 0}
+                  />
+                  Chọn tất cả <strong>{chotDuoc.length}</strong> item chốt được
+                  <span className="text-[var(--color-muted)]">
+                    (trong {itemHienThi.length} item đang hiện)
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => void chotLoat()}
+                  disabled={daTick.size === 0 || dangChotLoat}
+                  className="btn btn-primary ml-auto"
+                >
+                  <span className="material-symbols-outlined text-[16px]">done_all</span>
+                  {dangChotLoat ? 'Đang chốt…' : `Chốt NCC rẻ nhất cho ${daTick.size} item`}
+                </button>
+              </div>
+
+              {ketQuaLoat && (
+                <div className="note note-info">
+                  <span className="material-symbols-outlined text-[18px] shrink-0">info</span>
+                  <span>{ketQuaLoat}</span>
+                </div>
+              )}
+
               {locTheoDot && (
                 <div className="text-caption text-[var(--color-muted)] flex items-center gap-2">
                   Đang lọc theo đợt <strong className="text-[var(--color-on-surface)]">{locTheoDot}</strong>
@@ -340,6 +576,13 @@ export default function BaoGiaDuAnPage() {
                       if (s.has(i.item)) s.delete(i.item);
                       else s.add(i.item);
                       setMoItem(s);
+                    }}
+                    tickDuoc={chotDuocMap.has(i.item)}
+                    daTick={daTick.has(i.item)}
+                    onTick={() => {
+                      const x = new Set(daTick);
+                      x.has(i.item) ? x.delete(i.item) : x.add(i.item);
+                      setDaTick(x);
                     }}
                     onChon={(dot, o) => void chon(i.item, dot, o)}
                     onBoChon={() => void chon(i.item, '', '')}
@@ -582,6 +825,9 @@ function TheItem({
   i,
   mo,
   dangLuu,
+  tickDuoc,
+  daTick,
+  onTick,
   onBat,
   onChon,
   onBoChon,
@@ -589,6 +835,10 @@ function TheItem({
   i: BaoGiaItem;
   mo: boolean;
   dangLuu: boolean;
+  /** Có đúng một dòng rẻ nhất sạch ⇒ chốt hàng loạt được. */
+  tickDuoc: boolean;
+  daTick: boolean;
+  onTick: () => void;
   onBat: () => void;
   onChon: (dot: string, o: string) => void;
   onBoChon: () => void;
@@ -600,12 +850,23 @@ function TheItem({
         i.daChon ? 'border-[var(--color-success)]' : ''
       } ${dangLuu ? 'opacity-50' : ''}`}
     >
-      <button
-        type="button"
-        onClick={onBat}
-        aria-expanded={mo}
-        className="w-full flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-[var(--color-surface-container-low)]"
-      >
+      <div className="w-full flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3
+                      hover:bg-[var(--color-surface-container-low)]">
+        <input
+          type="checkbox"
+          checked={daTick}
+          onChange={onTick}
+          disabled={!tickDuoc}
+          aria-label={`Chọn ${i.item} để chốt hàng loạt`}
+          title={tickDuoc ? 'Chốt hàng loạt được' : 'Không có đúng một dòng rẻ nhất — phải chốt lẻ'}
+          className="shrink-0"
+        />
+        <button
+          type="button"
+          onClick={onBat}
+          aria-expanded={mo}
+          className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-left min-w-0"
+        >
         <span className="material-symbols-outlined text-[18px] text-[var(--color-muted)]">
           {mo ? 'expand_more' : 'chevron_right'}
         </span>
@@ -613,6 +874,19 @@ function TheItem({
         {i.phanMuc && <span className="badge badge-brand">{i.phanMuc}</span>}
         <span className="text-body truncate max-w-[20rem]">{i.ten}</span>
         {i.profile && <span className="text-caption text-[var(--color-muted)] mono">{i.profile}</span>}
+        {/* MÁC — đứng ngay cạnh Quy cách. PR không ghi mác thì hiện "—", KHÔNG
+            suy đoán và KHÔNG mượn mác của dòng khác (anh Hưng 25/08). */}
+        <span
+          className={`text-caption mono ${
+            i.grade ? 'text-[var(--color-on-surface)]' : 'text-[var(--color-muted)]'
+          }`}
+          title={i.grade ? `Mác: ${i.grade}` : 'PR không ghi mác'}
+        >
+          {i.grade || '—'}
+        </span>
+        {i.vatLieu && i.vatLieu !== 'THEP' && (
+          <span className="badge badge-info">{NHAN_VAT_LIEU[i.vatLieu] ?? i.vatLieu}</span>
+        )}
 
         <span className="ml-auto flex items-center gap-2">
           {i.coNghiVan && <span className="badge badge-warning">có dòng nghi vấn</span>}
@@ -630,7 +904,8 @@ function TheItem({
             )}
           </span>
         </span>
-      </button>
+        </button>
+      </div>
 
       {mo && (
         <div className="border-t border-[var(--color-border)] overflow-x-auto">

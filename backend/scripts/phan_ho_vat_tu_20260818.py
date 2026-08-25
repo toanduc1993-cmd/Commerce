@@ -30,12 +30,20 @@ def kd(s):
 # ĐÃ LOẠI: 'dien' (chỉ 0,7 tỷ, nhóm DIEN chỉ chiếm 5,6% — phân loại sai) và 'bao_on'
 # (96,3% rơi vào THEP, tức là NCC thép bán kèm chứ không phải NCC bảo ôn).
 HO = [
-    ('thep_tam',   r'thep tam|^ton |ton tam|ton lop|thep la'),
-    ('thep_hinh',  r'thep hinh|thep h\d|thep i\d|thep u\d|thep v\d|thep l\d|thep c\d|xa go|h beam|thep goc'),
+    ('thep_tam',   r'thep tam|^ton |ton tam|ton lop|thep la|ton nham'),
+    # 25/08/2026 — thêm thép hộp: RHS/SHS là thép hình rỗng, cùng nhà cung cấp
+    # với thép hình đặc. Đo: 9 dòng "THÉP HỘP VUÔNG"/"Thép hộp" đang rơi ra ngoài.
+    ('thep_hinh',  r'thep hinh|thep h\d|thep i\d|thep u\d|thep v\d|thep l\d|thep c\d|xa go|h beam|thep goc'
+                   r'|thep hop|hop vuong|(?<![a-z])rhs\d|(?<![a-z])shs\d'),
     ('thep_ong',   r'thep ong|steel pipe|ong thep|chs'),
-    ('thep_tron',  r'thep tron|thep thanh|thep cay|thep dac'),
-    ('bulong',     r'bu long|bulong|oc vit|long den|dai oc|^vit |bolt|^nut '),
-    ('vat_tu_han', r'que han|day han|da cat|da mai|mui khoan|welding'),
+    ('thep_tron',  r'thep tron|thep thanh|thep cay|thep dac|thep xoan'),
+    # 25/08/2026 — bốn chỗ sót đo được: "Đệm" 66 dòng · "Ốc" 41 · "WASHER" 9 ·
+    # "NUT-MẠ KẼM NÓNG" 4 (mẫu cũ '^nut ' đòi dấu cách nên hụt dạng có gạch nối).
+    # Neo ^ và \b cho 'oc' và 'dem' vì hai từ này quá ngắn, thả lỏng là bắt bừa.
+    ('bulong',     r'bu long|bulong|oc vit|long den|dai oc|^vit |bolt|^nut\b|nut-'
+                   r'|^dem\b|vong dem|washer|^oc\b|thanh ren|u bolt'),
+    # đinh hàn (weld stud) là vật tư hàn — bắn bằng súng hàn, mua cùng NCC que hàn.
+    ('vat_tu_han', r'que han|day han|da cat|da mai|mui khoan|welding|dinh han|weld stud'),
     ('son',        r'son |thinner|dung moi|paint'),
 ]
 

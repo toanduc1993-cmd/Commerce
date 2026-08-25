@@ -308,6 +308,7 @@ router.post('/cap-ma/duyet-hang-loat', verifyToken, capMa.duyetHangLoatCapMa);
 const baoGiaDuAn = require('../controllers/baoGiaDuAnController');
 router.get('/bao-gia-du-an', verifyToken, baoGiaDuAn.baoGiaDuAn);
 router.patch('/bao-gia-du-an/chon', verifyToken, baoGiaDuAn.chonNcc);
+router.post('/bao-gia-du-an/chon-hang-loat', verifyToken, baoGiaDuAn.chonNccHangLoat);
 
 // ─── Ánh xạ tên NCC trong tracker → mã NCC đã khoá ───────────────────────────
 const anhXaNcc = require('../controllers/anhXaNccController');

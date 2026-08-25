@@ -26,7 +26,9 @@
  *   sơn→SON 92,9% · vật tư hàn→VTH 48,1%+VLH 38,7% · bu lông→BLG 46,7%+THEP 40,1%
  * Đã LOẠI hai họ 'điện' và 'bảo ôn' khỏi ánh xạ: số liệu quá mỏng và nhóm trội không
  * đúng ngành, gán vào sẽ đề xuất sai.
- * Xếp hạng trong nhóm theo lịch sử THẬT của chính họ vật tư đó, ưu tiên giao dịch gần đây.
+ * Xếp hạng theo lịch sử THẬT của CHÍNH HỌ VẬT TƯ ĐÓ (bảng ncc_theo_ho_vat_tu),
+ * không phải theo tổng chi tiêu của cả nhóm NCC — xếp theo nhóm thì ba họ khác nhau
+ * ra cùng một danh sách, đã đo và đã sửa 25/08/2026.
  * Không có bằng chứng thì trả mảng RỖNG — màn hình phải hiện "chưa có gợi ý", không bịa.
  */
 const prisma = require('../lib/prisma');
@@ -67,24 +69,38 @@ async function danhSachCanHoiGia(req, res, next) {
       LIMIT ${limit}
     `, ...[projectCode, family].filter(Boolean));
 
-    // Gợi ý NCC: một truy vấn cho tất cả họ đang xuất hiện, tránh N+1.
-    const hoDangCo = [...new Set(dong.map((x) => x.materialFamily).filter((h) => HO_SANG_NHOM[h]))];
+    // ─── Gợi ý NCC ─────────────────────────────────────────────────────────
+    // 25/08/2026 — SỬA CÁCH XẾP HẠNG.
+    // Trước: xếp theo TỔNG chi tiêu của cả NHÓM NCC ("groupCode" = THEP). Hậu quả
+    // đo được: bu lông, thép tấm, thép tròn gợi ý Y HỆT NHAU — Hùng Nguyên · GNEE ·
+    // SUPER MRO — vì cả ba họ đều trỏ về nhóm THEP và bảng xếp hạng không biết
+    // nhà cung cấp ấy thật sự bán gì. SUPER MRO là NCC vật tư tiêu hao, đề xuất
+    // họ cho thép tấm là sai.
+    // Nay: xếp theo lịch sử của CHÍNH HỌ VẬT TƯ ĐÓ, đúng như chú thích đầu tệp
+    // vẫn ghi. Bảng ncc_theo_ho_vat_tu do dung_bang_ncc_theo_ho_20260825.py dựng,
+    // phân họ bằng Python vì regex tiếng Việt trong SQL ở CSDL SQL_ASCII trả sai
+    // âm thầm. Đo lại sau khi sửa:
+    //     thép tấm → Hùng Nguyên 50,7 tỷ · APEC 11,4 · GNEE PTE 10,7
+    //     thép ống → GNEE CO. 3,5 tỷ · TITAN 0,50 · Tuần Long 0,27
+    //     bu lông  → VSAN 1.195 lần / 10,6 tỷ
+    //     sơn      → Phúc Châu 10,3 tỷ · Nguyên Hạnh 3,1 · Sơn Hải Phòng 0,95
+    // Không có lịch sử cho họ đó thì trả mảng RỖNG — màn hình hiện "chưa có gợi ý",
+    // KHÔNG tụt về xếp hạng cả nhóm, vì đó chính là cái vừa gây sai.
+    const hoDangCo = [...new Set(dong.map((x) => x.materialFamily).filter(Boolean))];
     const goiY = {};
-    for (const h of hoDangCo) {
-      const nhom = HO_SANG_NHOM[h].map(([g]) => g);
-      goiY[h] = await prisma.$queryRawUnsafe(`
-        SELECT v.id, v.code, v.name, v."shortName", v."groupCode",
-               count(*)::int AS "soLanGiao",
-               sum(a.amount)::float AS "tongTien",
-               max(a."docDate") AS "lanCuoi"
-        FROM "AccountingInbound" a
-        JOIN "Vendor" v ON v.id = a."vendorId"
-        WHERE v."groupCode" = ANY($1::text[]) AND v.status = 'ACTIVE' AND a.amount > 0
-        GROUP BY v.id, v.code, v.name, v."shortName", v."groupCode"
-        HAVING max(a."docDate") >= '2024-01-01'
-        ORDER BY sum(a.amount) DESC
-        LIMIT 5
-      `, nhom);
+    if (hoDangCo.length) {
+      const tatCa = await prisma.$queryRawUnsafe(`
+        SELECT t.ho, v.id, v.code, v.name, v."shortName", v."groupCode",
+               t.so_lan::int    AS "soLanGiao",
+               t.tong_tien::float AS "tongTien",
+               t.lan_cuoi       AS "lanCuoi"
+          FROM ncc_theo_ho_vat_tu t
+          JOIN "Vendor" v ON v.id = t.vendor_id
+         WHERE t.ho = ANY($1::text[]) AND v.status = 'ACTIVE'
+         ORDER BY t.ho, t.tong_tien DESC`, hoDangCo);
+      for (const r of tatCa) {
+        (goiY[r.ho] = goiY[r.ho] || []).length < 5 && goiY[r.ho].push(r);
+      }
     }
 
     const rows = dong.map((d) => ({
