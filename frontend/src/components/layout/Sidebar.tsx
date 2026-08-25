@@ -40,6 +40,10 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { icon: 'view_comfy', label: 'Bảng Điều Khiển', path: '/dashboard' },
       { icon: 'folder_open', label: 'Thông Tin Dự Án', path: '/projects' },
+      // 26/08/2026 — trang này vốn KHÔNG có trong menu, không có đường nào bấm tới,
+      // trong khi sau nó là 79 cảnh báo đối soát tiền (28 mức HIGH) giữa dự toán bid,
+      // dự toán PQLDA và hoá đơn thực xuất.
+      { icon: 'notification_important', label: 'Trung Tâm Cảnh Báo', path: '/alerts' },
     ],
   },
   {

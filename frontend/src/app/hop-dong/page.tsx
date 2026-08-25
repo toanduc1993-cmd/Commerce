@@ -13,6 +13,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { fetchContracts, type ContractRow } from '@/lib/api';
 import { PROJECTS } from '@/context/ProjectContext';
 import { toast, Toaster } from 'react-hot-toast';
+import { tomTatTheoTien } from '@/lib/format';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
 
@@ -99,7 +100,13 @@ function HopDongNoiDung() {
     : filtered;
 
   const totalContracts = contracts.length;
-  const totalValue = contracts.reduce((s, c) => s + c.totalNoVAT, 0);
+  /* 26/08/2026 — trước đây cộng thẳng totalNoVAT của MỌI hợp đồng vào một số rồi dán
+     nhãn "VND (chưa VAT)", trong khi chính trang này có bộ lọc tiền tệ VND/USD/EUR.
+     Cộng lẫn loại tiền ra con số SAI, không phải con số xấu. Nay cộng theo từng loại. */
+  const tongTheoTien = tomTatTheoTien(
+    contracts.map((c) => ({ value: c.totalNoVAT, currency: c.currency })),
+    fmtMoney // giữ cách hiện số của chính trang này; việc gộp định dạng chờ anh Hưng chốt
+  );
   const domCount = contracts.filter((c) => c.contractType === 'DOMESTIC').length;
   const impCount = contracts.filter((c) => c.contractType === 'IMPORT').length;
 
@@ -170,8 +177,8 @@ function HopDongNoiDung() {
             },
             {
               l: 'Tổng giá trị',
-              v: fmtMoney(totalValue),
-              sub: 'VND (chưa VAT)',
+              v: tongTheoTien.chinh,
+              sub: tongTheoTien.phu,
               i: 'payments',
               c: '#fd7e14',
             },

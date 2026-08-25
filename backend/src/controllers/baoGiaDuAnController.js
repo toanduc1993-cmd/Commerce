@@ -10,6 +10,7 @@
  * dòng đã gắn cờ nghi vấn nhãn đơn vị.
  */
 const prisma = require('../lib/prisma');
+const { duAnBatBuoc } = require('../lib/duAn');
 
 const n = (v) => (v === null || v === undefined ? null : Number(v));
 
@@ -231,7 +232,9 @@ async function baoGiaDuAn(req, res, next) {
  */
 async function chonNcc(req, res, next) {
   try {
-    const duAn = String(req.body.duAn || '095');
+    const kq = duAnBatBuoc(req.body);
+    if (kq.loi) return res.status(400).json({ error: kq.loi });
+    const duAn = kq.duAn;
     const item = String(req.body.item || '').trim();
     const dot = String(req.body.dot || '').trim();
     const o = String(req.body.o || '').trim();
@@ -293,7 +296,9 @@ async function chonNcc(req, res, next) {
  */
 async function chonNccHangLoat(req, res, next) {
   try {
-    const duAn = String(req.body.duAn || '095');
+    const kq = duAnBatBuoc(req.body);
+    if (kq.loi) return res.status(400).json({ error: kq.loi });
+    const duAn = kq.duAn;
     const ds = Array.isArray(req.body.chon) ? req.body.chon : [];
     if (!ds.length) return res.status(400).json({ error: 'Danh sách chốt rỗng' });
     if (ds.length > 500) return res.status(400).json({ error: 'Quá 500 dòng một lần' });

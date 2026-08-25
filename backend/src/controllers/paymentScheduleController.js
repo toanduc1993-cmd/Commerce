@@ -139,21 +139,32 @@ async function listPaymentSchedules(req, res, next) {
       },
     });
 
-    // Aggregate by month
+    // Gộp theo tháng, và TÁCH THEO LOẠI TIỀN.
+    // 26/08/2026 — trước đây `cur.totalValue += s.value` cộng thẳng mọi loại tiền vào
+    // một số, rồi màn hình in nó ra bằng fmtMoney(_, 'USD'). Cộng 1.000 USD với
+    // 1.000 VND ra 2.000 là con số SAI, không phải con số xấu.
+    // Giữ nguyên `totalValue` để không phá nơi gọi cũ, nhưng thêm `theoTien` để màn
+    // hình bày đúng, và `nhieuLoaiTien` để nó biết mà không gộp.
     const byMonth = new Map();
     for (const s of schedules) {
       const m = s.paymentMonth || 'Chưa xác định';
-      if (!byMonth.has(m)) byMonth.set(m, { count: 0, totalValue: 0 });
+      if (!byMonth.has(m)) byMonth.set(m, { count: 0, totalValue: 0, theoTien: {} });
       const cur = byMonth.get(m);
+      const loai = (s.currency || 'VND').toUpperCase();
       cur.count++;
       cur.totalValue += s.value || 0;
+      cur.theoTien[loai] = (cur.theoTien[loai] || 0) + (s.value || 0);
     }
 
     res.json({
       success: true,
       data: schedules,
       total: schedules.length,
-      summary: Array.from(byMonth.entries()).map(([m, v]) => ({ month: m, ...v })),
+      summary: Array.from(byMonth.entries()).map(([m, v]) => ({
+        month: m,
+        ...v,
+        nhieuLoaiTien: Object.keys(v.theoTien).length > 1,
+      })),
     });
   } catch (error) {
     next(error);

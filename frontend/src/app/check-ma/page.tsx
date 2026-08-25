@@ -105,7 +105,6 @@ export default function CheckMaPage() {
 
   return (
     <AppShell
-      step="5"
       eyebrow="Nguồn thống nhất"
       title="Check mã vật tư"
       subtitle={

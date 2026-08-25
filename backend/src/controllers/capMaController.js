@@ -7,6 +7,7 @@
  * xuất tệp cho DA dán là việc riêng.
  */
 const prisma = require('../lib/prisma');
+const { duAnBatBuoc } = require('../lib/duAn');
 
 const NGUON = 'CAP_MA_DA_20260823';
 
@@ -107,7 +108,9 @@ async function goMaNeuChuaDung(ma) {
  */
 async function capNhatCapMa(req, res, next) {
   try {
-    const duAn = String(req.body.duAn || '095');
+    const kq = duAnBatBuoc(req.body);
+    if (kq.loi) return res.status(400).json({ error: kq.loi });
+    const duAn = kq.duAn;
     const item = String(req.body.item || '').trim();
     const trangThai = String(req.body.trangThai || '').trim();
     const ghiChu = req.body.ghiChu ? String(req.body.ghiChu) : null;
@@ -173,7 +176,9 @@ async function capNhatCapMa(req, res, next) {
  */
 async function duyetHangLoatCapMa(req, res, next) {
   try {
-    const duAn = String(req.body.duAn || '095');
+    const kq = duAnBatBuoc(req.body);
+    if (kq.loi) return res.status(400).json({ error: kq.loi });
+    const duAn = kq.duAn;
     const nguoi = req.user?.username || req.user?.email || 'khong-ro';
     const dong = await prisma.$queryRaw`
       SELECT item, ma_de_xuat, cum,

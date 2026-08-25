@@ -434,7 +434,11 @@ async function dashboardStats(req, res, next) {
           groupCode: g.materialGroupCode || 'OTHER',
           itemCount: g._count.id,
           requestedWeight: g._sum.reqWeight || 0,
-          purchasedWeight: g._sum.totalPurchasedWeight || 0,
+          // 26/08/2026 — trước đây đọc g._sum.totalPurchasedWeight, một trường KHÔNG
+          // có trong model PrDetail, nên luôn undefined và cột "KL cần mua" của bảng
+          // phân nhóm hiện 0T trong khi thẻ KPI ngay phía trên hiện 1.641,4T.
+          // Trường đúng là toBuyWeight, chính nó đã nằm sẵn trong _sum ở trên.
+          purchasedWeight: g._sum.toBuyWeight || 0,
         })),
       },
     });

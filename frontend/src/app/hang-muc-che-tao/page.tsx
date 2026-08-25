@@ -181,7 +181,6 @@ export default function TrangHangMucCheTao() {
 
   return (
     <AppShell
-      step="1a"
       eyebrow="Yêu cầu mua (PR)"
       title="Hạng Mục Chế Tạo"
       subtitle="Mỗi dự án có bộ hạng mục riêng. Vật tư trong PR sẽ được phân bổ theo các hạng mục khai ở đây."

@@ -19,6 +19,7 @@ import {
 } from '@/lib/api';
 import { PROJECTS } from '@/context/ProjectContext';
 import { toast, Toaster } from 'react-hot-toast';
+import { tomTatTheoTien } from '@/lib/format';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
 
@@ -46,7 +47,13 @@ function ThanhToanNoiDung() {
   const searchParams = useSearchParams();
   const [loHopDong, setLoHopDong] = useState(searchParams.get('contractNo') ?? '');
   const [summary, setSummary] = useState<
-    Array<{ month: string; count: number; totalValue: number }>
+    Array<{
+      month: string;
+      count: number;
+      totalValue: number;
+      theoTien?: Record<string, number>;
+      nhieuLoaiTien?: boolean;
+    }>
   >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterMonth, setFilterMonth] = useState<string>('all');
@@ -172,7 +179,13 @@ function ThanhToanNoiDung() {
     }
   };
 
-  const totalValue = filtered.reduce((s, x) => s + (x.value || 0), 0);
+  /* 26/08/2026 — trước đây cộng thẳng value của MỌI dòng rồi dán nhãn "(USD)" và
+     in bằng fmtMoney(_, 'USD'), trong khi dữ liệu có cả VND. Con số đó SAI.
+     Nay cộng theo từng loại tiền; nhãn thẻ bỏ chữ (USD) ghi cứng. */
+  const tongTheoTien = tomTatTheoTien(
+    filtered.map((x) => ({ value: x.value, currency: x.currency })),
+    fmtMoney // giữ cách hiện số của chính trang này
+  );
   const paidCount = filtered.filter((s) => s.status === 'PAID').length;
 
   return (
@@ -233,9 +246,9 @@ function ThanhToanNoiDung() {
               c: '#1B365D',
             },
             {
-              l: 'Tổng giá trị (USD)',
-              v: fmtMoney(totalValue, 'USD'),
-              sub: 'theo bộ lọc đang bật',
+              l: 'Tổng giá trị',
+              v: tongTheoTien.chinh,
+              sub: `${tongTheoTien.phu} · theo bộ lọc đang bật`,
               i: 'attach_money',
               c: '#198754',
             },
@@ -299,7 +312,14 @@ function ThanhToanNoiDung() {
                 >
                   <div className="text-[11px] font-bold uppercase">{s.month}</div>
                   <div className="text-sm font-black">{s.count} mục</div>
-                  <div className="text-[11px] opacity-70">{fmtMoney(s.totalValue, 'USD')}</div>
+                  <div className="text-[11px] opacity-70">
+                    {s.theoTien
+                      ? Object.entries(s.theoTien)
+                          .sort((a, b) => b[1] - a[1])
+                          .map(([loai, v]) => `${fmtMoney(v, loai)} ${loai}`)
+                          .join(' · ')
+                      : fmtMoney(s.totalValue, 'USD')}
+                  </div>
                 </button>
               ))}
             </div>

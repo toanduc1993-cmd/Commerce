@@ -1348,6 +1348,14 @@ export interface PurchaseHistoryVendorSummary {
   avgPrice: number;
   minPrice: number;
   maxPrice: number;
+  /** 26/08/2026 — loại tiền của avgPrice/minPrice/maxPrice. Một NCC có thể chào
+   *  cả VND lẫn USD; trước đây ba con số này gộp mọi loại vào một phép min/max. */
+  loaiTien?: string;
+  nhieuLoaiTien?: boolean;
+  giaTheoTien?: Record<
+    string,
+    { soGiaoDich: number; avgUnitPrice: number; minUnitPrice: number; maxUnitPrice: number }
+  >;
 }
 
 export interface PurchaseHistoryItem {
@@ -1364,6 +1372,10 @@ export interface PurchaseHistoryItem {
     avgUnitPrice: number;
     minUnitPrice: number;
     maxUnitPrice: number;
+    /** 26/08/2026 — loại tiền của ba con số trên. Trước đây gộp mọi loại vào một rổ. */
+    loaiTien?: string;
+    nhieuLoaiTien?: boolean;
+    giaTheoTien?: Record<string, { soGiaoDich: number; avgUnitPrice: number; minUnitPrice: number; maxUnitPrice: number }>;
     latestVendor: string | null;
     latestPrice: number | null;
     latestDate: string | null;
@@ -1392,6 +1404,10 @@ export interface PurchaseHistorySummary {
     avgUnitPrice: number;
     minUnitPrice: number;
     maxUnitPrice: number;
+    /** 26/08/2026 — loại tiền của ba con số trên. Trước đây gộp mọi loại vào một rổ. */
+    loaiTien?: string;
+    nhieuLoaiTien?: boolean;
+    giaTheoTien?: Record<string, { soGiaoDich: number; avgUnitPrice: number; minUnitPrice: number; maxUnitPrice: number }>;
     latestVendor: string | null;
     latestPrice: number | null;
     latestDate: string | null;

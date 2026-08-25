@@ -9,6 +9,7 @@
  * Bảng da_anh_xa_ncc chưa đưa vào Prisma → dùng $queryRaw.
  */
 const prisma = require('../lib/prisma');
+const { duAnBatBuoc } = require('../lib/duAn');
 
 /** GET /api/v1/anh-xa-ncc?duAn=095 */
 async function danhSachAnhXa(req, res, next) {
@@ -73,7 +74,9 @@ async function danhSachAnhXa(req, res, next) {
  */
 async function capNhatAnhXa(req, res, next) {
   try {
-    const duAn = String(req.body.duAn || '095');
+    const kq = duAnBatBuoc(req.body);
+    if (kq.loi) return res.status(400).json({ error: kq.loi });
+    const duAn = kq.duAn;
     const ten = String(req.body.tenTrongSheet || '').trim();
     const trangThai = String(req.body.trangThai || '').trim();
     const ghiChu = req.body.ghiChu ? String(req.body.ghiChu) : null;
@@ -121,7 +124,9 @@ async function capNhatAnhXa(req, res, next) {
  */
 async function duyetHangLoat(req, res, next) {
   try {
-    const duAn = String(req.body.duAn || '095');
+    const kq = duAnBatBuoc(req.body);
+    if (kq.loi) return res.status(400).json({ error: kq.loi });
+    const duAn = kq.duAn;
     const nguong = Number(req.body.nguong ?? 92);
     const nguoi = req.user?.username || req.user?.email || 'khong-ro';
 

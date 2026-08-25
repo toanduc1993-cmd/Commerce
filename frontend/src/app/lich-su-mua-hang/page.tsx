@@ -52,7 +52,7 @@ function VendorBarChart({ vendors, maxBar = 200 }: { vendors: PurchaseHistoryVen
               {pct > 40 ? v.txCount + ' HĐ' : ''}
             </div>
             <div className="text-caption text-slate-500 shrink-0">
-              {fmt(v.avgPrice)} / đvt
+              {fmt(v.avgPrice, v.loaiTien)} / đvt
             </div>
           </div>
         );
@@ -282,9 +282,20 @@ function LichSuMuaHangNoiDung() {
                 {/* Price range */}
                 <div className="mt-4 grid grid-cols-3 gap-4 pt-4 border-t border-slate-100">
                   {[
-                    { label: 'Giá thấp nhất', value: fmt(selectedItem.summary.minUnitPrice) },
-                    { label: 'Giá trung bình', value: fmt(selectedItem.summary.avgUnitPrice) },
-                    { label: 'Giá cao nhất', value: fmt(selectedItem.summary.maxUnitPrice) },
+                    // 26/08/2026 — in kèm loại tiền. Trước đây fmt() mặc định VND nên
+                    // đơn giá USD của hàng nhập khẩu cũng bị đóng dấu ₫.
+                    {
+                      label: 'Giá thấp nhất',
+                      value: fmt(selectedItem.summary.minUnitPrice, selectedItem.summary.loaiTien),
+                    },
+                    {
+                      label: 'Giá trung bình',
+                      value: fmt(selectedItem.summary.avgUnitPrice, selectedItem.summary.loaiTien),
+                    },
+                    {
+                      label: 'Giá cao nhất',
+                      value: fmt(selectedItem.summary.maxUnitPrice, selectedItem.summary.loaiTien),
+                    },
                   ].map((p) => (
                     <div key={p.label}>
                       <div className="text-caption text-slate-500">{p.label}</div>
@@ -304,7 +315,14 @@ function LichSuMuaHangNoiDung() {
 
                 {/* Price trend */}
                 <div className="bg-white rounded-xl border border-slate-200 p-5">
-                  <div className="text-body font-semibold text-slate-700 mb-3">Xu hướng đơn giá (VNĐ/đvt)</div>
+                  <div className="text-body font-semibold text-slate-700 mb-3">
+                    Xu hướng đơn giá ({selectedItem.summary?.loaiTien ?? 'VNĐ'}/đvt)
+                    {selectedItem.summary?.nhieuLoaiTien && (
+                      <span className="ml-2 text-caption font-normal text-[#A84A16]">
+                        — mã này có giao dịch ở nhiều loại tiền, biểu đồ chỉ vẽ loại phổ biến nhất
+                      </span>
+                    )}
+                  </div>
                   <PriceTrendChart transactions={selectedItem.transactions} />
                 </div>
               </div>

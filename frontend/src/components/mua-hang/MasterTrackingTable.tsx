@@ -1385,7 +1385,17 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                         )}
 
                         {/* KQ mua sắm (Đủ/Thiếu/Thừa) */}
-                        <td className={`${TD_CENTER} ${evalCls}`} title={`Tổng: ${fmtMoney(domTotalNoVAT + impTotal)}`}>
+                        <td className={`${TD_CENTER} ${evalCls}`} title={
+                            /* 26/08/2026 — trước đây cộng domTotalNoVAT + impTotal rồi in một
+                               con số. Trong nước tính bằng đồng, nhập khẩu tính bằng ngoại tệ;
+                               cộng hai thứ đó ra con số SAI. Nay tách hai dòng. */
+                            [
+                              domTotalNoVAT ? `Trong nước: ${fmtMoney(domTotalNoVAT)}` : '',
+                              impTotal ? `Nhập khẩu: ${fmtMoney(impTotal)} (ngoại tệ — không cộng chung)` : '',
+                            ]
+                              .filter(Boolean)
+                              .join('\n') || 'Chưa có hợp đồng'
+                          }>
                           {evaluation || '—'}
                         </td>
                       </tr>

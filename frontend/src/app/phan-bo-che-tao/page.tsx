@@ -411,7 +411,6 @@ export default function TrangPhanBoCheTao() {
 
   return (
     <AppShell
-      step="1a"
       eyebrow="Yêu cầu mua (PR)"
       title="Phân Bổ Chế Tạo"
       subtitle={
