@@ -23,6 +23,7 @@
 import { Fragment, useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { PRDetail } from '@/types/procurement';
+import { OMaVatTu } from '@/components/OMaVatTu';
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
@@ -611,33 +612,16 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                         {/* Mã kho (sổ anh Huyến) — mã tra được tồn kho và sổ kế toán.
                             Mã dòng PR bên trái là mã theo gói, không tra được gì.
                             Dấu ~ = nối máy theo chữ ký kích thước, CHƯA phòng TM duyệt. */}
-                        <td
-                          className={`${TD_STICKY} font-mono text-[8px]`}
-                          style={pin('maKho')}
-                          title={
-                            item.maKho
-                              ? `Mã hệ thống: ${item.maKhoHeThong ?? '—'}\nMã kế toán: ${item.maKho}` +
-                                (item.maKhoNguon === 'NOI_MAY_CHUA_DUYET'
-                                  ? '\n⚠ nối máy theo quy cách, CHƯA phòng TM duyệt'
-                                  : '')
-                              : 'Chưa nối sang sổ mã anh Huyến'
-                          }
-                        >
-                          {item.maKho ? (
-                            <div className="leading-tight">
-                              <div className="truncate text-[#1B365D]">
-                                {item.maKhoNguon === 'NOI_MAY_CHUA_DUYET' && (
-                                  <span className="text-amber-600 font-bold">~</span>
-                                )}
-                                {item.maKhoHeThong ?? item.maKho}
-                              </div>
-                              {item.maKhoHeThong && (
-                                <div className="truncate text-[9px] text-slate-400">{item.maKho}</div>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="text-slate-300">—</div>
-                          )}
+                        {/* 26/08/2026 — thay bản chép tay bằng OMaVatTu dùng chung. Ô này và
+                            MasterTrackingTable từng là hai bản chép của cùng một cách trình bày;
+                            sửa một chỗ thì chỗ kia lệch. Tooltip do chính OMaVatTu dựng nên gỡ
+                            title ở <td> để khỏi lồng hai tooltip chồng nhau. */}
+                        <td className={`${TD_STICKY} font-mono text-[8px]`} style={pin('maKho')}>
+                          <OMaVatTu
+                            matCode={item.maKho}
+                            matCodeMoi={item.maKhoHeThong}
+                            matCodeSource={item.maKhoNguon}
+                          />
                         </td>
                         <td className={TD_STICKY} style={pin('desc')} title={item.description}>
                           <div className="truncate">{item.description}</div>

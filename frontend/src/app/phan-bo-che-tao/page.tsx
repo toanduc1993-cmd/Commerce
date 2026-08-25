@@ -161,6 +161,15 @@ export default function TrangPhanBoCheTao() {
   const duAnDangChon = useMemo(() => duAns.find((d) => d.id === duAnId), [duAns, duAnId]);
 
   // ── Nạp danh sách dự án ──
+  /* 26/08/2026 — giữ dự án của thanh menu bằng ref, KHÔNG đưa vào mảng phụ thuộc.
+     Để duAnMenu trong deps thì napDuAn đổi định danh mỗi lần anh đổi dự án ở menu,
+     kéo useEffect([napDuAn]) chạy lại và gọi lại /api/v1/projects không cần thiết.
+     Mồi chỉ có nghĩa ở LƯỢT NẠP ĐẦU nên đọc qua ref là đủ. */
+  const duAnMenuRef = useRef(duAnMenu);
+  useEffect(() => {
+    duAnMenuRef.current = duAnMenu;
+  }, [duAnMenu]);
+
   const napDuAn = useCallback(async () => {
     setLoi(null);
     try {
@@ -171,7 +180,8 @@ export default function TrangPhanBoCheTao() {
       // menu để "Tất cả dự án" (hoặc dự án đó không có trong danh sách này) mới
       // rơi về dự án đầu bảng.
       if (ds.length) {
-        const theoMenu = duAnMenu ? ds.find((d) => d.id === duAnMenu.id)?.id : undefined;
+        const menu = duAnMenuRef.current;
+      const theoMenu = menu ? ds.find((d) => d.id === menu.id)?.id : undefined;
         setDuAnId((cu) => cu || theoMenu || ds[0].id);
       }
     } catch (e) {
@@ -180,7 +190,8 @@ export default function TrangPhanBoCheTao() {
         `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/projects`
       );
     }
-  }, [duAnMenu]);
+    // duAnMenu đọc qua duAnMenuRef nên KHÔNG cần nằm ở đây — xem chú thích trên.
+  }, []);
 
   useEffect(() => {
     void napDuAn();

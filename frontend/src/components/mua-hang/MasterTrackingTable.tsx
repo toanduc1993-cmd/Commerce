@@ -1201,21 +1201,30 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                                   : dom1?.contractNo || ''
                               }
                             >
-                              {dom1?.contractNo ? (
-                                <div className="flex items-center gap-1">
-                                  <div className="truncate max-w-[92px] flex-1">{dom1.contractNo}</div>
-                                  {/* Phù hiệu "+N": dòng này còn N hợp đồng nữa không hiện ra. */}
-                                  {dom.length > 1 && (
-                                    <span
-                                      className="shrink-0 px-1 rounded bg-emerald-100 text-emerald-700 text-[8px] font-bold"
-                                      title={`Còn ${dom.length - 1} hợp đồng trong nước nữa`}
-                                    >
-                                      +{dom.length - 1}
-                                    </span>
-                                  )}
-                                  <NutHopDong soHD={dom1.contractNo} />
-                                </div>
-                              ) : null}
+                              {/* 26/08/2026 — phù hiệu "+N" ĐỨNG NGOÀI phép thử contractNo.
+                                  Trước đây nó nằm trong nhánh {dom1?.contractNo ? …}, nên dòng có
+                                  nhiều hợp đồng mà hợp đồng ĐẦU TIÊN chưa được cấp số thì cả ô
+                                  trống trơn — người đọc tưởng dòng đó không có hợp đồng nào. */}
+                              <div className="flex items-center gap-1">
+                                {dom1?.contractNo ? (
+                                  <>
+                                    <div className="truncate max-w-[92px] flex-1">{dom1.contractNo}</div>
+                                    <NutHopDong soHD={dom1.contractNo} />
+                                  </>
+                                ) : (
+                                  dom.length > 0 && (
+                                    <span className="text-slate-400 italic flex-1">(chưa có số)</span>
+                                  )
+                                )}
+                                {dom.length > 1 && (
+                                  <span
+                                    className="shrink-0 px-1 rounded bg-emerald-100 text-emerald-700 text-[8px] font-bold"
+                                    title={`Còn ${dom.length - 1} hợp đồng trong nước nữa`}
+                                  >
+                                    +{dom.length - 1}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td
                               className={`${TD_TEXT} font-bold text-emerald-700`}
@@ -1300,21 +1309,30 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                                   : imp1?.contractNo || ''
                               }
                             >
-                              {imp1?.contractNo ? (
-                                <div className="flex items-center gap-1">
-                                  <div className="truncate max-w-[92px] flex-1">{imp1.contractNo}</div>
-                                  {/* Phù hiệu "+N": dòng này còn N hợp đồng nữa không hiện ra. */}
-                                  {imp.length > 1 && (
-                                    <span
-                                      className="shrink-0 px-1 rounded bg-indigo-100 text-indigo-700 text-[8px] font-bold"
-                                      title={`Còn ${imp.length - 1} hợp đồng nhập khẩu nữa`}
-                                    >
-                                      +{imp.length - 1}
-                                    </span>
-                                  )}
-                                  <NutHopDong soHD={imp1.contractNo} />
-                                </div>
-                              ) : null}
+                              {/* 26/08/2026 — phù hiệu "+N" ĐỨNG NGOÀI phép thử contractNo.
+                                  Trước đây nó nằm trong nhánh {imp1?.contractNo ? …}, nên dòng có
+                                  nhiều hợp đồng mà hợp đồng ĐẦU TIÊN chưa được cấp số thì cả ô
+                                  trống trơn — người đọc tưởng dòng đó không có hợp đồng nào. */}
+                              <div className="flex items-center gap-1">
+                                {imp1?.contractNo ? (
+                                  <>
+                                    <div className="truncate max-w-[92px] flex-1">{imp1.contractNo}</div>
+                                    <NutHopDong soHD={imp1.contractNo} />
+                                  </>
+                                ) : (
+                                  imp.length > 0 && (
+                                    <span className="text-slate-400 italic flex-1">(chưa có số)</span>
+                                  )
+                                )}
+                                {imp.length > 1 && (
+                                  <span
+                                    className="shrink-0 px-1 rounded bg-indigo-100 text-indigo-700 text-[8px] font-bold"
+                                    title={`Còn ${imp.length - 1} hợp đồng nhập khẩu nữa`}
+                                  >
+                                    +{imp.length - 1}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td
                               className={`${TD_TEXT} font-bold text-indigo-700`}

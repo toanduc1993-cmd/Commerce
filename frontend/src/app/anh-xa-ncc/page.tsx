@@ -10,7 +10,7 @@
  * Máy chỉ ĐỀ XUẤT. Anh Hưng bấm duyệt. Cột chào chung chọn được nhiều mã.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { maNganDuAn } from '@/lib/duAnHienTai';
@@ -157,10 +157,19 @@ export default function AnhXaNccPage() {
   // Nạp xong mà chip đang chọn không còn dòng nào, trong khi bảng vẫn có dữ liệu:
   // màn hình trông y như mất sạch dữ liệu. Lùi về chip "Tất cả" để thấy ngay
   // dự án này thực sự có gì. Chỉ chạy khi đã nạp xong, tránh nhảy chip giữa chừng.
+  /* 26/08/2026 — chỉ tự lùi chip MỘT LẦN cho mỗi lượt nạp dữ liệu.
+     Bản đầu để `loc` trong mảng phụ thuộc nên hiệu ứng chạy lại mỗi khi người dùng
+     đổi chip: ai CỐ Ý bấm vào một chip đang đếm 0 sẽ bị kéo ngược về "Tất cả" ngay,
+     không bao giờ xem được chip rỗng đó. Nay chỉ sửa khi dữ liệu mới về. */
+  const daLuiChip = useRef<unknown>(null);
   useEffect(() => {
     if (dangTai) return;
+    if (daLuiChip.current === soDem) return;
+    daLuiChip.current = soDem;
     if (soDem[loc] === 0 && soDem['TAT-CA'] > 0) setLoc('TAT-CA');
-  }, [dangTai, soDem, loc]);
+    // `loc` cố ý KHÔNG nằm trong mảng phụ thuộc — xem chú thích trên.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dangTai, soDem]);
 
   const t = duLieu?.tong;
   const phanTram = t && t.dongGia ? Math.round((t.dongGiaDaDuyet / t.dongGia) * 100) : 0;

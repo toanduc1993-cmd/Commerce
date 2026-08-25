@@ -196,7 +196,10 @@ export default function CapMaPage() {
       }
       loading={dangTai && d?.duAn !== duAn}
       loadingText="Đang tải đề xuất cấp mã…"
-      error={!d ? loiNap : null}
+      /* 26/08/2026 — dùng CÙNG phép so với cổng tải ở dòng trên. Bản cũ `!d` khiến
+         lượt nạp dự án B hỏng mà `d` còn giữ dữ liệu dự án A thì KHÔNG báo lỗi, và
+         màn hình bày số của A dưới tiêu đề B. Cùng loại lỗi đã bắt ở /duyet. */
+      error={d?.duAn !== duAn ? loiNap : null}
       onRetry={() => void nap()}
       actions={
         <button
