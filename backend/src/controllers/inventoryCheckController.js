@@ -24,6 +24,13 @@ async function checkInventoryForPR(req, res, next) {
     const { prId } = req.query;
     if (!prId) return res.status(400).json({ error: 'prId required' });
 
+    // Đầu trang 1b cần biết đang đối chiếu phiếu nào của dự án nào — trước đây chỉ có
+    // chữ chung chung "Yêu cầu mua (PR)". Lấy y như màn 1c: mã phiếu + mã/tên dự án.
+    const phieu = await prisma.purchaseRequisition.findUnique({
+      where: { id: prId },
+      select: { prRef: true, project: { select: { code: true, name: true } } },
+    });
+
     const details = await prisma.prDetail.findMany({
       where: { prId },
       select: {
@@ -111,7 +118,13 @@ async function checkInventoryForPR(req, res, next) {
       noStock: rows.filter((r) => r.stockStatus === 'NO_STOCK').length,
     };
 
-    return res.json({ prId, summary, rows });
+    return res.json({
+      prId,
+      pr: phieu ? { prRef: phieu.prRef } : null,
+      project: phieu?.project ?? null,
+      summary,
+      rows,
+    });
   } catch (err) {
     next(err);
   }

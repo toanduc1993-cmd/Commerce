@@ -17,6 +17,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { AppShell } from '@/components/layout/AppShell';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import {
   fetchHangMucCheTao,
@@ -47,6 +48,8 @@ interface DongMoi {
 const DONG_TRONG: DongMoi = { code: '', name: '', sortOrder: '', ghiChu: '' };
 
 export default function TrangHangMucCheTao() {
+  // Dự án đang chọn ở thanh menu — dùng để mồi ô chọn dự án của màn này.
+  const { project: duAnMenu } = useWorkspace();
   const [duAns, setDuAns] = useState<DuAn[]>([]);
   const [duAnId, setDuAnId] = useState('');
   const [hangMucs, setHangMucs] = useState<HangMucCheTao[]>([]);
@@ -71,13 +74,17 @@ export default function TrangHangMucCheTao() {
       const r = await fetchProjects();
       const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
       setDuAns(ds);
-      // Dạng hàm để không phải phụ thuộc duAnId: vẫn là "chưa chọn thì lấy dự án đầu".
-      setDuAnId((truoc) => truoc || ds[0]?.id || '');
+      // 26/08/2026 — mồi theo dự án đang chọn ở thanh menu trước. Chỉ khi thanh
+      // menu để "Tất cả dự án" (hoặc dự án đó không có trong danh sách này) mới
+      // rơi về dự án đầu bảng.
+      // Dạng hàm để không phải phụ thuộc duAnId: đã chọn rồi thì giữ nguyên.
+      const theoMenu = duAnMenu ? ds.find((d) => d.id === duAnMenu.id)?.id : undefined;
+      setDuAnId((truoc) => truoc || theoMenu || ds[0]?.id || '');
     } catch {
       toast.error('Không nạp được danh sách dự án');
       setLoi('Máy chủ không phản hồi — /api/v1/projects');
     }
-  }, []);
+  }, [duAnMenu]);
 
   useEffect(() => {
     void napDuAn();
@@ -117,38 +124,54 @@ export default function TrangHangMucCheTao() {
       toast.error('Cần cả mã và tên hạng mục');
       return;
     }
-    const r = await themHangMucCheTao(duAnId, {
-      code: dongMoi.code.trim(),
-      name: dongMoi.name.trim(),
-      sortOrder: dongMoi.sortOrder ? Number(dongMoi.sortOrder) : hangMucs.length + 1,
-      ghiChu: dongMoi.ghiChu.trim() || null,
-    });
-    if (r.error) return void toast.error(r.error);
-    toast.success(`Đã thêm ${r.category?.code}`);
-    setDongMoi(DONG_TRONG);
-    void napHangMuc(duAnId);
+    // 26/08/2026 — bọc try…catch: máy chủ ngã hoặc mất mạng thì trước đây lỗi
+    // rơi ra ngoài, người dùng không thấy gì. Nay hiện đúng câu của máy chủ.
+    try {
+      const r = await themHangMucCheTao(duAnId, {
+        code: dongMoi.code.trim(),
+        name: dongMoi.name.trim(),
+        sortOrder: dongMoi.sortOrder ? Number(dongMoi.sortOrder) : hangMucs.length + 1,
+        ghiChu: dongMoi.ghiChu.trim() || null,
+      });
+      if (r.error) return void toast.error(r.error);
+      toast.success(`Đã thêm ${r.category?.code}`);
+      setDongMoi(DONG_TRONG);
+      void napHangMuc(duAnId);
+    } catch (e) {
+      toast.error((e as Error).message || 'Không thêm được hạng mục');
+    }
   };
 
   // ── Lưu sửa ──
   const luuSua = async (id: string) => {
-    const r = await suaHangMucCheTao(id, {
-      code: nhap.code.trim(),
-      name: nhap.name.trim(),
-      sortOrder: nhap.sortOrder ? Number(nhap.sortOrder) : undefined,
-      ghiChu: nhap.ghiChu.trim() || null,
-    });
-    if (r.error) return void toast.error(r.error);
-    toast.success('Đã lưu');
-    setDangSua(null);
-    void napHangMuc(duAnId);
+    try {
+      const r = await suaHangMucCheTao(id, {
+        code: nhap.code.trim(),
+        name: nhap.name.trim(),
+        sortOrder: nhap.sortOrder ? Number(nhap.sortOrder) : undefined,
+        ghiChu: nhap.ghiChu.trim() || null,
+      });
+      if (r.error) return void toast.error(r.error);
+      toast.success('Đã lưu');
+      setDangSua(null);
+      void napHangMuc(duAnId);
+    } catch (e) {
+      toast.error((e as Error).message || 'Không lưu được hạng mục');
+    }
   };
 
   // ── Xoá ──
   const xoa = async (hm: HangMucCheTao) => {
-    const r = await xoaHangMucCheTao(hm.id);
-    if (r.error) return void toast.error(r.error);
-    toast.success(`Đã xoá ${hm.code}`);
-    void napHangMuc(duAnId);
+    // 26/08/2026 — hỏi lại trước khi xoá: nút xoá nằm ngay trên dòng, dễ bấm nhầm.
+    if (!window.confirm(`Xoá hạng mục ${hm.code} — ${hm.name}?`)) return;
+    try {
+      const r = await xoaHangMucCheTao(hm.id);
+      if (r.error) return void toast.error(r.error);
+      toast.success(`Đã xoá ${hm.code}`);
+      void napHangMuc(duAnId);
+    } catch (e) {
+      toast.error((e as Error).message || 'Không xoá được hạng mục');
+    }
   };
 
   // ── Tải tệp mẫu ──
@@ -168,6 +191,13 @@ export default function TrangHangMucCheTao() {
   const chonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
+
+    // 26/08/2026 — tách làm hai chặng. Chặng ĐỌC FILE mới được báo "Không đọc
+    // được file"; lời gọi máy chủ đưa hẳn ra ngoài để lỗi máy chủ hiện đúng câu
+    // của máy chủ, không bị nuốt thành lỗi định dạng.
+    let gui:
+      | { code: string; name: string; sortOrder: number | undefined; ghiChu: string | null }[]
+      | null = null;
     try {
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
@@ -176,21 +206,28 @@ export default function TrangHangMucCheTao() {
         toast.error('File không có dòng nào');
         return;
       }
-      const gui = rows.map((r) => ({
+      gui = rows.map((r) => ({
         code: String(r['Mã hạng mục'] ?? '').trim(),
         name: String(r['Tên hạng mục'] ?? '').trim(),
         sortOrder: Number(r['Thứ tự']) || undefined,
         ghiChu: String(r['Ghi chú'] ?? '').trim() || null,
       }));
+    } catch {
+      toast.error('Không đọc được file — kiểm tra lại định dạng');
+      return;
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+    if (!gui) return;
+
+    try {
       const kq = await nhapHangMucCheTao(duAnId, gui);
       if (kq.error) return void toast.error(kq.error);
       setKetQuaNhap({ nhap: kq.soDongNhap ?? 0, boQua: kq.soDongBoQua ?? 0, loi: kq.loi ?? [] });
       toast.success(`Đã nhập ${kq.soDongNhap} hạng mục`);
       void napHangMuc(duAnId);
-    } catch {
-      toast.error('Không đọc được file — kiểm tra lại định dạng');
-    } finally {
-      if (fileRef.current) fileRef.current.value = '';
+    } catch (e) {
+      toast.error((e as Error).message || 'Không nhập được danh mục hạng mục');
     }
   };
 

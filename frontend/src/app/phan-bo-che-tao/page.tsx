@@ -17,6 +17,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import {
   fetchLuoiPhanBo,
@@ -25,6 +26,7 @@ import {
   type CotHangMuc,
   type DongPhanBo,
   type OGuiLen,
+  type KetQuaLuuPhanBo,
 } from '@/lib/api';
 
 // ─── Kích thước cột ghim ─────────────────────────────────────────────────────
@@ -35,6 +37,28 @@ const W_MA = 156;
 const W_O = 132;
 
 const BUOC_DONG = 100; // vẽ dần từng 100 dòng, tránh dựng 500 dòng × 14 ô cùng lúc
+
+/**
+ * Ba câu báo lỗi khi lưu lưới: câu chung, danh sách vật tư vượt trần, ô sai
+ * định dạng. Dùng chung cho cả nhánh máy chủ trả `error` lẫn nhánh ném lỗi.
+ */
+function hienChiTietLoiLuu(r: KetQuaLuuPhanBo): void {
+  if (r.error) toast.error(r.error, { duration: 6000 });
+  if (r.vuot?.length) {
+    toast.error(
+      r.vuot
+        .slice(0, 3)
+        .map((v) => `${v.itemCode}: ${v.tongPhanBo} > ${v.reqQty} ${v.uom}`)
+        .join(' · '),
+      { duration: 8000 }
+    );
+  }
+  if (r.loi?.length) {
+    toast.error(r.loi.slice(0, 3).map((l) => `Ô ${l.o}: ${l.ly_do}`).join(' · '), {
+      duration: 8000,
+    });
+  }
+}
 
 interface DuAn {
   id: string;
@@ -102,6 +126,8 @@ function tinhTienDo(
 }
 
 export default function TrangPhanBoCheTao() {
+  // Dự án đang chọn ở thanh menu — dùng để mồi ô chọn dự án của màn này.
+  const { project: duAnMenu } = useWorkspace();
   const [duAns, setDuAns] = useState<DuAn[]>([]);
   const [duAnId, setDuAnId] = useState('');
   const [hangMucs, setHangMucs] = useState<CotHangMuc[]>([]);
@@ -141,14 +167,20 @@ export default function TrangPhanBoCheTao() {
       const r = await fetchProjects();
       const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
       setDuAns(ds);
-      if (ds.length) setDuAnId((cu) => cu || ds[0].id);
+      // 26/08/2026 — mồi theo dự án đang chọn ở thanh menu trước. Chỉ khi thanh
+      // menu để "Tất cả dự án" (hoặc dự án đó không có trong danh sách này) mới
+      // rơi về dự án đầu bảng.
+      if (ds.length) {
+        const theoMenu = duAnMenu ? ds.find((d) => d.id === duAnMenu.id)?.id : undefined;
+        setDuAnId((cu) => cu || theoMenu || ds[0].id);
+      }
     } catch (e) {
       toast.error('Không nạp được danh sách dự án');
       setLoi(
         `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/projects`
       );
     }
-  }, []);
+  }, [duAnMenu]);
 
   useEffect(() => {
     void napDuAn();
@@ -365,21 +397,7 @@ export default function TrangPhanBoCheTao() {
     try {
       const r = await luuLuoiPhanBo(duAnId, cells);
       if (r.error) {
-        toast.error(r.error, { duration: 6000 });
-        if (r.vuot?.length) {
-          toast.error(
-            r.vuot
-              .slice(0, 3)
-              .map((v) => `${v.itemCode}: ${v.tongPhanBo} > ${v.reqQty} ${v.uom}`)
-              .join(' · '),
-            { duration: 8000 }
-          );
-        }
-        if (r.loi?.length) {
-          toast.error(r.loi.slice(0, 3).map((l) => `Ô ${l.o}: ${l.ly_do}`).join(' · '), {
-            duration: 8000,
-          });
-        }
+        hienChiTietLoiLuu(r);
         return;
       }
       toast.success(r.message ?? 'Đã lưu');
@@ -391,8 +409,16 @@ export default function TrangPhanBoCheTao() {
       }
       setSua(new Map());
       await napLuoi(duAnId);
-    } catch {
-      toast.error('Không lưu được — kiểm tra kết nối rồi thử lại');
+    } catch (e) {
+      // Máy chủ trả 4xx thì apiRequest đã gắn sẵn thân lỗi vào `body` — đọc ra để
+      // báo đúng vật tư vượt trần / ô sai định dạng, thay vì nuốt hết thành một
+      // câu "mất kết nối" chung chung.
+      const than = (e as { body?: KetQuaLuuPhanBo }).body;
+      if (than && (than.error || than.vuot?.length || than.loi?.length)) {
+        hienChiTietLoiLuu(than);
+      } else {
+        toast.error('Không lưu được — kiểm tra kết nối rồi thử lại');
+      }
     } finally {
       setDangLuu(false);
     }
@@ -577,6 +603,7 @@ export default function TrangPhanBoCheTao() {
                     Mã vật tư
                   </th>
                   <th className={TH} style={{ minWidth: 150 }}>Quy cách</th>
+                  <th className={TH} style={{ minWidth: 78 }}>Mác</th>
                   <th className={TH} style={{ minWidth: 54 }}>ĐVT</th>
                   <th className={`${TH} text-right`} style={{ minWidth: 78 }}>SL yêu cầu</th>
                   <th className={`${TH} text-right`} style={{ minWidth: 82 }}>Đã phân bổ</th>
@@ -626,6 +653,9 @@ export default function TrangPhanBoCheTao() {
                       </td>
                       <td className="px-2 py-1.5 text-slate-600 truncate" style={{ maxWidth: 150 }} title={d.profile ?? ''}>
                         {d.profile || '—'}
+                      </td>
+                      <td className="px-2 py-1.5 text-slate-600 truncate" style={{ maxWidth: 78 }} title={d.grade ?? ''}>
+                        {d.grade || '—'}
                       </td>
                       <td className="px-2 py-1.5 text-slate-500">{d.uom}</td>
                       <td className="px-2 py-1.5 text-right tabular-nums text-slate-700">
@@ -708,7 +738,7 @@ export default function TrangPhanBoCheTao() {
 
               <tfoot>
                 <tr>
-                  <td colSpan={8 + hangMucs.length} className="px-3 py-2 text-slate-400 bg-slate-50 border-t border-slate-200">
+                  <td colSpan={9 + hangMucs.length} className="px-3 py-2 text-slate-400 bg-slate-50 border-t border-slate-200">
                     <span className="sticky left-0 inline-block">
                       Đang hiện {dongHien.length} / {dongLoc.length} vật tư
                       {soDongHien < dongLoc.length && ' — cuộn xuống để xem tiếp'}

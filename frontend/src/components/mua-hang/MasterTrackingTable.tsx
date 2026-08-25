@@ -23,6 +23,7 @@ import Link from 'next/link';
 import type { PRDetail, ContractDetail, InspectionRecord } from '@/types/procurement';
 import { ColumnFilter } from '@/components/data-table';
 import type { UseTableFiltersResult } from '@/hooks/useTableFilters';
+import { congTheoTien } from '@/lib/format';
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -40,6 +41,18 @@ const fmtMoney = (v?: number | null) => {
   return v.toLocaleString('vi-VN');
 };
 
+/**
+ * Tổng tiền chưa VAT của một nhóm hợp đồng, TÁCH THEO TỪNG LOẠI TIỀN.
+ * Không quy đổi, không giả định tỷ giá — mỗi loại tiền một con số riêng.
+ */
+const tomTatTienNhom = (nhan: string, arr: ContractDetail[]): string => {
+  const ds = congTheoTien(
+    arr.map((c) => ({ value: c.totalNoVAT, currency: c.currency }))
+  ).filter((x) => x.tong !== 0);
+  if (ds.length === 0) return '';
+  return `${nhan}: ${ds.map((x) => `${fmtMoney(x.tong)} ${x.loai}`).join(' · ')}`;
+};
+
 const getContracts = (pr: PRDetail): ContractDetail[] =>
   ((pr.contracts || []) as ContractDetail[]) ?? [];
 const getDOM = (pr: PRDetail) => getContracts(pr).filter((c) => c.contractType === 'DOMESTIC');
@@ -52,8 +65,6 @@ const sumQty = (arr: { contractQty?: number; deliveredQty?: number }[]) =>
   arr.reduce((s, c) => s + (c.deliveredQty || c.contractQty || 0), 0);
 const sumWeight = (arr: { contractWeight?: number; deliveredWeight?: number }[]) =>
   arr.reduce((s, c) => s + (c.deliveredWeight || c.contractWeight || 0), 0);
-const sumNoVAT = (arr: { totalNoVAT?: number }[]) =>
-  arr.reduce((s, c) => s + (c.totalNoVAT || 0), 0);
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 
@@ -670,6 +681,14 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                 </th>
               )}
 
+              {/* 26/08/2026 — Tình trạng hàng (statusFlag của PR): đứng ngay trước
+                  KQ Mua. Dữ liệu đã có sẵn trong PRDetail, không gọi thêm gì. */}
+              <th rowSpan={2} className={`${TH(G.evalEnd)} w-20 min-w-[80px]`}>
+                Tình trạng
+                <br />
+                hàng
+              </th>
+
               {/* Đánh giá cuối */}
               <th rowSpan={2} className={`${TH(G.evalEnd)} w-14 min-w-[56px]`}>
                 KQ
@@ -792,7 +811,9 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   <th className={TH2}>KL bàn giao</th>
                   <th className={TH2}>
                   <div className="flex items-center justify-center gap-0.5">
-                    Đơn giá NoVAT
+                    {/* 26/08/2026 — ghi rõ loại tiền, cho khớp lối ghi của khối
+                        nhập khẩu ("Đơn giá (USD)"). */}
+                    Đơn giá NoVAT (VND)
                     <ColF col="domUnitPrice" tableFilters={tableFilters} />
                   </div>
                 </th>
@@ -976,10 +997,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     const domTotalQty = sumQty(dom);
                     const domTotalWt = sumWeight(dom);
                     const domTotalVAT = dom.reduce((s, c) => s + (c.totalWithVAT || 0), 0);
-                    const domTotalNoVAT = sumNoVAT(dom);
                     const impTotalQty = sumQty(imp);
                     const impTotalWt = sumWeight(imp);
-                    const impTotal = sumNoVAT(imp);
                     const grandQty = domTotalQty + impTotalQty;
                     const grandWt = domTotalWt + impTotalWt;
                     const diffQty = grandQty - (pr.reqQty || 0);
@@ -1174,11 +1193,26 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <>
                             <td
                               className={`${TD_TEXT} font-mono text-emerald-700`}
-                              title={dom1?.contractNo || ''}
+                              title={
+                                /* 26/08/2026 — ô chỉ in được hợp đồng ĐẦU TIÊN. Dòng nào
+                                   còn hợp đồng khác thì rê chuột thấy đủ số hợp đồng. */
+                                dom.length > 1
+                                  ? dom.map((c) => c.contractNo || '(chưa có số)').join('\n')
+                                  : dom1?.contractNo || ''
+                              }
                             >
                               {dom1?.contractNo ? (
                                 <div className="flex items-center gap-1">
                                   <div className="truncate max-w-[92px] flex-1">{dom1.contractNo}</div>
+                                  {/* Phù hiệu "+N": dòng này còn N hợp đồng nữa không hiện ra. */}
+                                  {dom.length > 1 && (
+                                    <span
+                                      className="shrink-0 px-1 rounded bg-emerald-100 text-emerald-700 text-[8px] font-bold"
+                                      title={`Còn ${dom.length - 1} hợp đồng trong nước nữa`}
+                                    >
+                                      +{dom.length - 1}
+                                    </span>
+                                  )}
                                   <NutHopDong soHD={dom1.contractNo} />
                                 </div>
                               ) : null}
@@ -1258,11 +1292,26 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <>
                             <td
                               className={`${TD_TEXT} font-mono text-indigo-700`}
-                              title={imp1?.contractNo || ''}
+                              title={
+                                /* 26/08/2026 — ô chỉ in được hợp đồng ĐẦU TIÊN. Dòng nào
+                                   còn hợp đồng khác thì rê chuột thấy đủ số hợp đồng. */
+                                imp.length > 1
+                                  ? imp.map((c) => c.contractNo || '(chưa có số)').join('\n')
+                                  : imp1?.contractNo || ''
+                              }
                             >
                               {imp1?.contractNo ? (
                                 <div className="flex items-center gap-1">
                                   <div className="truncate max-w-[92px] flex-1">{imp1.contractNo}</div>
+                                  {/* Phù hiệu "+N": dòng này còn N hợp đồng nữa không hiện ra. */}
+                                  {imp.length > 1 && (
+                                    <span
+                                      className="shrink-0 px-1 rounded bg-indigo-100 text-indigo-700 text-[8px] font-bold"
+                                      title={`Còn ${imp.length - 1} hợp đồng nhập khẩu nữa`}
+                                    >
+                                      +{imp.length - 1}
+                                    </span>
+                                  )}
                                   <NutHopDong soHD={imp1.contractNo} />
                                 </div>
                               ) : null}
@@ -1384,15 +1433,18 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <td className={TD_PLACEHOLDER} />
                         )}
 
+                        {/* 26/08/2026 — Tình trạng hàng, đọc thẳng pr.statusFlag. */}
+                        <td className={TD_TEXT} title={pr.statusFlag || ''}>
+                          <div className="truncate max-w-[80px]">{pr.statusFlag || '—'}</div>
+                        </td>
+
                         {/* KQ mua sắm (Đủ/Thiếu/Thừa) */}
                         <td className={`${TD_CENTER} ${evalCls}`} title={
-                            /* 26/08/2026 — trước đây cộng domTotalNoVAT + impTotal rồi in một
-                               con số. Trong nước tính bằng đồng, nhập khẩu tính bằng ngoại tệ;
-                               cộng hai thứ đó ra con số SAI. Nay tách hai dòng. */
-                            [
-                              domTotalNoVAT ? `Trong nước: ${fmtMoney(domTotalNoVAT)}` : '',
-                              impTotal ? `Nhập khẩu: ${fmtMoney(impTotal)} (ngoại tệ — không cộng chung)` : '',
-                            ]
+                            /* 26/08/2026 — trước đây cộng tiền trong nước với tiền nhập khẩu
+                               thành một con số. Trong nước tính bằng đồng, nhập khẩu tính bằng
+                               ngoại tệ; cộng hai thứ đó ra con số SAI. Nay mỗi nhóm một dòng,
+                               mỗi loại tiền một số riêng — KHÔNG cộng chung, KHÔNG quy đổi. */
+                            [tomTatTienNhom('Trong nước', dom), tomTatTienNhom('Nhập khẩu', imp)]
                               .filter(Boolean)
                               .join('\n') || 'Chưa có hợp đồng'
                           }>

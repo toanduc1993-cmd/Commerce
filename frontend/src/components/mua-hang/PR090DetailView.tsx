@@ -632,7 +632,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                                 {item.maKhoHeThong ?? item.maKho}
                               </div>
                               {item.maKhoHeThong && (
-                                <div className="truncate text-[7px] text-slate-400">{item.maKho}</div>
+                                <div className="truncate text-[9px] text-slate-400">{item.maKho}</div>
                               )}
                             </div>
                           ) : (

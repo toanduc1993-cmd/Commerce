@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useCallback, useRef, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import {
   checkInventoryForPR,
@@ -250,7 +251,12 @@ function KiemTraTonKhoNoiDung() {
     //     mất thẻ tổng kết và mất luôn nút Lưu phân bổ tồn (M-03).
     <AppShell
       step="1b"
-      eyebrow="Yêu cầu mua (PR)"
+      eyebrow={
+        checkResult?.project
+          ? `Yêu cầu mua (PR) · ${checkResult.project.code}` +
+            (checkResult.pr ? ` · phiếu ${checkResult.pr.prRef}` : '')
+          : 'Yêu cầu mua (PR)'
+      }
       title="Kiểm Tra Tồn Kho"
       subtitle="Đối chiếu nhu cầu trong PR với tồn kho thực tế, rồi chốt phần còn phải mua."
       variant="fill"
@@ -511,8 +517,10 @@ function KiemTraTonKhoNoiDung() {
           {!prId && !checkResult && (
             <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
               <span className="material-symbols-outlined text-[48px]">link</span>
-              <div className="text-body">Mở trang này từ màn hình PR để xem bảng đối chiếu</div>
-              <div className="text-caption">(URL cần có tham số <code className="bg-slate-100 px-1 rounded">prId</code>)</div>
+              <Link href="/mua-hang" className="text-body text-[#1B365D] hover:underline">
+                Mở trang này từ màn hình PR để xem bảng đối chiếu
+              </Link>
+              <div className="text-caption">bấm biểu tượng thùng hàng (1b) ở dòng PR</div>
             </div>
           )}
 

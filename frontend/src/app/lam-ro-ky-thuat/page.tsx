@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import {
   fetchTechThreadsByPR,
   addTechComment,
@@ -127,11 +128,18 @@ function TechPanel({ row, onClose, onUpdated }: TechPanelProps) {
             <div className="min-w-0">
               <div className="text-caption text-slate-500 uppercase tracking-wide font-medium">Làm rõ kỹ thuật</div>
               <div className="font-semibold text-[var(--color-brand,#002046)] truncate">{row.itemCode}</div>
-              <div className="text-body text-slate-600 truncate">{row.itemName}</div>
+              <div className="text-body text-slate-600 truncate" title={row.itemName}>{row.itemName}</div>
               <div className="flex items-center gap-3 mt-1.5 text-caption text-slate-500">
                 <span>YC: {row.reqQty.toLocaleString()} {row.uom}</span>
                 <span>Mua: {row.toBuyQty.toLocaleString()} {row.uom}</span>
-                {row.grade && <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded">{row.grade}</span>}
+                {/* MÁC — luôn in ô mác. PR không ghi mác thì hiện "—", KHÔNG suy đoán
+                    và KHÔNG mượn mác của dòng khác. */}
+                <span
+                  className={`px-1.5 py-0.5 rounded ${row.grade ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-400'}`}
+                  title={row.grade ? `Mác: ${row.grade}` : 'PR không ghi mác'}
+                >
+                  {row.grade || '—'}
+                </span>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -288,10 +296,17 @@ function SkuCard({ row, onOpenPanel, onOpenHistory, onQuickStatus }: {
               <span className="px-1.5 py-0.5 bg-red-50 text-red-600 rounded text-[11px] font-medium">{row.urgency}</span>
             )}
           </div>
-          <div className="text-body text-slate-600 mt-0.5 truncate">{row.itemName}</div>
+          <div className="text-body text-slate-600 mt-0.5 truncate" title={row.itemName}>{row.itemName}</div>
           <div className="flex items-center gap-3 mt-1 text-caption text-slate-400">
             {row.profile && <span>{row.profile}</span>}
-            {row.grade && <span className="text-blue-600">{row.grade}</span>}
+            {/* MÁC — luôn in ô mác. PR không ghi mác thì hiện "—", KHÔNG suy đoán
+                và KHÔNG mượn mác của dòng khác. */}
+            <span
+              className={row.grade ? 'text-blue-600' : 'text-slate-300'}
+              title={row.grade ? `Mác: ${row.grade}` : 'PR không ghi mác'}
+            >
+              {row.grade || '—'}
+            </span>
             <span>YC: {row.reqQty.toLocaleString()} {row.uom}</span>
             <span>Mua: {row.toBuyQty.toLocaleString()} {row.uom}</span>
           </div>
@@ -675,8 +690,10 @@ function LamRoKyThuatNoiDung() {
         {!prId && (
           <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
             <span className="material-symbols-outlined text-[48px]">link</span>
-            <div className="text-body">Mở trang này từ màn hình PR</div>
-            <div className="text-caption">(URL cần có tham số <code className="bg-slate-100 px-1 rounded">prId</code>)</div>
+            <Link href="/mua-hang" className="text-body text-[#1B365D] hover:underline">
+              Mở trang này từ màn hình PR
+            </Link>
+            <div className="text-caption">bấm biểu tượng người thợ (1c) ở dòng PR</div>
           </div>
         )}
 

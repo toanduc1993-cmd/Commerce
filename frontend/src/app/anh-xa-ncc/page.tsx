@@ -154,6 +154,14 @@ export default function AnhXaNccPage() {
     };
   }, [duLieu]);
 
+  // Nạp xong mà chip đang chọn không còn dòng nào, trong khi bảng vẫn có dữ liệu:
+  // màn hình trông y như mất sạch dữ liệu. Lùi về chip "Tất cả" để thấy ngay
+  // dự án này thực sự có gì. Chỉ chạy khi đã nạp xong, tránh nhảy chip giữa chừng.
+  useEffect(() => {
+    if (dangTai) return;
+    if (soDem[loc] === 0 && soDem['TAT-CA'] > 0) setLoc('TAT-CA');
+  }, [dangTai, soDem, loc]);
+
   const t = duLieu?.tong;
   const phanTram = t && t.dongGia ? Math.round((t.dongGiaDaDuyet / t.dongGia) * 100) : 0;
 
@@ -168,7 +176,9 @@ export default function AnhXaNccPage() {
           Cột chào chung của nhiều nhà cung cấp thì chọn nhiều mã.
         </>
       }
-      loading={dangTai && !duLieu}
+      // Đổi dự án ở thanh menu: giữ khung "đang tải" cho tới khi số của ĐÚNG dự án
+      // mới về, đừng bày số của dự án cũ dưới tiêu đề dự án mới.
+      loading={dangTai && duLieu?.duAn !== duAn}
       loadingText="Đang tải bảng ánh xạ…"
       error={!duLieu ? loiNap : null}
       onRetry={() => void nap()}

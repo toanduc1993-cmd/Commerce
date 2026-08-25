@@ -142,7 +142,7 @@ export default function CheckMaPage() {
 
   return (
     <AppShell
-      eyebrow="Nguồn thống nhất"
+      eyebrow="Dọn dữ liệu dự án"
       title="Check mã vật tư"
       subtitle={
         <>
@@ -446,8 +446,15 @@ function BangThieu({
               onClick={() => setTienTo('')}
               className="chip"
             >
-              Mọi tiền tố{' '}
-              <span className="opacity-60 tabular-nums">{ds?.tong.toLocaleString('vi-VN')}</span>
+              Mọi tiền tố
+              {/* Chưa nạp xong thì để trống hẳn. Trước đây vẫn in ra khoảng trắng
+                  kèm ô số rỗng, nhìn như chip bị hụt mất con số. */}
+              {ds && (
+                <span className="opacity-60 tabular-nums">
+                  {' '}
+                  {ds.tong.toLocaleString('vi-VN')}
+                </span>
+              )}
             </button>
             {(ds?.theoTienTo ?? []).slice(0, 12).map((t) => (
               <button
@@ -691,7 +698,7 @@ function BangNgoaiLe({
                   <thead>
                     <tr>
                       <th>Mã (dấu chấm)</th>
-                      <th>Mã hệ thống</th>
+                      <th>Mã (gạch nối)</th>
                       <th>Cụm</th>
                       <th>Tên vét được</th>
                       <th>Vì sao chưa điền</th>

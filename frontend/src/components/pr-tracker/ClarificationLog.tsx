@@ -115,10 +115,11 @@ export function ClarificationLog() {
           }}
         />
         <div className="mt-2 flex justify-between items-center">
-          <button className="flex items-center text-slate-500 hover:text-primary">
-            <span className="material-symbols-outlined text-xs mr-1">attach_file</span>
-            <span className="text-[11px] font-bold uppercase">Đính kèm</span>
-          </button>
+          {/* 26/08/2026 — GỠ nút "Đính kèm". Nó không có onClick, và hệ thống chưa có
+              chỗ lưu tệp đính kèm cho luồng làm rõ kỹ thuật, nên không có việc thật để
+              nối vào. Để một nút bấm không ra gì thì tệ hơn là không có nút.
+              Thay bằng khoảng trống giữ bố cục hai đầu của hàng. */}
+          <span />
           <button
             onClick={handleSend}
             disabled={!draft.trim()}

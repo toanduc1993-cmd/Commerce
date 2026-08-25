@@ -25,6 +25,15 @@ const fmtMoney = (v: number) => {
   return v.toLocaleString('vi-VN');
 };
 
+/** 26/08/2026 — Bảng tra trạng thái NCC ra tiếng Việt (theo lối STATUS_CFG của
+ *  màn /thanh-toan). Dùng chung cho cột Trạng thái và dải nút lọc, để hai chỗ
+ *  không lệch chữ nhau. */
+const STATUS_CFG: Record<string, { label: string; cls: string }> = {
+  ACTIVE: { label: 'Đang giao dịch', cls: 'bg-green-100 text-green-700' },
+  INACTIVE: { label: 'Ngưng', cls: 'bg-slate-100 text-slate-500' },
+  BLACKLIST: { label: 'Cấm giao dịch', cls: 'bg-red-100 text-red-700' },
+};
+
 const EMPTY_FORM: Partial<VendorMaster> = {
   name: '',
   shortName: '',
@@ -312,9 +321,9 @@ export default function VendorsPage() {
           <div className="flex items-center gap-2">
             {(
               [
-                { k: 'ACTIVE', l: 'Active' },
-                { k: 'INACTIVE', l: 'Inactive' },
-                { k: 'BLACKLIST', l: 'Blacklist' },
+                { k: 'ACTIVE', l: STATUS_CFG.ACTIVE.label },
+                { k: 'INACTIVE', l: STATUS_CFG.INACTIVE.label },
+                { k: 'BLACKLIST', l: STATUS_CFG.BLACKLIST.label },
                 { k: 'all', l: 'Hiện tất cả' },
               ] as const
             ).map((s) => (
@@ -438,14 +447,10 @@ export default function VendorsPage() {
                   <td className="px-3 py-2 text-center">
                     <span
                       className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                        v.status === 'ACTIVE'
-                          ? 'bg-green-100 text-green-700'
-                          : v.status === 'BLACKLIST'
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-slate-100 text-slate-500'
+                        STATUS_CFG[v.status]?.cls || 'bg-slate-100 text-slate-500'
                       }`}
                     >
-                      {v.status}
+                      {STATUS_CFG[v.status]?.label || v.status}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-center">
@@ -472,16 +477,9 @@ export default function VendorsPage() {
                           visibility_off
                         </span>
                       </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(v, true);
-                        }}
-                        className="p-1 rounded hover:bg-red-100 text-red-600"
-                        title="Xoá vĩnh viễn"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">delete</span>
-                      </button>
+                      {/* 26/08/2026 — GỠ nút "Xoá vĩnh viễn" khỏi dòng bảng: nằm sát
+                          các nút khác nên dễ bấm nhầm. Nút này nay chỉ còn trong
+                          ngăn kéo chi tiết, cạnh nút Chỉnh sửa. */}
                     </div>
                   </td>
                 </tr>
@@ -840,7 +838,12 @@ export default function VendorsPage() {
                                 ? new Date(c.contractDate).toLocaleDateString('vi-VN')
                                 : '—'}
                             </td>
-                            <td className="px-2 py-1 text-slate-600 truncate max-w-[200px]">
+                            {/* 26/08/2026 — bỏ cắt chữ ở ô Mục: tên vật tư dài bị
+                                cụt mất phần phân biệt. Giữ title để rê chuột xem đủ. */}
+                            <td
+                              className="px-2 py-1 text-slate-600"
+                              title={c.prDetail?.itemName ?? ''}
+                            >
                               {c.prDetail?.itemName || c.prDetail?.itemCode || '—'}
                               {c.prDetail?.pr?.project?.code && (
                                 <span className="text-slate-400 text-[11px] ml-1">
@@ -861,6 +864,15 @@ export default function VendorsPage() {
 
               {/* Actions */}
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+                {/* 26/08/2026 — nút "Xoá vĩnh viễn" chuyển từ dòng bảng về đây,
+                    để phải mở chi tiết mới bấm được. Vẫn hỏi xác nhận như cũ. */}
+                <button
+                  onClick={() => handleDelete(detail, true)}
+                  className="px-4 py-1.5 border border-red-300 text-red-600 rounded-lg text-xs font-bold hover:bg-red-50"
+                  title="Xoá vĩnh viễn"
+                >
+                  Xoá vĩnh viễn
+                </button>
                 <button
                   onClick={() => {
                     setDetail(null);

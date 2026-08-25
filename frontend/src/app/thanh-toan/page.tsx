@@ -34,6 +34,17 @@ const fmtMoney = (v: number, currency = 'USD') => {
   return v.toLocaleString('vi-VN');
 };
 
+/* 26/08/2026 — cột giá trị chứa cả USD lẫn VND, nên tiêu đề cột không được ghi
+   cứng "(USD)". Mã tiền chuyển xuống in ngay trong ô, cạnh con số.
+   Hàm này CHỈ dán mã tiền, không đụng tới cách hiện con số. */
+const fmtMoneyCoMaTien = (v: number, currency = 'USD') => {
+  const so = fmtMoney(v, currency);
+  if (so === '—') return so;
+  if (currency === 'USD') return so; // đã có dấu $ ở đầu
+  if (currency === 'VND') return `${so} ₫`;
+  return `${so} ${currency}`;
+};
+
 const STATUS_CFG: Record<string, { label: string; cls: string }> = {
   PLANNED: { label: 'Kế hoạch', cls: 'bg-blue-100 text-blue-700 border-blue-300' },
   DUE: { label: 'Sắp đến hạn', cls: 'bg-amber-100 text-amber-700 border-amber-300' },
@@ -195,11 +206,17 @@ function ThanhToanNoiDung() {
   /* 26/08/2026 — trước đây cộng thẳng value của MỌI dòng rồi dán nhãn "(USD)" và
      in bằng fmtMoney(_, 'USD'), trong khi dữ liệu có cả VND. Con số đó SAI.
      Nay cộng theo từng loại tiền; nhãn thẻ bỏ chữ (USD) ghi cứng. */
+  /* 26/08/2026 — bốn thẻ số phía trên trước đây đếm trên ba tập khác nhau
+     (schedules / filtered / summary của máy chủ), nên bốn con số không nói về
+     cùng một tập dòng. Nay cả bốn đều đếm trên `hienThi` — đúng tập dòng đang
+     bày trong bảng bên dưới và đúng con số TableSearch đang báo. */
   const tongTheoTien = tomTatTheoTien(
-    filtered.map((x) => ({ value: x.value, currency: x.currency })),
+    hienThi.map((x) => ({ value: x.value, currency: x.currency })),
     fmtMoney // giữ cách hiện số của chính trang này
   );
-  const paidCount = filtered.filter((s) => s.status === 'PAID').length;
+  const paidCount = hienThi.filter((s) => s.status === 'PAID').length;
+  const soThangCanTT = new Set(hienThi.map((s) => s.paymentMonth).filter(Boolean)).size;
+  const soNccCanTT = new Set(hienThi.map((s) => s.supplier).filter(Boolean)).size;
 
   return (
     <AppShell
@@ -257,8 +274,8 @@ function ThanhToanNoiDung() {
           {[
             {
               l: 'Số dòng thanh toán',
-              v: schedules.length,
-              sub: `${paidCount} đã thanh toán`,
+              v: hienThi.length,
+              sub: `${paidCount} đã thanh toán · theo bộ lọc đang bật`,
               i: 'payments',
               c: '#1B365D',
             },
@@ -271,15 +288,15 @@ function ThanhToanNoiDung() {
             },
             {
               l: 'Tháng cần TT',
-              v: summary.length,
-              sub: 'kỳ khác nhau',
+              v: soThangCanTT,
+              sub: 'kỳ khác nhau · theo bộ lọc đang bật',
               i: 'calendar_month',
               c: '#0d6efd',
             },
             {
               l: 'NCC cần TT',
-              v: new Set(schedules.map((s) => s.supplier)).size,
-              sub: 'nhà cung cấp',
+              v: soNccCanTT,
+              sub: 'nhà cung cấp · theo bộ lọc đang bật',
               i: 'domain',
               c: '#fd7e14',
             },
@@ -406,7 +423,7 @@ function ThanhToanNoiDung() {
                 </th>
                 <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Dự án</th>
                 <th className="px-2 py-2 text-right text-[11px] font-black uppercase">
-                  Giá trị (USD)
+                  Giá trị
                 </th>
                 <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Phương thức</th>
                 <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Ngày ký</th>
@@ -476,7 +493,7 @@ function ThanhToanNoiDung() {
                     </td>
                     <td className="px-2 py-1.5 font-mono text-[11px]">{s.projectCode || '—'}</td>
                     <td className="px-2 py-1.5 text-right font-mono font-bold text-emerald-700">
-                      {fmtMoney(s.value, s.currency)}
+                      {fmtMoneyCoMaTien(s.value, s.currency)}
                     </td>
                     <td className="px-2 py-1.5 text-center text-[11px]">
                       <span className="px-1.5 py-0.5 bg-slate-100 rounded font-bold">

@@ -158,6 +158,29 @@ export default function CapMaPage() {
   const soChuaCo = (t?.theoDoChac['CHUA-CO-QUY-UOC'] ?? 0) + (t?.theoDoChac['THIEU-CUM'] ?? 0);
   const soUngVien = t?.theoDoChac['NHIEU-UNG-VIEN'] ?? 0;
 
+  /* 26/08/2026 — chip mặc định là "Tin cao". Đợt cấp mã nào không có dòng tin cao
+     thì trang mở ra trống trơn, trông như không có việc gì, trong khi cả đợt vẫn
+     còn dòng chờ duyệt. Nạp xong mà chip đang chọn đếm 0 trong khi đợt còn dòng
+     thì tự chuyển về "Tất cả". Chỉ chạy sau mỗi lượt NẠP — anh Hưng tự bấm sang
+     chip rỗng thì vẫn được ở lại đó. */
+  useEffect(() => {
+    if (!t || t.dong === 0) return;
+    const demTheoChip: Record<Loc, number> = {
+      CHAC: soChac,
+      'CUM-MO-HO': soMoHo,
+      'CHUA-CO-QUY-UOC': soChuaCo,
+      'NHIEU-UNG-VIEN': soUngVien,
+      'DA-DUYET': t.daDuyet,
+      'TAT-CA': t.dong,
+    };
+    if (demTheoChip[loc] === 0) setLoc('TAT-CA');
+    // Chỉ theo [d]: đổi chip bằng tay không được kích hoạt lại nhánh này.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d]);
+
+  /* 26/08/2026 — màn đang tải trước đây là `dangTai && !d`: đổi dự án ở thanh menu
+     thì tiêu đề đã sang dự án mới mà số liệu bên dưới vẫn là của dự án cũ, bày ra
+     như số thật. Nay so `d.duAn` với dự án đang chọn — lệch nhau thì che. */
   return (
     <AppShell
       eyebrow="Dọn danh mục"
@@ -171,7 +194,7 @@ export default function CapMaPage() {
           danh mục ở trạng thái <span className="mono">DE-XUAT</span>, chờ nhập master.
         </>
       }
-      loading={dangTai && !d}
+      loading={dangTai && d?.duAn !== duAn}
       loadingText="Đang tải đề xuất cấp mã…"
       error={!d ? loiNap : null}
       onRetry={() => void nap()}
@@ -234,7 +257,9 @@ export default function CapMaPage() {
     >
       {t && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard label="Item chưa có mã" value={t.dong} hint={`của dự án ${duAn}`} />
+          {/* 26/08/2026 — nhãn cũ "Item chưa có mã" nói sai về con số: t.dong là TỔNG
+              dòng của đợt cấp mã, gồm cả dòng đã duyệt. Con số giữ nguyên, đổi nhãn. */}
+          <StatCard label="Item trong đợt cấp mã" value={t.dong} hint={`của dự án ${duAn}`} />
           <StatCard label="Tin cao — duyệt ngay" value={soChac} hint="đo thực tế đúng 90%" tone="success" />
           <StatCard
             label="Cần anh liếc qua"
@@ -343,11 +368,20 @@ function Dong({
           </div>
         )}
       </td>
+      {/* 26/08/2026 — hai ô này cắt chữ bằng `truncate`: 25 tên vật tư và 89 quy cách
+          dài hơn khung, đọc không ra. Thêm title để rê chuột xem đủ. */}
       <td className="max-w-[16rem]">
-        <div className="truncate">{x.tenVatTu}</div>
+        <div className="truncate" title={x.tenVatTu}>
+          {x.tenVatTu}
+        </div>
         {x.grade && <div className="text-[var(--color-muted)]">{x.grade}</div>}
       </td>
-      <td className="mono text-[var(--color-muted)] max-w-[18rem] truncate">{x.profile}</td>
+      <td
+        className="mono text-[var(--color-muted)] max-w-[18rem] truncate"
+        title={x.profile ?? ''}
+      >
+        {x.profile}
+      </td>
 
       <td>
         {x.maChot ? (

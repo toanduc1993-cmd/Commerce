@@ -59,7 +59,7 @@ export function MarkResolvedButton({ canonicalKey, resolved, onChanged }: Props)
       <span className="material-symbols-outlined text-[14px]">
         {resolved ? 'undo' : 'task_alt'}
       </span>
-      {busy ? '...' : resolved ? 'Mở lại' : 'Resolved'}
+      {busy ? '...' : resolved ? 'Mở lại' : 'Đã xử lý'}
     </button>
   );
 }

@@ -57,7 +57,7 @@ export function AlertFilterBar({
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Tìm canonical_key (vd: 23-052)…"
+          placeholder="Tìm khoá chuẩn (vd: 23-052)…"
           className="w-full pl-8 pr-2 py-1.5 border rounded text-body"
         />
       </div>
@@ -69,7 +69,7 @@ export function AlertFilterBar({
           onChange={(e) => setShowResolved(e.target.checked)}
           className="h-4 w-4"
         />
-        Hiện cả đã resolve
+        Hiện cả mục đã xử lý
       </label>
     </div>
   );

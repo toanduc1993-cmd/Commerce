@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useRef } from 'react';
 import type { PRStatus } from '@/types/procurement';
@@ -70,6 +71,11 @@ export function TopNav({
         <div className="relative shrink-0" onMouseEnter={openDrop} onMouseLeave={closeDrop}>
           {/* Trigger button */}
           <button
+            type="button"
+            /* 26/08/2026 — nút này vốn chỉ mở bằng rê chuột (onMouseEnter ở thẻ cha),
+               nên bàn phím không tới được. Thêm onClick để bấm cũng mở/đóng được. */
+            onClick={() => setDropOpen((v) => !v)}
+            aria-expanded={dropOpen}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12.5px] font-bold transition-all ${
               dropOpen
                 ? 'bg-[#1B365D] text-white shadow-md'
@@ -198,12 +204,30 @@ export function TopNav({
           )}
         </button>
 
+        {/* 26/08/2026 — ba biểu tượng này trước đây là <button> KHÔNG có onClick: có
+            hiệu ứng rê chuột, bấm không ra gì. Nay:
+              chuông  → nối vào /alerts (79 cảnh báo đối soát tiền, 28 mức HIGH)
+              bánh răng → nối vào /settings
+              dấu hỏi → GỠ HẲN. Nó vốn trỏ ý niệm sang /support, mà trang đó KHÔNG
+                        tồn tại — mục "Hỗ Trợ" trong menu bấm vào là 404. Không dựng
+                        trang thì không để nút. */}
         <div className="flex items-center gap-2 text-slate-400">
-          {(['notifications', 'settings', 'help'] as const).map((icon) => (
-            <button key={icon} className="hover:text-[#1B365D] transition-colors">
-              <span className="material-symbols-outlined text-[20px]">{icon}</span>
-            </button>
-          ))}
+          <Link
+            href="/alerts"
+            title="Trung tâm cảnh báo"
+            aria-label="Trung tâm cảnh báo"
+            className="hover:text-[#1B365D] transition-colors"
+          >
+            <span className="material-symbols-outlined text-[20px]">notifications</span>
+          </Link>
+          <Link
+            href="/settings"
+            title="Cài đặt"
+            aria-label="Cài đặt"
+            className="hover:text-[#1B365D] transition-colors"
+          >
+            <span className="material-symbols-outlined text-[20px]">settings</span>
+          </Link>
         </div>
 
         <div className="w-8 h-8 rounded-full bg-[#1B365D]/10 flex items-center justify-center border-2 border-[#1B365D]/20 shrink-0">

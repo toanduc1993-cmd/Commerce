@@ -7,7 +7,7 @@
  * Phân biệt DOM/IMP với fields đầy đủ.
  */
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchContracts, type ContractRow } from '@/lib/api';
@@ -334,9 +334,8 @@ function HopDongNoiDung() {
                 const key = `${c.contractNo}-${c.vendorName}-${c.contractType}`;
                 const isExp = expandedKey === key;
                 return (
-                  <>
+                  <Fragment key={key}>
                     <tr
-                      key={key}
                       onClick={() => setExpandedKey(isExp ? null : key)}
                       className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer"
                     >
@@ -438,6 +437,7 @@ function HopDongNoiDung() {
                                 <th className="text-left py-1">Mã VT</th>
                                 <th className="text-left py-1">Tên</th>
                                 <th className="text-left py-1">Profile thực</th>
+                                <th className="text-left py-1">Mác</th>
                                 <th className="text-right py-1">SL</th>
                                 <th className="text-right py-1">KL</th>
                                 <th className="text-right py-1">Đơn giá</th>
@@ -450,11 +450,15 @@ function HopDongNoiDung() {
                               {c.lineItems.map((li) => (
                                 <tr key={li.id} className="border-t border-slate-100">
                                   <td className="py-1 font-mono font-bold text-[#1B365D]">
-                                    {li.itemCode}
+                                    {li.itemCode || '—'}
                                   </td>
-                                  <td className="py-1">{li.itemName}</td>
+                                  <td className="py-1">{li.itemName || '—'}</td>
                                   <td className="py-1 font-mono text-[11px] text-slate-500">
                                     {li.actualProfile || '—'}
+                                  </td>
+                                  {/* Mác thép — máy chủ đã trả sẵn actualGrade, trước đây bảng bỏ không hiện. */}
+                                  <td className="py-1 font-mono text-[11px] text-slate-500">
+                                    {li.actualGrade || '—'}
                                   </td>
                                   <td className="py-1 text-right font-mono">
                                     {li.contractQty.toLocaleString('vi-VN')}
@@ -481,7 +485,7 @@ function HopDongNoiDung() {
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 );
               })}
             </tbody>

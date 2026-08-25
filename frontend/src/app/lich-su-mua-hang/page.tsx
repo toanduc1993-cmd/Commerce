@@ -34,6 +34,17 @@ const TYPE_LABELS: Record<string, string> = {
   IMPORT: 'Nhập khẩu',
 };
 
+/* 26/08/2026 — cột "Trạng thái" trước in thẳng khoá tiếng Anh của CSDL
+   (COMPLETED, PARTIAL_DELIVERY…). Đủ 5 khoá đang dùng trong STATUS_COLORS,
+   nay có chữ tiếng Việt tương ứng, làm giống cách TYPE_LABELS đang làm. */
+const STATUS_LABELS: Record<string, string> = {
+  COMPLETED: 'Đã giao đủ',
+  PARTIAL_DELIVERY: 'Giao một phần',
+  PENDING: 'Chờ xử lý',
+  ORDERED: 'Đã đặt hàng',
+  CANCELLED: 'Đã huỷ',
+};
+
 function VendorBarChart({ vendors, maxBar = 200 }: { vendors: PurchaseHistoryVendorSummary[]; maxBar?: number }) {
   const maxQty = Math.max(...vendors.map((v) => v.totalQty), 1);
   return (
@@ -377,7 +388,7 @@ function LichSuMuaHangNoiDung() {
                           </td>
                           <td className="px-3 py-2">
                             <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${STATUS_COLORS[t.status] || 'bg-slate-100 text-slate-600'}`}>
-                              {t.status}
+                              {STATUS_LABELS[t.status] || t.status}
                             </span>
                           </td>
                         </tr>

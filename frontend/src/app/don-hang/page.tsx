@@ -299,6 +299,9 @@ export default function DonHangPage() {
       <p className="text-caption text-[var(--color-muted)] max-w-[78ch] leading-relaxed">
         Cột <b>Số HĐ</b> trống nghĩa là chưa ký hợp đồng giấy với nhà cung cấp. Đơn hàng chỉ xuất hiện
         ở bước 4 (Hợp đồng) sau khi có số hợp đồng thật — module 4 gom theo số hợp đồng.
+        {' '}Dòng đơn hàng <b>không có cột mã vật tư</b>: bảng dòng đơn hàng lấy từ ContractDetail,
+        bản ghi này không lưu mã vật tư mà chỉ lưu quy cách, mác và ghi chú. Đây là đúng thiết kế,
+        không phải lỗi hiển thị — muốn tra theo mã thì xem ở phiếu mua (PR) tại bước 1.
       </p>
     </AppShell>
   );

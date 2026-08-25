@@ -31,7 +31,7 @@ export function AlertKpiCards({ summary, loading }: Props) {
       icon: 'schedule',
     },
     {
-      label: 'Đã resolve',
+      label: 'Đã xử lý',
       value: summary?.totalResolved ?? 0,
       sub: summary
         ? `Còn lại ${summary.totalFlagged - summary.totalResolved}/${summary.totalFlagged} open`
@@ -61,7 +61,7 @@ export function AlertKpiCards({ summary, loading }: Props) {
             <div className="text-display tabular-nums">
               {loading ? '…' : c.value.toLocaleString('vi-VN')}
             </div>
-            <div className="text-caption text-slate-500 mt-1 truncate">{c.sub}</div>
+            <div className="text-caption text-slate-500 mt-1">{c.sub}</div>
           </div>
         </div>
       ))}

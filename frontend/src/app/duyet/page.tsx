@@ -1215,6 +1215,9 @@ function AutoMinPricePanel({
           type="button"
           onClick={onRun}
           disabled={coBaoGia === 0}
+              /* 26/08/2026 — nói VÌ SAO nút tắt. Điều kiện coBaoGia === 0 không nhìn
+                 thấy được từ chính cái nút, nên bấm không được mà không biết làm gì. */
+              title={coBaoGia === 0 ? 'Chưa nhà cung cấp nào chào giá — chưa có gì để máy so' : 'Máy chọn giá thấp nhất, bỏ qua dòng khác loại tiền'}
           className="ml-auto px-4 py-2 text-xs font-bold rounded bg-[#1B365D] text-white hover:bg-[#2a5298] disabled:opacity-40"
         >
           Chạy chọn tự động

@@ -316,6 +316,17 @@ export function UpdateProcurementModal({
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}
+              /* canSubmit = có dự án + có tệp + không đang tải. Ba điều kiện gộp
+                 trong một biến nên nhìn nút không biết thiếu cái nào. */
+              title={
+                isLoading
+                  ? 'Đang xử lý…'
+                  : !selectedProject
+                    ? 'Chọn dự án trước'
+                    : !file
+                      ? 'Chọn tệp trước'
+                      : undefined
+              }
             className={`flex-1 px-4 py-2 text-xs font-bold rounded-lg text-white transition-all ${
               canSubmit
                 ? 'bg-[#1B365D] hover:bg-[#2a5298] shadow'

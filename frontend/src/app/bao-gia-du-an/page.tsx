@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { maNganDuAn } from '@/lib/duAnHienTai';
+import { OMaVatTu } from '@/components/OMaVatTu';
 import {
   fetchBaoGiaDuAn,
   chonNccTheoBaoGia,
@@ -258,6 +259,13 @@ export default function BaoGiaDuAnPage() {
         <>
           Bóc từ tracker phòng Thương mại · {d?.tong.soDot} đợt chào giá. Thứ hạng là do phòng TM
           tự chấm — giữ nguyên để đối chứng, máy không sửa.
+          {/* Bộ chọn ở thanh menu ghi "Tất cả dự án" nhưng tiêu đề vẫn ghi một mã dự án —
+              nói thẳng ra là đang xem mã mặc định, đừng để trang tự cãi nhau với bộ chọn. */}
+          {!project && (
+            <span className="ml-1 text-caption text-[var(--color-warning)]">
+              · Chưa chọn dự án, đang xem {duAn}
+            </span>
+          )}
         </>
       }
       loading={dangTai && !d}
@@ -765,7 +773,12 @@ function DongDot({
                           }
                         >
                           <td className="mono">{i.item}</td>
-                          <td className="text-[var(--color-muted)] max-w-[16rem] truncate">{i.ten}</td>
+                          <td
+                            className="text-[var(--color-muted)] max-w-[16rem] truncate"
+                            title={i.ten ?? undefined}
+                          >
+                            {i.ten}
+                          </td>
                           <td>{b.nccTen}</td>
                           <td className="num mono">{soVN(b.donGia, b.donGia < 100 ? 2 : 0)}</td>
                           <td className="text-[var(--color-muted)]">{donVi(b)}</td>
@@ -880,8 +893,13 @@ function TheItem({
           {mo ? 'expand_more' : 'chevron_right'}
         </span>
         <span className="mono text-body font-semibold">{i.item}</span>
+        {/* Mã kho đứng ngay cạnh mã item — máy chủ đã trả sẵn matCode (mã kế toán,
+            dấu chấm). KHÔNG tự suy mã gạch nối, để OMaVatTu lo phần trình bày. */}
+        <OMaVatTu matCode={i.matCode} co="md" className="max-w-[12rem]" />
         {i.phanMuc && <span className="badge badge-brand">{i.phanMuc}</span>}
-        <span className="text-body truncate max-w-[20rem]">{i.ten}</span>
+        <span className="text-body truncate max-w-[20rem]" title={i.ten ?? undefined}>
+          {i.ten}
+        </span>
         {i.profile && <span className="text-caption text-[var(--color-muted)] mono">{i.profile}</span>}
         {/* MÁC — đứng ngay cạnh Quy cách. PR không ghi mác thì hiện "—", KHÔNG
             suy đoán và KHÔNG mượn mác của dòng khác (anh Hưng 25/08). */}

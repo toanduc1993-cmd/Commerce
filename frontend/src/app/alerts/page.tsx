@@ -114,7 +114,7 @@ export default function AlertsPage() {
               ? new Date(summary.lastAuditDate).toLocaleDateString('vi-VN')
               : '—'}
           </span>{' '}
-          · Tổng cờ: {summary?.totalFlagged ?? 0} · Spec F04 (ISS-0007 pilot)
+          · Tổng cờ: {summary?.totalFlagged ?? 0}
         </>
       }
       actions={

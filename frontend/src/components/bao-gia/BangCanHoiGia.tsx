@@ -22,7 +22,10 @@ const ngay = (s: string | null) =>
 
 /** Ngày cần đã qua mà chưa hỏi giá thì phải nổi bật — đó là việc trễ. */
 function ONgayCan({ iso }: { iso: string | null }) {
-  if (!iso) return <span className="text-slate-300">—</span>;
+  /* 26/08/2026 — cả 421 dòng đều trống ngày cần vì CSDL chưa có requiredDate
+     (0/995 dòng). Dấu gạch trơ đọc ra như "không cần ngày"; nói thẳng là chưa
+     nhập. Việc nạp requiredDate là việc dữ liệu, không nằm ở đây. */
+  if (!iso) return <span className="text-slate-400 italic">chưa nhập</span>;
   const treN = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
   const mau = treN > 0 ? 'text-red-600 font-semibold' : treN > -14 ? 'text-amber-600' : 'text-slate-600';
   return (

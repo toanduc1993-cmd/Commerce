@@ -49,6 +49,14 @@ const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('vi-V
 const fmtWeight = (kg: number) =>
   kg >= 1000 ? `${(kg / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}t` : `${fmtNum(kg)}kg`;
 
+// Người dùng gõ tay ngày trong hộp prompt nên phải kiểm trước khi gọi API:
+// đúng khuôn YYYY-MM-DD và phải là ngày có thật (loại 2026-02-31, 2026-13-01).
+const laNgayHopLe = (s: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+
 function WarehouseNoiDung() {
   const router = useRouter();
   const [arrivals, setArrivals] = useState<ArrivalRow[]>([]);
@@ -130,7 +138,11 @@ function WarehouseNoiDung() {
       const today = new Date().toISOString().slice(0, 10);
       const date = prompt('Ngày bàn giao sản xuất (YYYY-MM-DD):', today);
       if (!date) return;
-      const r = await updateArrival(a.id, { handoverToProductDate: date });
+      if (!laNgayHopLe(date.trim())) {
+        toast.error('Ngày không hợp lệ. Nhập đúng dạng YYYY-MM-DD, ví dụ 2026-08-24.');
+        return;
+      }
+      const r = await updateArrival(a.id, { handoverToProductDate: date.trim() });
       if (r.success) {
         toast.success('Đã đánh dấu bàn giao SX');
         load();
@@ -144,7 +156,11 @@ function WarehouseNoiDung() {
     const today = new Date().toISOString().slice(0, 10);
     const date = prompt('Ngày hàng về kho (YYYY-MM-DD):', a.arrivedDate?.slice(0, 10) || today);
     if (!date) return;
-    const r = await updateArrival(a.id, { arrivedDate: date });
+    if (!laNgayHopLe(date.trim())) {
+      toast.error('Ngày không hợp lệ. Nhập đúng dạng YYYY-MM-DD, ví dụ 2026-08-24.');
+      return;
+    }
+    const r = await updateArrival(a.id, { arrivedDate: date.trim() });
     if (r.success) {
       toast.success('Đã cập nhật');
       load();
@@ -426,9 +442,18 @@ function WarehouseNoiDung() {
                         <div className="font-mono text-[11px] text-[#1B365D] font-bold">
                           {a.item.itemCode || '—'}
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
+                        <div
+                          className="text-[11px] text-slate-500 truncate max-w-[200px]"
+                          title={a.item.itemName || ''}
+                        >
                           {a.item.itemName || ''}
                         </div>
+                        {/* Mác vật tư: ưu tiên mác trên yêu cầu, thiếu thì lấy mác thực nhận */}
+                        {(a.item.grade || a.actualGrade) && (
+                          <div className="text-[10px] text-slate-400 truncate max-w-[200px]">
+                            Mác: {a.item.grade || a.actualGrade}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-center">
                         <span

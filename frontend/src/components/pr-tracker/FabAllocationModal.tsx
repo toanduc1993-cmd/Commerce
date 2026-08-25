@@ -344,6 +344,15 @@ export function FabAllocationModal({
           <button
             onClick={handleSave}
             disabled={isSaving || fabCategories.length === 0 || isOver}
+            title={
+              isSaving
+                ? 'Đang lưu…'
+                : fabCategories.length === 0
+                  ? 'Dự án chưa khai hạng mục chế tạo nào — khai ở màn Hạng mục chế tạo'
+                  : isOver
+                    ? 'Tổng phân bổ đang VƯỢT số lượng yêu cầu'
+                    : undefined
+            }
             className={`flex items-center gap-2 px-5 py-2 text-xs font-black rounded-lg text-white transition-all ${
               isSaving || fabCategories.length === 0 || isOver
                 ? 'bg-slate-300 cursor-not-allowed'

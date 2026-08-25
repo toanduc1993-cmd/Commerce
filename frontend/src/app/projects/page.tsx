@@ -249,7 +249,14 @@ export default function ProjectsPage() {
                 </tr>
               )}
               {filtered.map((p, idx) => {
-                const status = STATUS_CONFIG[p.status] || STATUS_CONFIG['active'];
+                // 26/08/2026 — trạng thái lạ (không có trong STATUS_CONFIG) trước đây rơi
+                // về 'active' nên trang bịa ra "Đang thực hiện" cho dự án. Nay in chính
+                // chuỗi máy chủ trả về, phù hiệu xám, để nhìn ra là trạng thái chưa biết.
+                const status = STATUS_CONFIG[p.status] || {
+                  label: p.status || 'Chưa rõ',
+                  cls: 'bg-slate-100 text-slate-600 border-slate-300',
+                  icon: 'help',
+                };
                 return (
                   <tr
                     key={p.id}

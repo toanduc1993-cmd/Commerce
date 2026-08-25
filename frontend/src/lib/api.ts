@@ -1456,6 +1456,9 @@ export interface InventoryCheckRow {
 
 export interface InventoryCheckResult {
   prId: string;
+  /** Mã phiếu + dự án để đầu trang 1b nói rõ đang đối chiếu phiếu nào (giống màn 1c). */
+  pr?: { prRef: string } | null;
+  project?: { code: string; name: string } | null;
   summary: { total: number; hasStock: number; partial: number; noStock: number };
   rows: InventoryCheckRow[];
 }

@@ -520,6 +520,15 @@ function UploadTab({
                 Hủy
               </button>
               <button onClick={handleConfirm} disabled={submitting || matchedCount === 0 || !vendorName.trim()}
+                    title={
+                      submitting
+                        ? 'Đang lưu…'
+                        : !vendorName.trim()
+                          ? 'Nhập tên nhà cung cấp trước'
+                          : matchedCount === 0
+                            ? 'Không dòng nào khớp mã vật tư trong đợt này'
+                            : undefined
+                    }
                 className="px-4 py-2 text-body bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">
                 {submitting ? 'Đang lưu…' : `Xác nhận lưu ${matchedCount} dòng`}
               </button>

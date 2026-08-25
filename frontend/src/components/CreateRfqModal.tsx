@@ -601,6 +601,13 @@ export function CreateRfqModal({
               <button
                 onClick={handleSubmit}
                 disabled={submitting || (!groupByMat && !subject.trim())}
+                    title={
+                      submitting
+                        ? 'Đang tạo…'
+                        : !groupByMat && !subject.trim()
+                          ? 'Nhập chủ đề, hoặc bật tách theo nhóm vật tư'
+                          : undefined
+                    }
                 className={`px-4 py-2 rounded-md text-body font-semibold ${
                   submitting || (!groupByMat && !subject.trim())
                     ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
