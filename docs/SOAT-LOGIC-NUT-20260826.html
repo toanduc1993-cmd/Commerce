@@ -1,0 +1,1017 @@
+<title>Soát Logic Nút Bấm</title>
+<style>
+:root{
+  --nen:#EDF1F4; --the:#FFFFFF; --the-chim:#F4F7F9;
+  --muc:#12212E; --muc-nhat:#55697C; --vien:#D2DCE4; --vien-dam:#B3C3CF;
+  --lam:#0F5C8C; --lam-nhat:#E4EEF6; --lam-vien:#9EC4DE;
+  --gi:#A84A16; --gi-nhat:#FBEDE4; --gi-vien:#E3B896;
+  --luc:#1B6B49; --luc-nhat:#E4F1EB; --luc-vien:#A8D4BF;
+  --tim:#5B3E8E; --tim-nhat:#EEE9F7; --tim-vien:#C3B2E0;
+  --bong:0 1px 2px rgba(18,33,46,.06), 0 4px 14px rgba(18,33,46,.05);
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+  --bong:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+  --bong:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--nen);color:var(--muc);
+ font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.bao{max-width:1240px;margin:0 auto;padding:0 24px 96px}
+code,.ma{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:.87em}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--lam)}
+
+header.dau{padding:56px 0 30px;border-bottom:3px solid var(--muc);margin-bottom:6px}
+.kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gi);font-weight:700}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:12px 0 14px;letter-spacing:-.022em;
+   text-wrap:balance;font-weight:760}
+.chapo{font-size:17px;color:var(--muc-nhat);max-width:76ch;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;font-size:12.5px;color:var(--muc-nhat)}
+.meta b{color:var(--muc);font-weight:650}
+
+h2{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--muc-nhat);font-weight:750;
+   margin:58px 0 4px;padding-bottom:9px;border-bottom:1px solid var(--vien-dam);
+   display:flex;align-items:baseline;gap:12px}
+h2 .stt{color:var(--gi);font-variant-numeric:tabular-nums}
+h2 + .dan{margin:14px 0 20px;color:var(--muc-nhat);max-width:80ch;font-size:14.5px}
+h3{font-size:16px;margin:0 0 3px;font-weight:690;letter-spacing:-.01em}
+
+.n{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:680;padding:2px 7px;
+   border-radius:999px;border:1px solid;white-space:nowrap;line-height:1.5;vertical-align:1px}
+.n-lam{background:var(--lam-nhat);color:var(--lam);border-color:var(--lam-vien)}
+.n-gi{background:var(--gi-nhat);color:var(--gi);border-color:var(--gi-vien)}
+.n-luc{background:var(--luc-nhat);color:var(--luc);border-color:var(--luc-vien)}
+.n-tim{background:var(--tim-nhat);color:var(--tim);border-color:var(--tim-vien)}
+.n-xam{background:var(--the-chim);color:var(--muc-nhat);border-color:var(--vien-dam)}
+.ml{margin-left:auto}
+
+.cuon{overflow-x:auto;border:1px solid var(--vien);border-radius:var(--r);background:var(--the);
+      box-shadow:var(--bong)}
+table{border-collapse:collapse;width:100%;font-size:13.2px}
+th{text-align:left;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muc-nhat);
+   font-weight:730;padding:10px 12px;background:var(--the-chim);border-bottom:1px solid var(--vien-dam);
+   white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--vien);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+td.c{text-align:center}td.r{text-align:right;font-variant-numeric:tabular-nums}
+.nho{font-size:12px;color:var(--muc-nhat)}
+.xau{color:var(--gi);font-weight:700}.tot{color:var(--luc);font-weight:700}
+.trong{color:var(--vien-dam)}
+
+/* ── ba rổ ── */
+.ro{background:var(--the);border:1px solid var(--vien);border-radius:var(--r);padding:18px 20px;
+    box-shadow:var(--bong);margin-bottom:16px;border-top:4px solid var(--vien-dam)}
+.ro-a{border-top-color:var(--luc)}.ro-b{border-top-color:var(--tim)}.ro-c{border-top-color:var(--vien-dam)}
+.ro .cuon{margin-top:12px;box-shadow:none}
+
+/* ── phiếu trang ── */
+.luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:16px;margin-top:18px}
+@media(max-width:900px){.luoi{grid-template-columns:1fr}}
+.phieu{background:var(--the);border:1px solid var(--vien);border-radius:var(--r);box-shadow:var(--bong);
+       overflow:hidden;display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--the-chim);
+    border-bottom:1px solid var(--vien-dam);flex-wrap:wrap}
+.pt{font-size:14px;font-weight:700;color:var(--lam)}
+.po{display:flex;flex-direction:column}
+.o{padding:11px 16px;border-bottom:1px solid var(--vien)}
+.phieu > .o:last-child{border-bottom:none}
+.ot{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muc-nhat);
+    font-weight:750;margin-bottom:5px}
+.ob{font-size:13.4px}
+ul.mn{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+ul.mn > li{padding-left:0}
+.bc{display:block;font-size:11.5px;color:var(--muc-nhat);font-family:ui-monospace,Menlo,monospace;
+    margin-top:2px}
+table.tc{font-size:12.3px}
+table.tc td{padding:4px 8px 4px 0;border-bottom:1px dotted var(--vien)}
+table.tc td:first-child{width:44%}
+
+.chu{border-left:3px solid var(--lam);background:var(--lam-nhat);padding:13px 17px;
+     border-radius:0 var(--r) var(--r) 0;margin:18px 0;font-size:14px}
+.chu.canh{border-left-color:var(--gi);background:var(--gi-nhat)}
+.chu.dat{border-left-color:var(--luc);background:var(--luc-nhat)}
+.chu p{margin:0 0 7px}.chu p:last-child{margin:0}
+
+ul.ds{margin:12px 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+ul.ds > li{padding-left:20px;position:relative;font-size:14.3px}
+ul.ds > li::before{content:'';position:absolute;left:4px;top:.62em;width:6px;height:6px;
+  border-radius:50%;background:var(--vien-dam)}
+ol.qd{margin:12px 0;padding-left:0;list-style:none;counter-reset:q;display:flex;flex-direction:column;gap:14px}
+ol.qd > li{counter-increment:q;padding-left:38px;position:relative;font-size:14.5px}
+ol.qd > li::before{content:counter(q);position:absolute;left:0;top:0;width:25px;height:25px;
+  border-radius:50%;background:var(--tim-nhat);color:var(--tim);border:1px solid var(--tim-vien);
+  display:grid;place-items:center;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.ket{font-size:13px;color:var(--muc-nhat);margin-top:3px}
+
+/* ── bằng chứng ảnh ── */
+.bang-chung{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;margin:18px 0}
+figure{margin:0;background:var(--the);border:1px solid var(--vien);border-radius:var(--r);
+       overflow:hidden;box-shadow:var(--bong)}
+figure img{display:block;width:100%;height:auto;border-bottom:1px solid var(--vien)}
+figcaption{padding:10px 14px;font-size:12.8px;color:var(--muc-nhat)}
+figcaption b{color:var(--muc);display:block;margin-bottom:2px;font-size:13.4px;font-weight:670}
+
+
+details.con{margin-top:6px}
+details.con > summary{cursor:pointer;font-size:11.5px;color:var(--lam);font-weight:640;
+  list-style:none;display:inline-flex;align-items:center;gap:4px}
+details.con > summary::before{content:'▸';font-size:9px;transition:transform .15s}
+details.con[open] > summary::before{transform:rotate(90deg)}
+details.con > summary::-webkit-details-marker{display:none}
+ol.cl{margin:7px 0 2px;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+ol.cl > li{font-size:12.2px;color:var(--muc-nhat);line-height:1.5}
+footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--vien-dam);
+   font-size:12.5px;color:var(--muc-nhat);display:flex;flex-wrap:wrap;gap:6px 26px}
+
+/* ── thẻ nút ── */
+h3{display:flex;align-items:baseline;gap:10px;margin:34px 0 4px;font-size:15.5px;font-weight:690}
+.dsn{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.nut{background:var(--the);border:1px solid var(--vien);border-radius:var(--r);box-shadow:var(--bong);overflow:hidden}
+.nh{display:flex;align-items:center;gap:10px;padding:9px 15px;background:var(--the-chim);
+    border-bottom:1px solid var(--vien-dam);flex-wrap:wrap}
+.nh .stt{font-size:10.5px;font-weight:750;color:var(--muc-nhat);font-variant-numeric:tabular-nums;
+    min-width:20px}
+.np{font-size:12.4px;font-weight:640;color:var(--lam)}
+.np .dong{color:var(--muc-nhat);font-weight:500}
+.nb{padding:12px 15px;display:flex;flex-direction:column;gap:7px;font-size:13.6px}
+.nn{font-weight:670;font-size:14.4px;letter-spacing:-.01em}
+.nl,.nv{color:var(--muc-nhat)}
+.nl b,.nv b{color:var(--muc);font-weight:660}
+.dx{margin-top:3px;padding:9px 12px;border-left:3px solid var(--luc);background:var(--luc-nhat);
+    border-radius:0 7px 7px 0;font-size:13.2px}
+</style>
+<div class="bao">
+
+<header class="dau">
+  <div class="kicker">Phần mềm Vật tư · IBSHI · 26 / 08 / 2026</div>
+  <h1>Soát logic từng nút bấm</h1>
+  <p class="chapo">Lần theo <b>hàm xử lý</b> của mỗi nút — không chấm điểm bằng cách nhìn thẻ
+  <code>&lt;button&gt;</code>. Mỗi kết luận đi qua một tầng phản biện chuyên bác lại,
+  và <b>26</b> kết luận đã bị bác.</p>
+  <div class="meta">
+    <span><b>286</b> nút</span>
+    <span><b>8</b> sai</span>
+    <span><b>21</b> vô dụng</span>
+    <span><b>41</b> thiếu</span>
+    <span><b>216</b> đúng</span>
+  </div>
+</header>
+
+<h2><span class="stt">00</span> Đọc bảng này thế nào</h2>
+<div class="chu canh">
+<p><b>Đừng tin số đếm thô.</b> Hai lần trong ngày em đếm nhanh rồi ra số sai, cùng một
+nguyên nhân — nhìn thẻ <code>&lt;button&gt;</code> thay vì mở hàm xử lý:</p>
+<p>· <i>"13 nút xoá, 0 nút hỏi lại"</i> → thật ra <b>1</b>. Trang <code>/vendors</code> CÓ hỏi
+<i>"Xoá VĨNH VIỄN NCC… không thể hoàn tác"</i>, nhưng lời hỏi nằm trong <code>handleDelete</code>.
+Mười hai nút còn lại là "Xoá từ khoá", "Xoá ô lọc" — thêm hộp xác nhận cho chúng là làm
+phần mềm <b>tệ đi</b>.</p>
+<p>· <i>"32 nút disabled im lặng"</i> → thật ra <b>5–6</b>. Phần lớn nhãn nút đã tự đổi thành
+"Đang lưu…", hoặc điều kiện hiển nhiên như <code>trang &lt;= 1</code>.</p>
+<p>Vì thế mọi kết luận dưới đây đều đi qua một tầng phản biện. Nút nào từng bị bác đều ghi
+rõ, kể cả khi kết luận cuối vẫn giữ nguyên.</p>
+</div>
+
+<div class="chu dat">
+<p><b>Tầng phản biện đã bác 26 lần</b>, trong đó có 7 <b>đề xuất nếu làm theo sẽ hại</b> —
+ví dụ đề nghị thêm <code>else { toast.error(…) }</code> vào một nhánh <b>không bao giờ chạy</b>
+(vá xong tưởng hết lỗi mà lỗi vẫn nguyên), hoặc đề nghị khoá nút <b>X</b> của hộp thoại lúc
+đang tải, tức là bịt lối thoát cuối cùng. Những chỗ đó em ghi cờ đỏ ngay cạnh đề xuất.</p>
+</div>
+
+<h2><span class="stt">01</span> Nút SAI — ưu tiên cao nhất</h2>
+<p class="dan">Làm khác điều nhãn hứa, gọi sai đường, hoặc phá dữ liệu mà không hỏi lại.</p>
+<h3><span class="n n-gi">SAI</span> 8 nút — Làm khác điều nhãn nói, gọi sai API, hoặc phá dữ liệu mà không hỏi</h3>
+<div class="dsn"><article class="nut">
+  <header class="nh"><span class="stt">1</span>
+    <code class="np">app/warehouse/page.tsx<span class="dong">:716</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn">Lưu QC</div>
+    <div class="nl"><b>Nó làm gì thật:</b> submitInspection(a.id) → addInspection() → POST /api/v1/arrivals/{contractDetailId}/inspections → thêm 1 dòng bảng InspectionRecord, rồi load() nạp lại</div>
+    <div class="nv"><b>Vì sao:</b> Nút GHI, phương thức POST tạo bản ghi mới, nhưng không có state đang-gửi, không disabled, nhãn không đổi. Mạng chậm mà bấm hai lần là hai biên bản QC cho cùng một lô hàng — đúng cái mà quy tắc (d) gọi là lỗi thật. Kèm theo: không kiểm tra dữ liệu trống, bấm ngay khi mở form vẫn ghi được một biên bản rỗng (reportNo null, SL = 0, kết quả Pass).</div>
+    <div class="dx">Thêm state dangLuuQC, disabled khi đang gửi và đổi nhãn thành &quot;Đang lưu…&quot;; chặn gửi khi chưa nhập số báo cáo hoặc SL kiểm.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">2</span>
+    <code class="np">app/hang-muc-che-tao/page.tsx<span class="dong">:413</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn">Lưu (dòng đang sửa)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → luuSua(hm.id) → suaHangMucCheTao → PATCH /api/v1/fab-categories/:id → cập nhật bảng FabricationCategory (code, name, sortOrder, ghiChu).</div>
+    <div class="nv"><b>Vì sao:</b> Đầu đọc GET /projects/:id/fab-categories chỉ select {id, code, name, sortOrder} (fabAllocationController.js:274) — KHÔNG trả ghiChu. Nút Sửa (dòng 428) mồi nhap.ghiChu = hm.ghiChu ?? &#x27;&#x27; nên luôn rỗng, rồi luuSua gửi thẳng ghiChu: nhap.ghiChu.trim() || null. Backend chuanHoaHangMuc({...cu, ...req.body}) lấy null đè lên. Kết quả: mọi hạng mục có ghi chú, chỉ cần bấm Sửa rồi Lưu (kể cả chỉ đổi tên) là ghi chú trong cơ sở dữ liệu bị xoá trắng, không cảnh báo gì. Cột Ghi chú trên bảng cũng luôn hiện &#x27;—&#x27; nên người dùng không thấy mình vừa mất dữ liệu.</div>
+    <div class="dx">Thêm ghiChu: true vào select của getProjectFabCategories (backend/src/controllers/fabAllocationController.js:274). Sửa xong thì nút Lưu tự đúng, không phải đụng vào trang.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">3</span>
+    <code class="np">frontend/src/components/EnterVendorQuoteModal.tsx<span class="dong">:316</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn">Nhập giá tay cho file này</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick chỉ chạy setPreview(null) — Y HỆT nút &quot;Chọn file khác&quot; đứng ngay bên trái nó (dòng 313); không đổi tab, không giữ relPath, không gọi API nào</div>
+    <div class="nv"><b>Vì sao:</b> Nói dối trắng trợn: nhãn hứa mở chỗ nhập giá cho ĐÚNG file PDF vừa tải, thực tế xoá preview và ném người dùng về ô kéo-thả. Tệ hơn: backend uploadQuote (bidQuoteUploadController.js:130-140) với PDF chỉ ghi file xuống đĩa rồi trả relPath, KHÔNG tạo bản ghi nào. handleConfirm (dòng 215-253) lại đòi preview.relPath mà chỉ nhánh Excel mới dựng được giao diện đó. Nên đường PDF là ngõ cụt: tệp nằm chết trong uploads/bid-quotes/, không cách nào gắn giá vào nó. Hai nút cạnh nhau làm cùng một việc, một nút nói thật một nút nói dối.</div>
+    <div class="dx"><span class="n n-gi">đề xuất này ĐÃ BỊ BÁC</span> GỠ nút này. Muốn giữ thì phải NỐI-VÀO tab &quot;Nhập tay&quot; (nâng setTab của EnterVendorQuoteModal xuống UploadTab qua props) VÀ mở rộng POST /api/v1/bid-analyses/:bidId/quotes để nhận relPath+fileName, vì hiện endpoint đó (procurementRoutes.js:217) không có chỗ nhận tệp — chưa làm hai việc đó thì nút không thể đúng nhãn.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">đề xuất làm theo sẽ HẠI</span> Mức SAI thì đúng (hai nút cạnh nhau cùng chạy setPreview(null), nhãn nói dối) — nhưng đề xuất GỠ là sai, và lý do nêu ra cũng sai. Người kia bảo muốn giữ thì phải &#x27;mở rộng POST /bid-analyses/:bidId/quotes để nhận relPath+fileName&#x27;. Không cần: endpoint nhận tệp ĐÃ CÓ SẴN và đang chạy hằng ngày cho nhánh Excel — POST /api/v1/bid-analyses/:bidId/confirm-quote-upload (procurementRoutes.js:226 → bidQuoteUploadController.js:224). Đọc thân hàm confirmQuoteUpload: nó nhận { vendorName, vendorType, currency, notes, relPath, fileName, rows:[{matchedItemId,unitPrice,totalPrice,scope}] }, tạo/cập nhật BidQuoteVendor và GÁN quoteFilePath=relPath, quoteFileName=fileName (dòng 249-266), rồi ghi BidQuoteOffer. Nó KHÔNG đòi rows phải đến từ Excel — matchedItemId chỉ là id item của BID, mà ManualTab đã có sẵn đúng danh sách đó (bid.items lọc bỏ &#x27;ghi chú&#x27;/&#x27;người đề nghị&#x27;). Nghĩa là việc nút này hứa TỒN TẠI THẬT và chỉ thiếu phần giao diện: giữ preview.relPath, dựng lưới nhập giá y như ManualTab, POST confirm-quote-upload. Đề xuất đúng phải là NỐI-VÀO-POST /api/v1/bid-analyses/:bidId/confirm-quote-upload. Gỡ nút đi là bịt luôn lối duy nhất để gắn tệp PDF vào NCC — sau khi gỡ, mọi PDF tải lên vĩnh viễn nằm mồ côi trong uploads/bid-quotes/ vì nhánh PDF của uploadQuote (dòng 130-140) không ghi bản ghi nào (chỗ này người kia nói đúng).</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">4</span>
+    <code class="np">frontend/src/app/duyet/page.tsx<span class="dong">:1333</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn">Lưu điểm (MANUAL_WEIGHTED)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → luu(vendorName) → scoreVendor() → POST /api/v1/bid-analyses/:id/vendor-scores → upsert bảng BidVendorScore (priceScore, qualityScore, paymentScore, overallScore).</div>
+    <div class="nv"><b>Vì sao:</b> Hàm luu (dòng 1256) đọc `nhap[vendorName]`, còn ô nhập trên màn hình hiển thị `o` (dòng 1304) — `o` có dự phòng lấy điểm đã lưu từ máy chủ (daCham), `nhap` thì KHÔNG. NCC đã có điểm 80/70/60 hiện rõ trên màn: người dùng không gõ lại ô nào rồi bấm Lưu điểm → nhap[vendorName] là undefined → v = {gia:&#x27;&#x27;,chatLuong:&#x27;&#x27;,thanhToan:&#x27;&#x27;} → Number(&#x27;&#x27;) = 0 → gửi lên 0/0/0. Vòng kiểm ở dòng 1258 chỉ bắt NaN, mà Number(&#x27;&#x27;) là 0 chứ không phải NaN, nên không chặn được ô trống. Máy chủ (bidSelectionModeController.js:342) chấp nhận 0 là hợp lệ và upsert đè. Kết quả: bấm nút ghi &#x27;Lưu điểm&#x27; làm MẤT điểm đã chấm, thay bằng 0, và toast vẫn báo &#x27;Đã chấm điểm&#x27;. Với NCC chưa chấm bao giờ thì nó lưu 0/0/0 thay vì bảo &#x27;chưa nhập điểm&#x27;. Điểm này còn quyết định NCC nào được gắn sao ★ và ai xuất hiện ở khung &#x27;Cao điểm nhất&#x27; ngay bên dưới.</div>
+    <div class="dx">Cho luu() đọc đúng giá trị đang hiển thị (dùng chung nguồn với `o`: nhap[vendorName] ?? điểm daCham), và bắt ô trống thành lỗi riêng thay vì quy về 0.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">5</span>
+    <code class="np">frontend/src/app/hop-dong/page.tsx<span class="dong">:237</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn">Loại HĐ: Tất cả / Trong nước / Nhập khẩu</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → setFilterType(t) → useEffect (dòng 110-114) đồng bộ MỘT CHIỀU sang tableFilters.setColumnFilter(&#x27;contractType&#x27;) → lọc mảng contracts hiện trên bảng. Không gọi API.</div>
+    <div class="nv"><b>Vì sao:</b> Đồng bộ chỉ đi một chiều. Chip &#x27;Loại&#x27; do ActiveFilterChips vẽ (dòng 279) có nút X gọi tableFilters.clearColumn(&#x27;contractType&#x27;), và nút &#x27;Xóa tất cả&#x27; gọi clearAll() — cả hai xoá bộ lọc mà KHÔNG đụng tới state filterType của trang. Sau khi bấm X: bảng hết lọc nhưng viên &#x27;Nhập khẩu&#x27; vẫn sáng xanh (nói dối trạng thái), và bấm lại đúng viên đó thì setFilterType(&#x27;IMPORT&#x27;) trùng giá trị cũ nên React không dựng lại, useEffect không chạy, bộ lọc KHÔNG được áp lại — viên nút chết cho tới khi bấm sang viên khác. Bốn con số KPI phía trên cũng tính từ `contracts` chưa lọc nên không phản ánh gì.</div>
+    <div class="dx">Bỏ state filterType riêng, đọc thẳng tableFilters.columnFilters.contractType làm nguồn duy nhất (đúng cách dùng ghi ở useTableFilters.ts dòng 18), hoặc thêm chiều ngược lại đưa filterType về &#x27;all&#x27; khi cột bị xoá.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">6</span>
+    <code class="np">frontend/src/app/alerts/_components/MarkResolvedButton.tsx<span class="dong">:49</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn">Đã xử lý / Mở lại</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick→handleClick→fetch POST /api/v1/alerts/&lt;khoá&gt;/resolve|unresolve→bảng alert_resolution, rồi onChanged()→nạp lại /alerts</div>
+    <div class="nv"><b>Vì sao:</b> Tệp có `import { ensureCsrfToken }` ở dòng 5 nhưng KHÔNG gọi lần nào; fetch tự viết tay, không gắn header X-CSRF-Token. backend/src/app.js:219-222 bắt CSRF cho mọi đường /api/v1 trừ 3 đường (/auth/login, /auth/csrf-token, /client-errors) — /alerts/.../resolve KHÔNG nằm trong đó. Mọi lần bấm đều rơi vào 403 &#x27;CSRF token không hợp lệ hoặc thiếu&#x27; rồi hiện toast lỗi. Đây là nút thao tác DUY NHẤT của cả trang /alerts, nghĩa là 79 cảnh báo không đánh dấu xử lý được cái nào.</div>
+    <div class="dx">Bỏ fetch tay, gọi qua apiRequest trong lib/api.ts (nó tự lấy và gắn X-CSRF-Token, tự thử lại khi token cũ); hoặc tối thiểu `const csrf = await ensureCsrfToken()` rồi thêm header.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">7</span>
+    <code class="np">frontend/src/components/CreateRfqModal.tsx<span class="dong">:475</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn"><span class="n n-tim">phản biện tìm thêm</span> (phản biện tìm thêm)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Người kia soi CreateRfqModal nhưng bỏ qua lỗi nặng nhất của nó. Đổi ô &#x27;Dự án&#x27; ở dòng 307-317 chỉ setProjectCode; useEffect (dòng 72-86) nạp lại items của dự án mới, nhưng KHÔNG có chỗ nào xoá selectedIds (grep setSelectedIds: chỉ ở 153, 167, 176, 177, 193 — đều là thao tác tick tay). Các dòng đã tick của dự án cũ biến mất khỏi lưới nhưng còn nguyên trong Set. Nút này in ra &#x27;Tiếp theo · {selectedIds.size} items&#x27; nên số nó khoe đã gồm cả dòng vô hình; bước 2 lại in &#x27;Dự án: &lt;mã mới&gt;&#x27; và &#x27;Số PR items: {selectedIds.size}&#x27; — bảng tóm tắt nói sai. Bấm tạo: handleSubmit gửi projectCode MỚI kèm toàn bộ selectedIds; createBidFromPR (bidAnalysisController.js:705-718) chỉ findMany theo id, không hề kiểm dòng PR có thuộc project đó không, rồi tạo BidAnalysis dưới dự án mới, tạo BidQuoteItem và lật statusFlag của những dòng PR thuộc dự án khác sang &#x27;Đang chào giá&#x27;. Đây là phá dữ liệu, im lặng, không hoàn tác được bằng giao diện. Sửa tối thiểu: setSelectedIds(new Set()) khi projectCode đổi (giữ nguyên khi chỉ đổi bộ lọc Nhóm VT vì vẫn cùng dự án), và kiểm chéo projectCode ở máy chủ.</div>
+    <div class="nv"><b>Vì sao:</b> Người kia soi CreateRfqModal nhưng bỏ qua lỗi nặng nhất của nó. Đổi ô &#x27;Dự án&#x27; ở dòng 307-317 chỉ setProjectCode; useEffect (dòng 72-86) nạp lại items của dự án mới, nhưng KHÔNG có chỗ nào xoá selectedIds (grep setSelectedIds: chỉ ở 153, 167, 176, 177, 193 — đều là thao tác tick tay). Các dòng đã tick của dự án cũ biến mất khỏi lưới nhưng còn nguyên trong Set. Nút này in ra &#x27;Tiếp theo · {selectedIds.size} items&#x27; nên số nó khoe đã gồm cả dòng vô hình; bước 2 lại in &#x27;Dự án: &lt;mã mới&gt;&#x27; và &#x27;Số PR items: {selectedIds.size}&#x27; — bảng tóm tắt nói sai. Bấm tạo: handleSubmit gửi projectCode MỚI kèm toàn bộ selectedIds; createBidFromPR (bidAnalysisController.js:705-718) chỉ findMany theo id, không hề kiểm dòng PR có thuộc project đó không, rồi tạo BidAnalysis dưới dự án mới, tạo BidQuoteItem và lật statusFlag của những dòng PR thuộc dự án khác sang &#x27;Đang chào giá&#x27;. Đây là phá dữ liệu, im lặng, không hoàn tác được bằng giao diện. Sửa tối thiểu: setSelectedIds(new Set()) khi projectCode đổi (giữ nguyên khi chỉ đổi bộ lọc Nhóm VT vì vẫn cùng dự án), và kiểm chéo projectCode ở máy chủ.</div>
+    
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">8</span>
+    <code class="np">frontend/src/components/mua-hang/TrangVatTu.tsx<span class="dong">:430</span></code>
+    <span class="n n-gi ml">SAI</span></header>
+  <div class="nb">
+    <div class="nn"><span class="n n-tim">phản biện tìm thêm</span> (phản biện tìm thêm)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Người kia bắt đúng lỗi thiếu CSRF ở MarkResolvedButton, rồi ĐỂ SÓT đúng lỗi ấy ở nút quan trọng hơn nhiều — và còn khẳng định ngược lại. Trong mục &#x27;Upload Dữ Liệu&#x27; họ viết: &#x27;Việc nạp tệp thật nằm ở TrangVatTu.tsx:885 ... và chạy tốt&#x27;. Mở ra thì không chạy tốt. TrangVatTu.tsx:885 mở UploadModal → nút ở dòng 243 gọi onUpload → handleUpload → fetch POST /api/v1/prs/import ở dòng 430. uploadHeaders (dòng 427-429) CHỈ có Authorization, KHÔNG có X-CSRF-Token; cả tệp TrangVatTu.tsx không có một chữ &#x27;csrf&#x27; nào (grep 0 kết quả), trong khi 5 tệp tự fetch khác — CreateRfqModal:219, EnterVendorQuoteModal:187/225/613, ImportRfqBatchModal:113, BidRowActions:46 — đều gọi ensureCsrfToken. Đường /prs/import đăng ký ở backend/src/routes/importRoutes.js:13, gắn vào app.use(&#x27;/api/v1&#x27;, importRoutes) SAU chốt CSRF ở app.js:219-222, và &#x27;/prs/import&#x27; không nằm trong CSRF_SKIP_PATHS. Vậy mọi lần tải PR lên đều 403 &#x27;CSRF token không hợp lệ hoặc thiếu&#x27;, rơi vào nhánh else dòng 464 và hiện toast &#x27;❌ ...&#x27;. Đây là cửa nạp dữ liệu đầu quy trình (bước 1a) — sáu màn đang 0 dòng vì &#x27;chưa nạp dữ liệu&#x27; thì đây chính là cái nút để nạp. Nặng hơn nút /alerts mà họ chấm SAI. Sửa: gọi ensureCsrfToken() rồi thêm X-CSRF-Token vào uploadHeaders (giữ FormData, đừng đặt Content-Type).</div>
+    <div class="nv"><b>Vì sao:</b> Người kia bắt đúng lỗi thiếu CSRF ở MarkResolvedButton, rồi ĐỂ SÓT đúng lỗi ấy ở nút quan trọng hơn nhiều — và còn khẳng định ngược lại. Trong mục &#x27;Upload Dữ Liệu&#x27; họ viết: &#x27;Việc nạp tệp thật nằm ở TrangVatTu.tsx:885 ... và chạy tốt&#x27;. Mở ra thì không chạy tốt. TrangVatTu.tsx:885 mở UploadModal → nút ở dòng 243 gọi onUpload → handleUpload → fetch POST /api/v1/prs/import ở dòng 430. uploadHeaders (dòng 427-429) CHỈ có Authorization, KHÔNG có X-CSRF-Token; cả tệp TrangVatTu.tsx không có một chữ &#x27;csrf&#x27; nào (grep 0 kết quả), trong khi 5 tệp tự fetch khác — CreateRfqModal:219, EnterVendorQuoteModal:187/225/613, ImportRfqBatchModal:113, BidRowActions:46 — đều gọi ensureCsrfToken. Đường /prs/import đăng ký ở backend/src/routes/importRoutes.js:13, gắn vào app.use(&#x27;/api/v1&#x27;, importRoutes) SAU chốt CSRF ở app.js:219-222, và &#x27;/prs/import&#x27; không nằm trong CSRF_SKIP_PATHS. Vậy mọi lần tải PR lên đều 403 &#x27;CSRF token không hợp lệ hoặc thiếu&#x27;, rơi vào nhánh else dòng 464 và hiện toast &#x27;❌ ...&#x27;. Đây là cửa nạp dữ liệu đầu quy trình (bước 1a) — sáu màn đang 0 dòng vì &#x27;chưa nạp dữ liệu&#x27; thì đây chính là cái nút để nạp. Nặng hơn nút /alerts mà họ chấm SAI. Sửa: gọi ensureCsrfToken() rồi thêm X-CSRF-Token vào uploadHeaders (giữ FormData, đừng đặt Content-Type).</div>
+    
+  </div>
+</article></div>
+
+<h2><span class="stt">02</span> Nút VÔ DỤNG — mặc định GỠ BỎ HẲN</h2>
+<p class="dan">Bấm không ra gì. "Gỡ bỏ" nghĩa là <b>xoá nút khỏi mã nguồn</b>, không phải bỏ qua
+không xét. Chỉ giữ lại nếu nối được vào một việc CÓ THẬT — khi đó ô đề xuất ghi rõ nối vào đâu.
+Mặc định là gỡ; muốn giữ thì phải chứng minh.</p>
+<h3><span class="n n-tim">VÔ DỤNG</span> 21 nút — Bấm không ra gì — mặc định GỠ BỎ HẲN</h3>
+<div class="dsn"><article class="nut">
+  <header class="nh"><span class="stt">1</span>
+    <code class="np">frontend/src/app/bao-gia/page.tsx<span class="dong">:162</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">(prop onRetry — không dựng ra nút nào)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onRetry={reload} truyền vào AppShell, nhưng AppShell chỉ dựng nút &quot;Thử lại&quot; bên trong ShellError, mà ShellError chỉ chạy khi có prop error (AppShell.tsx:127,154-155) — trang này CỐ Ý không truyền error (chú thích dòng 158-161)</div>
+    <div class="nv"><b>Vì sao:</b> Mã chết. Nút thật đã có sẵn trong thân bảng ở dòng 310 và nó mới là nút người dùng bấm được. Prop này chỉ làm người đọc mã sau này tưởng có hai đường thử lại.</div>
+    <div class="dx">GỠ dòng onRetry={reload} khỏi lời gọi AppShell (giữ nguyên nút Thử lại ở dòng 310).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">2</span>
+    <code class="np">components/mua-hang/TrangVatTu.tsx<span class="dong">:650</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Cấp PO Hàng Loạt (nút màu hổ phách ở thanh trên)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = onGeneratePO, mà TrangVatTu:650 truyền vào một hàm chỉ gọi toast(&#x27;Tính năng sẽ hoạt động khi backend kết nối.&#x27;). Không có fetch, không bảng nào đổi.</div>
+    <div class="nv"><b>Vì sao:</b> Nút nằm ở TopNav.tsx:176-181, nhưng TopNav chỉ có ĐÚNG MỘT nơi dùng là TrangVatTu.tsx:648 (đã grep toàn frontend/src), nên trên cả /mua-hang lẫn /theo-doi-mua-hang nó chỉ bật một dòng chữ. Việc cấp PO thì CÓ THẬT ở nơi khác: helper generatePO() ở frontend/src/lib/api.ts:273 gọi POST /api/v1/pos/generate, và tuyến đó tồn tại ở backend/src/routes/procurementRoutes.js:109. Nhưng API đòi prId + selectedItems, mà màn PR-090 không có một ô tích chọn dòng nào (PR090DetailView.tsx không có &lt;input type=checkbox&gt; nào) — không có đầu vào thì không nối được.</div>
+    <div class="dx">GỠ nút khỏi TopNav.tsx:176-181 cùng prop onGeneratePO, và gỡ hàm stub ở TrangVatTu.tsx:650. Khi nào dựng xong ô chọn dòng thì mới dựng lại nút và NỐI-VÀO-/api/v1/pos/generate.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">3</span>
+    <code class="np">components/mua-hang/TrangVatTu.tsx<span class="dong">:648</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Upload Dữ Liệu (nút xanh đậm ở thanh trên)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = onOpenUpload ở TopNav.tsx:184, nhưng TrangVatTu.tsx:648-654 KHÔNG truyền prop onOpenUpload → onClick={undefined}. Bấm không gọi hàm nào.</div>
+    <div class="nv"><b>Vì sao:</b> onOpenUpload là prop tuỳ chọn (TopNav.tsx:19) nhưng nút vẫn render vô điều kiện, không rào theo prop. TopNav chỉ có một nơi dùng nên nút này chết ở mọi trang. Chính chú thích ở TrangVatTu.tsx:647 đã ghi &#x27;upload đã chuyển vào dropdown Hành động&#x27; — việc tải lên nay nằm ở nút &#x27;Tải lên PR mới&#x27; dòng 884; nút cũ ở thanh trên bị bỏ quên chưa xoá. Nó còn hiệu ứng &#x27;Đang xử lý...&#x27; theo isLoading nên trông càng giống nút sống.</div>
+    <div class="dx">GỠ nút khỏi TopNav.tsx:183-206 cùng prop onOpenUpload (việc này đã có chỗ khác làm ở dòng 884). Nếu vẫn muốn giữ lối tắt ở thanh trên thì NỐI-VÀO-setShowUploadModal(true) của TrangVatTu.tsx:279 — hộp thoại đó có thật và bắn POST /api/v1/prs/import.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">4</span>
+    <code class="np">components/mua-hang/TrangVatTu.tsx<span class="dong">:696</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Workflow Mua Sắm (mục &#x27;Chế độ xem&#x27; trong menu Theo dự án)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = setViewMode(&#x27;workflow&#x27;) + đóng menu.</div>
+    <div class="nv"><b>Vì sao:</b> Cả khối chế độ xem bị rào bằng {!khoaCheDo} ở dòng 691. Đã grep toàn frontend/src: TrangVatTu chỉ có hai nơi dùng, /mua-hang truyền khoaCheDo=&#x27;detail&#x27; (app/mua-hang/page.tsx:11) và /theo-doi-mua-hang truyền khoaCheDo=&#x27;workflow&#x27; (app/theo-doi-mua-hang/page.tsx:9). Không nơi nào bỏ trống, nên nút này KHÔNG BAO GIỜ hiện ra. Đây là mã chết còn sót sau đợt 2 tách module, không phải nút bấm ra bảng rỗng.</div>
+    <div class="dx">GỠ cả khối 691-717 cùng state viewModeTuChon (dòng 271) và biến viewMode dẫn xuất — sau đợt tách, khoaCheDo luôn có nên biến này chỉ còn một giá trị.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">5</span>
+    <code class="np">components/mua-hang/TrangVatTu.tsx<span class="dong">:706</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Bảng Chi Tiết (PR-090) (mục &#x27;Chế độ xem&#x27; trong menu Theo dự án)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = setViewMode(&#x27;detail&#x27;) + đóng menu.</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do dòng 696: nằm trong khối {!khoaCheDo} (dòng 691) mà cả hai trang gọi TrangVatTu đều truyền khoaCheDo, nên khối này không bao giờ render.</div>
+    <div class="dx">GỠ cùng lúc với nút dòng 696 (xoá cả khối 691-717).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">6</span>
+    <code class="np">frontend/src/components/layout/TopNav.tsx<span class="dong">:183</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Upload Dữ Liệu</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick={onOpenUpload} — nhưng nơi gọi duy nhất (components/mua-hang/TrangVatTu.tsx:648-653) KHÔNG truyền prop này, nên onClick là undefined: bấm không ra gì</div>
+    <div class="nv"><b>Vì sao:</b> Chính TrangVatTu ghi chú ở dòng 647 &#x27;upload đã chuyển vào dropdown Hành động&#x27;. Việc nạp tệp thật nằm ở TrangVatTu.tsx:885 (setShowUploadModal(true)) và chạy tốt. Nút trên thanh đầu là phần sót lại của lần dời chỗ, vẫn hiện, vẫn có hiệu ứng rê chuột, vẫn đổi sang &#x27;Đang xử lý…&#x27; theo isLoading — trông y như nút thật.</div>
+    <div class="dx">GỠ (bỏ luôn prop onOpenUpload khỏi TopNavProps). Việc thật đã có ở TrangVatTu.tsx:885 trong dropdown Hành động.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">7</span>
+    <code class="np">frontend/src/components/layout/TopNav.tsx<span class="dong">:176</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Cấp PO Hàng Loạt</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick={onGeneratePO}; nơi gọi duy nhất truyền vào một hàm chỉ hiện toast &#x27;Tính năng sẽ hoạt động khi backend kết nối&#x27; (TrangVatTu.tsx:650) — không gọi API nào</div>
+    <div class="nv"><b>Vì sao:</b> Lời toast còn sai sự thật: backend ĐÃ có POST /api/v1/pos/generate (procurementRoutes.js:109) và việc phát PO thật đã chạy ở màn /duyet (&#x27;Tạo PO / HĐ&#x27;, app/duyet/page.tsx:346, có hỏi lại và báo mã PO). Giữ một nút vàng chóe ở thanh đầu chỉ để nói &#x27;chưa làm&#x27; là mời người dùng bấm nhầm.</div>
+    <div class="dx">GỠ. Việc phát PO thuộc bước 3 (/duyet) rồi xem ở bước 3b (/don-hang).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">8</span>
+    <code class="np">frontend/src/components/layout/TopNav.tsx<span class="dong">:73</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Tiến độ mua hàng (nút mở menu lọc theo bước)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick mở/đóng menu; các mục trong menu (dòng 121) gọi onStepChange để lọc bảng theo bước mua hàng</div>
+    <div class="nv"><b>Vì sao:</b> Cả khối bọc trong `{workflowSteps &amp;&amp; …}` (dòng 70). Nơi gọi TopNav duy nhất — TrangVatTu.tsx:648 — không truyền workflowSteps, activeStep hay onStepChange, nên khối này KHÔNG BAO GIỜ hiện trên màn hình. Việc lọc theo bước thực tế do dropdown &#x27;tình trạng&#x27; của chính TrangVatTu đảm nhiệm.</div>
+    <div class="dx">GỠ cả khối 70-156 và ba prop workflowSteps/activeStep/onStepChange; nếu muốn giữ thì phải nối vào bộ lọc của TrangVatTu — hiện chưa nối.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">9</span>
+    <code class="np">frontend/src/components/layout/Sidebar.tsx<span class="dong">:102</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Hỗ Trợ (mục cuối thanh menu)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> &lt;Link href=&quot;/support&quot;&gt; — thư mục app/support KHÔNG tồn tại, bấm vào ra 404</div>
+    <div class="nv"><b>Vì sao:</b> Chính chú thích ở TopNav.tsx:210-213 đã ghi: dấu hỏi help bị gỡ VÌ /support không tồn tại. Nhưng mục &#x27;Hỗ Trợ&#x27; trong thanh menu dọc thì vẫn còn nguyên — đây là cái cửa 404 còn sót, không phải nút đã xử lý hôm nay.</div>
+    <div class="dx">GỠ khỏi BOTTOM_ITEMS. Chỉ đưa lại khi có trang /support thật.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">10</span>
+    <code class="np">frontend/src/components/pr-tracker/PRTable.tsx<span class="dong">:451</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Phân nhóm / Danh sách</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setViewMode đổi kiểu bày bảng — nhưng không trang nào nạp PRTable nên không ai bấm được</div>
+    <div class="nv"><b>Vì sao:</b> Quét cả frontend (trừ chính thư mục pr-tracker) không có một dòng import nào tới &#x27;pr-tracker&#x27; hay &#x27;PRTable&#x27;. Bảng vật tư đang chạy thật là components/mua-hang/TrangVatTu.tsx. Cả thư mục là bản cũ song song, còn hỏng bên trong: ItemRow (dòng 199) nhận onToggleStatus và onOpenAllocate nhưng không dùng, `setExpanded` không được gọi ở đâu nên khối ProcurementWorkflowPanel (dòng 351) không mở được, và StatusBadge được import ở dòng 27 mà không hề render.</div>
+    <div class="dx">GỠ cả thư mục frontend/src/components/pr-tracker (8 tệp). Không có trang nào để nối vào — việc thật nằm ở components/mua-hang.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">11</span>
+    <code class="np">frontend/src/components/pr-tracker/PRTable.tsx<span class="dong">:457</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Mở tất cả</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setExpandedGroups(tất cả nhóm) — thuộc bảng không trang nào nạp</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do: cả tệp PRTable.tsx không được ai import.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">12</span>
+    <code class="np">frontend/src/components/pr-tracker/PRTable.tsx<span class="dong">:463</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Thu tất cả</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setExpandedGroups(rỗng) — thuộc bảng không trang nào nạp</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do: cả tệp PRTable.tsx không được ai import.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">13</span>
+    <code class="np">frontend/src/components/pr-tracker/PRTable.tsx<span class="dong">:113</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Hàng tiêu đề nhóm vật tư (bấm để gấp/mở)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> &lt;tr onClick={onToggle}&gt; gấp/mở nhóm — thuộc bảng không trang nào nạp</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do: cả tệp PRTable.tsx không được ai import.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">14</span>
+    <code class="np">frontend/src/components/pr-tracker/StatusBadge.tsx<span class="dong">:53</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Huy hiệu trạng thái (bấm để chuyển bước)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> gọi prop onClick nếu có — nhưng component không được render ở đâu cả</div>
+    <div class="nv"><b>Vì sao:</b> Chỉ có PRTable.tsx:27 import nó, mà PRTable vừa không được ai nạp, vừa không hề render StatusBadge trong thân hàm. Thẻ vẫn luôn là &lt;button&gt; kể cả khi không có onClick, nên nếu có ngày được dùng thì bàn phím vẫn dừng ở một nút không làm gì.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">15</span>
+    <code class="np">frontend/src/components/pr-tracker/FabAllocationModal.tsx<span class="dong">:344</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Lưu phân bổ</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleSave→onSave(item.id, payload)→PRTable.handleSaveAlloc→prop onAllocate của trang cha — nhưng không có trang cha nào</div>
+    <div class="nv"><b>Vì sao:</b> Hộp thoại chỉ hiện khi allocatingItem khác null; allocatingItem chỉ được đặt bởi handleOpenAllocate, hàm này truyền xuống ItemRow dưới tên onOpenAllocate và ItemRow KHÔNG dùng nó. Nghĩa là ngay trong chính bản dựng này hộp thoại đã không mở được, chưa kể cả thư mục không trang nào nạp. Phần logic bên trong (chặn phân bổ vượt số lượng yêu cầu, tự tính khối lượng) thì viết đúng.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker. Màn phân bổ đang dùng thật là /phan-bo-che-tao.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">16</span>
+    <code class="np">frontend/src/components/pr-tracker/FabAllocationModal.tsx<span class="dong">:319</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Chia đều</div>
+    <div class="nl"><b>Nó làm gì thật:</b> chia reqQty đều cho mọi hạng mục — trong hộp thoại không mở được</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do với nút Lưu phân bổ ở dòng 344.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">17</span>
+    <code class="np">frontend/src/components/pr-tracker/FabAllocationModal.tsx<span class="dong">:327</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Xóa hết</div>
+    <div class="nl"><b>Nó làm gì thật:</b> xoá trắng các ô đang nhập trong hộp thoại không mở được</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do với nút Lưu phân bổ ở dòng 344. (Chỉ xoá ô nhập chứ chưa ghi gì xuống máy chủ nên không cần hỏi lại.)</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">18</span>
+    <code class="np">frontend/src/components/pr-tracker/FabAllocationModal.tsx<span class="dong">:338</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Hủy</div>
+    <div class="nl"><b>Nó làm gì thật:</b> gọi onClose đóng hộp thoại không mở được</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do với nút Lưu phân bổ ở dòng 344.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">19</span>
+    <code class="np">frontend/src/components/pr-tracker/FabAllocationModal.tsx<span class="dong">:151</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">× (đóng hộp thoại)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> gọi onClose</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lý do với nút Lưu phân bổ ở dòng 344.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">20</span>
+    <code class="np">frontend/src/components/pr-tracker/ClarificationLog.tsx<span class="dong">:123</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn">Gửi (Ctrl+Enter)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleSend chỉ setLogs thêm một dòng vào state trong bộ nhớ rồi toast &#x27;Đã gửi phản hồi&#x27; — không gọi API, không ghi bảng nào</div>
+    <div class="nv"><b>Vì sao:</b> Hai lỗi chồng nhau. Một: component không được tệp nào ngoài thư mục import, nên không hiện ở đâu. Hai: kể cả có hiện thì nhãn &#x27;Gửi&#x27; và câu &#x27;Đã gửi phản hồi&#x27; là nói dối — dữ liệu chỉ nằm trong bộ nhớ trình duyệt, tải lại trang là mất, phía kỹ thuật không bao giờ nhận được. Danh sách INITIAL_LOGS cũng là chữ bịa sẵn trong mã.</div>
+    <div class="dx">GỠ theo cả thư mục pr-tracker. Luồng làm rõ kỹ thuật CÓ THẬT nằm ở /lam-ro-ky-thuat (addTechComment → /api/v1/tech-comments).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">21</span>
+    <code class="np">components/layout/TopNav.tsx<span class="dong">:73</span></code>
+    <span class="n n-tim ml">VÔ DỤNG</span></header>
+  <div class="nb">
+    <div class="nn"><span class="n n-tim">phản biện tìm thêm</span> (phản biện tìm thêm)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Người kia bắt được hai nút chết ở TopNav (Cấp PO, Upload Dữ Liệu) nhưng bỏ sót cả một KHỐI chết to hơn nằm ngay trên đó: nút &#x27;Tiến độ mua hàng&#x27; (dòng 73-98) cùng bảng thả 7 nút lọc bước mua hàng (dòng 121-148) bị rào bằng {workflowSteps &amp;&amp; …} ở dòng 70. TrangVatTu là nơi DUY NHẤT dùng TopNav (dòng 648-654) và KHÔNG truyền workflowSteps, activeStep hay onStepChange — nên toàn bộ khối 70-156 không bao giờ render trên bất kỳ trang nào. Nặng hơn: chú thích dòng 75-77 cho thấy hôm qua 26/08 đã có người thêm onClick vào đúng nút này để &#x27;bàn phím tới được&#x27;, tức là đang sửa một nút không tồn tại trên màn hình. Việc lọc theo bước đã được TrangVatTu tự dựng lại đầy đủ ở dòng 787-845 (dropdown &#x27;Tình trạng hàng hóa&#x27;, có cả số đếm), nên gỡ khối 70-156 cùng ba prop workflowSteps/activeStep/onStepChange không mất gì. Gỡ luôn prop onFileChange (khai ở dòng 16, TrangVatTu truyền () =&gt; {} ở dòng 649) — TopNav không hề destructure nó ở dòng 38-47.</div>
+    <div class="nv"><b>Vì sao:</b> Người kia bắt được hai nút chết ở TopNav (Cấp PO, Upload Dữ Liệu) nhưng bỏ sót cả một KHỐI chết to hơn nằm ngay trên đó: nút &#x27;Tiến độ mua hàng&#x27; (dòng 73-98) cùng bảng thả 7 nút lọc bước mua hàng (dòng 121-148) bị rào bằng {workflowSteps &amp;&amp; …} ở dòng 70. TrangVatTu là nơi DUY NHẤT dùng TopNav (dòng 648-654) và KHÔNG truyền workflowSteps, activeStep hay onStepChange — nên toàn bộ khối 70-156 không bao giờ render trên bất kỳ trang nào. Nặng hơn: chú thích dòng 75-77 cho thấy hôm qua 26/08 đã có người thêm onClick vào đúng nút này để &#x27;bàn phím tới được&#x27;, tức là đang sửa một nút không tồn tại trên màn hình. Việc lọc theo bước đã được TrangVatTu tự dựng lại đầy đủ ở dòng 787-845 (dropdown &#x27;Tình trạng hàng hóa&#x27;, có cả số đếm), nên gỡ khối 70-156 cùng ba prop workflowSteps/activeStep/onStepChange không mất gì. Gỡ luôn prop onFileChange (khai ở dòng 16, TrangVatTu truyền () =&gt; {} ở dòng 649) — TopNav không hề destructure nó ở dòng 38-47.</div>
+    
+  </div>
+</article></div>
+
+<h2><span class="stt">03</span> Nút THIẾU — bổ sung</h2>
+<p class="dan">Chạy đúng nhưng còn thiếu: không báo kết quả, không chặn bấm đúp, hoặc bấm
+không được mà không nói vì sao.</p>
+<h3><span class="n n-lam">THIẾU</span> 41 nút — Chạy đúng nhưng còn thiếu — đề xuất bổ sung</h3>
+<div class="dsn"><article class="nut">
+  <header class="nh"><span class="stt">1</span>
+    <code class="np">app/warehouse/page.tsx<span class="dong">:504</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Đặt ngày hàng về (biểu tượng event_available)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleSetArrived → prompt nhập ngày → laNgayHopLe() kiểm khuôn → updateArrival() → PATCH /api/v1/arrivals/{id} đổi cột arrivedDate của ContractDetail → load()</div>
+    <div class="nv"><b>Vì sao:</b> Chỉ có nhánh `if (r.success)` báo &#x27;Đã cập nhật&#x27;. Máy chủ trả success=false thì hàm chạy hết mà không nói gì: hộp prompt đã đóng, ngày trên bảng không đổi, người dùng tưởng mình gõ nhầm chỗ. So sánh với handleHandover ở ngay dưới — nhánh đặt ngày bàn giao CÓ toast.error(r.error).</div>
+    <div class="dx"><span class="n n-gi">đề xuất này ĐÃ BỊ BÁC</span> BỔ SUNG nhánh else: toast.error(r.error || &#x27;Lỗi cập nhật ngày hàng về&#x27;).</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">đề xuất làm theo sẽ HẠI</span> Mức THIEU thì ĐÚNG, nhưng đề xuất sửa là MÃ CHẾT, làm theo thì lỗi vẫn nguyên mà tưởng đã vá. Người kia đề nghị thêm `else { toast.error(r.error) }` vào handleSetArrived (dòng 163-167). Nhánh else đó KHÔNG BAO GIỜ CHẠY: updateArrival → apiRequest (src/lib/api.ts:77) — mọi phản hồi không phải 2xx đều bị NÉM (api.ts:138-149 `throw e`), và backend arrivalsController.updateArrival (src/controllers/arrivalsController.js:153-176) chỉ có hai lối ra: res.json({success:true}) hoặc next(error); middleware lỗi ở src/app.js:259-287 luôn trả 4xx/5xx, không có chỗ nào trả HTTP 200 kèm success:false. Vậy khi hàm chạy tới được `if (r.success)` thì r.success LUÔN true. Hỏng thật (500, mất mạng, hoặc quá 8 giây — doFetch abort ở api.ts:63-75) thì updateArrival NÉM, handleSetArrived không có try/catch nên promise bị bỏ rơi thành unhandled rejection: im lặng TUYỆT ĐỐI, đúng như triệu chứng người kia mô tả nhưng khác hẳn nguyên nhân. Sửa đúng là bọc try/catch quanh lời gọi rồi toast.error(err.message), KHÔNG phải thêm nhánh else.</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">2</span>
+    <code class="np">app/warehouse/page.tsx<span class="dong">:513</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Bàn giao SX / Đã bàn giao (biểu tượng engineering)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleHandover → nếu chưa bàn giao: prompt ngày → PATCH handoverToProductDate; nếu đã bàn giao: confirm &#x27;Huỷ trạng thái bàn giao sản xuất?&#x27; → PATCH handoverToProductDate = null → load()</div>
+    <div class="nv"><b>Vì sao:</b> Hai thiếu sót ở nhánh HUỶ bàn giao: (1) nhánh đó chỉ có `if (r.success)`, hỏng thì im lặng trong khi nhánh đặt ngày ngay bên cạnh có toast.error; (2) tooltip khi đã bàn giao ghi &#x27;Đã bàn giao&#x27; — đó là trạng thái, không phải việc nút làm; bấm vào là XOÁ mốc bàn giao. Hộp confirm có nói đúng nên chưa tới mức SAI, nhưng người dùng rê chuột không hề biết mình sắp gỡ một mốc quy trình.</div>
+    <div class="dx">BỔ SUNG toast.error cho nhánh huỷ; đổi tooltip khi isHandedOver thành &#x27;Huỷ bàn giao SX (đã bàn giao &#x27; + ngày + &#x27;)&#x27;.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">chấm từ thẻ button, không mở hàm xử lý</span> Bằng chứng người kia dùng làm CHUẨN SO SÁNH cũng là mã chết — họ dừng ở hình dạng hàm, không lần tới apiRequest và backend. Họ viết: &#x27;nhánh đặt ngày ngay bên cạnh CÓ toast.error&#x27; (dòng 149-151) để chứng minh nhánh huỷ ở dòng 133-136 thiếu. Nhưng `else { toast.error(r.error || &#x27;Lỗi cập nhật&#x27;) }` ở dòng 149-151 KHÔNG BAO GIỜ chạy, cùng lý do như trên: updateArrival ném khi HTTP không 2xx, backend không có lối trả 200+success:false. Nghĩa là CẢ HAI nhánh của handleHandover đều im lặng như nhau khi hỏng, và trang này chưa từng có một lời báo lỗi nào chạy được cho thao tác bàn giao. Chép nhánh else từ chỗ này sang chỗ kia là nhân bản mã chết. Sửa đúng: một try/catch bọc cả hàm handleHandover. Riêng nhận xét về tooltip &#x27;Đã bàn giao&#x27; (dòng 519) thì ĐÚNG và giữ nguyên: đó là trạng thái, không phải việc nút làm, trong khi bấm vào là xoá mốc bàn giao.</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">3</span>
+    <code class="np">app/warehouse/page.tsx<span class="dong">:605</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Xoá biên bản QC (biểu tượng close, màu đỏ)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> removeInspection(insp.id) → confirm &#x27;Xoá biên bản QC này?&#x27; → deleteInspectionRecord() → DELETE /api/v1/arrivals/inspections/{id} → load()</div>
+    <div class="nv"><b>Vì sao:</b> Có hỏi lại và có toast khi thành công, nhưng không có nhánh else. Xoá hỏng thì dòng biên bản vẫn nằm nguyên trên bảng sau load() mà không một lời báo — người dùng bấm lại lần nữa, rồi lần nữa.</div>
+    <div class="dx"><span class="n n-gi">đề xuất này ĐÃ BỊ BÁC</span> BỔ SUNG nhánh else: toast.error(r.error || &#x27;Không xoá được biên bản QC&#x27;).</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">đề xuất làm theo sẽ HẠI</span> Lại một nhánh else không bao giờ chạy. removeInspection (dòng 200-207) gọi deleteInspectionRecord → apiRequest DELETE /api/v1/arrivals/inspections/{id}. Backend deleteInspection (arrivalsController.js:233-241) chỉ có res.json({success:true}) hoặc next(error) → 4xx/5xx → apiRequest ném. Xoá một id không tồn tại thì Prisma ném P2025, middleware trả lỗi HTTP, apiRequest ném, removeInspection không có try/catch ⇒ unhandled rejection, người dùng không thấy gì. Thêm `else { toast.error(...) }` như đề xuất sẽ KHÔNG hiện ra lời nào trong đúng tình huống người kia mô tả (&#x27;bấm lại lần nữa, rồi lần nữa&#x27;). Sửa đúng: try/catch. Mức THIEU giữ nguyên; phần khen &#x27;có hỏi lại&#x27; cũng đúng — confirm nằm trong hàm chứ không ở onClick, và đây là xoá bản ghi thật nên hộp hỏi là hợp lý, không được gỡ.</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">4</span>
+    <code class="np">app/warehouse/page.tsx<span class="dong">:710</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Huỷ (trong form thêm QC)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setShowInspForm(null) — đóng form nhập biên bản QC</div>
+    <div class="nv"><b>Vì sao:</b> Đóng form nhưng KHÔNG trả inspForm về mặc định (chỉ submitInspection mới reset). inspForm là state dùng chung cho mọi dòng. Gõ dở biên bản cho lô A, bấm Huỷ, mở &#x27;Thêm QC&#x27; ở lô B thì số báo cáo, SL kiểm, SL đạt của lô A vẫn nằm đó — bấm &#x27;Lưu QC&#x27; là ghi số của lô A sang lô B.</div>
+    <div class="dx">BỔ SUNG reset inspForm về giá trị mặc định trong onClick của nút Huỷ (và cả trong nút &#x27;Thêm QC&#x27; ở dòng 556).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">5</span>
+    <code class="np">app/thanh-toan/page.tsx<span class="dong">:602</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Hủy (hộp thoại Tải lên) — và nút × ở dòng 559</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setShowUpload(false) — đóng hộp thoại tải lên Excel kế hoạch thanh toán.</div>
+    <div class="nv"><b>Vì sao:</b> Đóng hộp thoại nhưng không xoá uploadFile (chỉ handleUpload thành công mới xoá). Chọn nhầm tệp rồi bấm Hủy, lần sau mở lại hộp thoại vẫn thấy &#x27;✓ tên-tệp-cũ.xlsx&#x27; và nút Upload đã sáng: bấm một cái là nạp đúng cái tệp vừa từ chối vào bảng PaymentSchedule.</div>
+    <div class="dx">BỔ SUNG setUploadFile(null) (và setUploadProject(&#x27;&#x27;)) vào onClick của cả nút Hủy lẫn nút × đóng hộp thoại.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">6</span>
+    <code class="np">app/kiem-tra-ton-kho/page.tsx<span class="dong">:474</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Xác nhận &amp; áp dụng</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleImportConfirm → importStockData(parsedRows, prId) → POST /api/v1/inventory/import-stock → upsert tồn kho theo itemCode + trả matchSummary, rồi loadCheck() nạp lại bảng đối chiếu</div>
+    <div class="nv"><b>Vì sao:</b> Nút GHI mà không hề khoá: không disabled, nhãn không đổi, chỉ có thanh tiến trình giả (setInterval +10%/100ms) hiện ở CHỖ KHÁC trong khối. Bấm hai lần là hai lượt POST chạy song song. May là máy chủ upsert theo itemCode nên không sinh bản ghi trùng — vì vậy xếp THIEU chứ không phải SAI — nhưng hai lượt loadCheck() đua nhau và người dùng không biết lượt nào đang chạy.</div>
+    <div class="dx">BỔ SUNG state dangNhap: disabled trong lúc gửi và đổi nhãn thành &#x27;Đang nhập…&#x27;.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">bỏ sót nút có vấn đề</span> Mức THIEU đúng, nhưng bỏ sót cái hại lớn hơn nhiều so với &#x27;hai lượt POST đua nhau&#x27;. apiRequest chặn cứng 8 giây (api.ts:77 timeoutMs = 8000, doFetch abort ở api.ts:63-75) và importStockData KHÔNG nâng hạn mức đó. Backend importStock (inventoryCheckController.js:146-188) chạy vòng lặp TUẦN TỰ, mỗi dòng 1-2 lượt truy vấn CSDL (findUnique rồi update/create). Một tệp tồn kho vài trăm dòng gần như chắc chắn vượt 8 giây ⇒ trình duyệt huỷ yêu cầu, rơi vào catch, hiện băng đỏ &#x27;Lỗi nhập tồn kho&#x27; — TRONG KHI MÁY CHỦ VẪN ĐANG GHI VÀ SẼ GHI XONG. Người dùng đọc &#x27;lỗi&#x27; cho một lượt nhập đã thành công. Kèm theo: nhánh catch (dòng 217-220) không đưa importProgress về 0, nên thanh tiến trình đứng chết ở ~90% (điều kiện hiện là importProgress &gt; 0 &amp;&amp; &lt; 100 ở dòng 463) cho tới lần bấm sau — vừa báo lỗi vừa hiện thanh đang-chạy. Hai điều này phải nằm trong đề xuất cùng với state dangNhap. Cũng đính chính một chi tiết: thanh tiến trình KHÔNG &#x27;hiện ở chỗ khác trong khối&#x27;, nó nằm ngay trên hàng nút, cùng thẻ xem trước (dòng 462-471 so với 473-482).</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">7</span>
+    <code class="np">app/kiem-tra-ton-kho/page.tsx<span class="dong">:506</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Xem bảng đối chiếu →</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setTab(&#x27;compare&#x27;) — chuyển sang tab Bảng đối chiếu.</div>
+    <div class="nv"><b>Vì sao:</b> Trang mở được KHÔNG kèm ?prId (nhập tồn kho độc lập, prId = &#x27;&#x27;). Khi đó handleImportConfirm bỏ qua loadCheck(), checkResult vẫn null, và bấm nút này sang tab đối chiếu chỉ gặp màn trống &#x27;Mở trang này từ màn hình PR…&#x27;. Nhãn hứa một bảng mà tình huống đó chắc chắn không có — không phải rỗng vì thiếu dữ liệu, mà vì thiếu prId.</div>
+    <div class="dx">BỔ SUNG điều kiện: chỉ hiện nút khi prId có giá trị; không có prId thì thay bằng dòng chữ &#x27;Mở lại trang này từ một phiếu PR để đối chiếu&#x27;.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">8</span>
+    <code class="np">app/hang-muc-che-tao/page.tsx<span class="dong">:480</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Thêm</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → them() → themHangMucCheTao → POST /api/v1/projects/:id/fab-categories → chèn một dòng vào FabricationCategory, rồi nạp lại danh mục.</div>
+    <div class="nv"><b>Vì sao:</b> Không có trạng thái đang gửi: nút không bị khoá, nhãn không đổi. Bấm hai lần liên tiếp thì lượt hai va vào ràng buộc @@unique([projectId, code]) — không đẻ ra hai bản ghi (nên không xếp SAI) nhưng người dùng nhận một toast lỗi 409 hoặc lỗi máy chủ 500 khó hiểu ngay sau một toast &#x27;Đã thêm&#x27;.</div>
+    <div class="dx">Bổ sung cờ dangThem: khoá nút và đổi nhãn thành &#x27;Đang thêm…&#x27; trong lúc chờ máy chủ.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">9</span>
+    <code class="np">app/phan-bo-che-tao/page.tsx<span class="dong">:496</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Bỏ thay đổi</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → boSua() → setSua(new Map()) — vứt toàn bộ bản nháp chưa lưu, không gọi máy chủ, có toast.</div>
+    <div class="nv"><b>Vì sao:</b> Không hỏi lại, trong khi chính trang này coi bản nháp là quý: đổi dự án thì window.confirm (dòng 484), rời trang thì chặn bằng beforeunload. Bấm nhầm một cái là mất hết công gõ hàng chục ô, không có đường lùi. Đây không phải nút xoá bộ lọc — nó huỷ dữ liệu người dùng vừa nhập.</div>
+    <div class="dx">Bọc window.confirm nêu rõ số ô sẽ mất, ví dụ &#x27;Bỏ N ô chưa lưu?&#x27;.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">10</span>
+    <code class="np">app/phan-bo-che-tao/page.tsx<span class="dong">:698</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Ô lưới (td có onClick → moO)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Bấm một ô giao vật tư × hạng mục → mở khay sửa ở đáy màn, nạp sẵn qty/weight/ngày cần. Không gọi máy chủ.</div>
+    <div class="nv"><b>Vì sao:</b> Đây là lối vào DUY NHẤT để nhập phân bổ, nhưng nó là &lt;td&gt; có onClick, không có role=&quot;button&quot; cũng không có tabIndex. Chỉ bấm được bằng chuột; đi bằng Tab hay dùng trình đọc màn hình thì cả lưới im lặng. Ba ô nhập trong khay đã có Enter/Escape nên phần còn lại của luồng bàn phím đã đầy đủ, chỉ thiếu đúng bước mở ô.</div>
+    <div class="dx">Thêm tabIndex={0}, role=&quot;button&quot; và onKeyDown xử lý Enter/Space gọi moO(d, c).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">11</span>
+    <code class="np">components/mua-hang/MasterTrackingTable.tsx<span class="dong">:392</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">chevron_right — mở lại nhóm cột đang thu gọn (12 chỗ: 392, 429, 460, 483, 514, 537, 560, 583, 606, 629, 652, 675)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → toggleGroup(key) → setColGroupVis → hiện lại nhóm cột tương ứng. Thuần giao diện, không gọi API.</div>
+    <div class="nv"><b>Vì sao:</b> Đã đối chiếu cả 12: khoá truyền vào khớp với title và khớp defaultColGroupVis, không có chỗ nào chép nhầm. Nhưng chúng là &lt;th&gt; gắn onClick, không có role=&quot;button&quot; và không có tabIndex — nhóm cột đã thu gọn thì chỉ mở lại được bằng chuột. Nút thu gọn ở chiều ngược lại (ToggleBtn, dòng 198) lại là &lt;button&gt; thật, nên bàn phím đóng được mà không mở lại được.</div>
+    <div class="dx">Thêm role=&quot;button&quot; và tabIndex={0} kèm onKeyDown Enter/Space cho TH_COLLAPSED (hoặc bọc một &lt;button&gt; bên trong th).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">12</span>
+    <code class="np">frontend/src/components/EnterVendorQuoteModal.tsx<span class="dong">:139</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Nhập tay (nút tab)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setTab(&#x27;manual&#x27;) → UploadTab bị tháo khỏi cây React → mất sạch preview, editedRows, vendorName, notes vừa nhập</div>
+    <div class="nv"><b>Vì sao:</b> Đọc xong file Excel 40 dòng, sửa tay chục ô đơn giá, lỡ bấm sang tab &quot;Nhập tay&quot; là mất hết, không một lời hỏi. Tệp đã lưu trên máy chủ rồi nhưng relPath biến mất cùng state nên tệp thành mồ côi. Đây là mất công người dùng, không phải mất bộ lọc.</div>
+    <div class="dx">BỔ SUNG: hỏi lại khi rời tab nếu preview đã có (&quot;Bỏ bảng giá vừa đọc từ &lt;tên tệp&gt;?&quot;), hoặc nâng state preview/editedRows lên EnterVendorQuoteModal để đổi tab không xoá.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">13</span>
+    <code class="np">frontend/src/app/bao-gia-du-an/page.tsx<span class="dong">:1030</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">đã chốt · bỏ</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onBoChon → chon(item,&#x27;&#x27;,&#x27;&#x27;) → chonNccTheoBaoGia (lib/api.ts:2022) → PATCH /api/v1/bao-gia-du-an/chon với o rỗng → baoGiaDuAnController.js:245-249 chạy DELETE FROM da_chon_ncc WHERE du_an=… AND item=… → nap() nạp lại</div>
+    <div class="nv"><b>Vì sao:</b> Một cú bấm XOÁ HẲN bản ghi quyết định, mang theo cả nguoi_chon và chon_luc — đúng hai thứ dùng để đối chứng sau này (giao diện có in ra ở dòng 1069-1074). Không hỏi lại, không toast, chốt lại được nhưng dấu vết người chốt cũ mất vĩnh viễn. Đây không phải xoá bộ lọc, đây là xoá dữ liệu đã ghi.</div>
+    <div class="dx">BỔ SUNG hộp xác nhận nêu rõ mất dấu vết (&quot;Bỏ chốt &lt;NCC&gt; cho &lt;item&gt;? Ghi nhận người chốt &lt;nguoiChon&gt; sẽ mất&quot;) và một toast sau khi xong.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">14</span>
+    <code class="np">frontend/src/components/EnterVendorQuoteModal.tsx<span class="dong">:352</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">(nút X trên thanh tóm tắt file Excel)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setPreview(null) + setEditedRows([]) → xoá toàn bộ bảng giá đã đọc và mọi ô đơn giá người dùng vừa gõ tay</div>
+    <div class="nv"><b>Vì sao:</b> Cùng một hình dấu X như nút đóng hộp thoại ở dòng 118, nhưng việc nó làm là vứt công sức nhập liệu. Không hỏi, không hoàn tác được. Khác hẳn xoá bộ lọc.</div>
+    <div class="dx">BỔ SUNG: chỉ hỏi lại khi editedRows đã bị sửa khác dữ liệu máy chủ trả về, kèm nhãn/tooltip &quot;Bỏ bảng giá này&quot;.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">15</span>
+    <code class="np">frontend/src/app/bao-gia/page.tsx<span class="dong">:443</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">(nút X đóng hộp Tải lên báo giá)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> setShowUpload(false) — đóng hộp thoại</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lỗ hổng như nút Hủy dòng 491: không khoá khi isUploading, thoát giữa chừng mở lại nạp trùng tệp.</div>
+    <div class="dx"><span class="n n-gi">đề xuất này ĐÃ BỊ BÁC</span> BỔ SUNG disabled={isUploading}.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">đề xuất làm theo sẽ HẠI</span> Cùng tiền đề sai như dòng 491 (isUploading là state của trang, nút Upload đã tự khoá — không thể nạp trùng), nhưng đề xuất ở đây còn hại hơn: khoá NÚT X của hộp thoại. X là lối thoát cuối cùng của một modal phủ toàn màn hình (fixed inset-0, không có onClick nền, không bắt phím Esc — kiểm cả tệp không có addEventListener keydown nào). Gắn disabled={isUploading} vào nó là nhốt người dùng trong hộp thoại suốt lượt parse, mà uploadBidAnalysesFile để timeout 180 giây: ba phút không đóng được, không làm gì khác được, trong khi việc chạy nền vốn đã an toàn. Giữ nguyên.</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">16</span>
+    <code class="np">frontend/src/app/bao-gia-du-an/page.tsx<span class="dong">:1047</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Chọn</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onChon(b.dot, b.o) → chon() → PATCH /api/v1/bao-gia-du-an/chon → baoGiaDuAnController.js:251-276 dò đúng ô nguồn rồi INSERT … ON CONFLICT UPDATE vào da_chon_ncc → nap() nạp lại</div>
+    <div class="nv"><b>Vì sao:</b> Đường ghi đúng và có chống bấm đúp (disabled={dangLuu}, thẻ mờ opacity-50). Nhưng nhánh LỖI ở dòng 109-111 chỉ gọi setLoi, mà khối hiện lỗi nằm tận đầu trang (dòng 303) — thẻ item đang thao tác có thể ở dòng thứ 200 của danh sách, người dùng không nhìn thấy gì, nút chỉ sáng lại như chưa từng bấm. Thông báo cũng không tự tắt, nằm lì trên đầu trang.</div>
+    <div class="dx">BỔ SUNG toast lỗi ngay cạnh thao tác (hoặc dựng lời lỗi trong chính TheItem) thay vì chỉ setLoi ở đầu trang.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">17</span>
+    <code class="np">frontend/src/components/bao-gia/BangCanHoiGia.tsx<span class="dong">:170</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">(thiếu hẳn nút hành động trên bảng Cần hỏi giá)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Toàn bảng chỉ có ô tìm và chip lọc họ vật tư. Hàng &lt;tr&gt; ở dòng 171 không có onClick, không có ô tick, không có nút nào — xem xong không đi tiếp được</div>
+    <div class="nv"><b>Vì sao:</b> Tab tên là &quot;Cần hỏi giá&quot; và chú thích đầu tệp ghi rõ nó đi ĐÚNG CHIỀU nhu cầu → hỏi giá, nhưng dừng ở chỗ liệt kê. Muốn hỏi giá thật thì phải tự nhớ mã, chuyển sang tab &quot;Đang hỏi giá&quot;, bấm &quot;Tạo RFQ mới&quot; rồi mò lại từng dòng trong CreateRfqModal. Cột &quot;NCC đề xuất&quot; tính công phu xong không nối vào đâu.</div>
+    <div class="dx"><span class="n n-gi">đề xuất này ĐÃ BỊ BÁC</span> BỔ SUNG ô tick từng dòng + nút &quot;Đi hỏi giá N dòng&quot; mở CreateRfqModal với prDetailIds nạp sẵn (endpoint POST /api/v1/bid-analyses/from-pr ĐÃ CÓ, procurementRoutes.js:194 — chỉ cần CreateRfqModal nhận thêm prop danh sách id chọn trước).</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">đề xuất làm theo sẽ HẠI</span> Mức THIEU đúng — bảng đúng là cụt đường, xem xong không đi tiếp được. Nhưng câu &#x27;chỉ cần CreateRfqModal nhận thêm prop danh sách id chọn trước&#x27; là sai, và làm theo sẽ đẻ ra dữ liệu hỏng. Hai bảng lấy từ hai nguồn lọc KHÁC NHAU: /can-hoi-gia (canHoiGiaController.js:53-71) lọc theo &#x27;chưa có giá&#x27; — không hề đụng tới statusFlag, limit 1000; còn danh sách trong CreateRfqModal lấy từ /prs/items-for-bidding (bidAnalysisController.js:603-640) với where.statusFlag = &#x27;Chờ báo giá&#x27; cứng và take: 500. Nên phần lớn dòng đang &#x27;Đang chào giá&#x27; mà chưa có giá (đúng loại dòng tab này sinh ra nhiều nhất) sẽ nằm trong danh sách Cần hỏi giá nhưng KHÔNG có trong items của modal. Nạp id sẵn vào selectedIds thì những id đó vô hình trên lưới, nhưng handleSubmit (dòng 230/266) vẫn gửi Array.from(selectedIds) — và createBidFromPR (dòng 705-718) chỉ findMany theo id, không kiểm statusFlag, không kiểm dòng thuộc dự án nào. Kết quả: tạo RFQ lần hai cho item đang hỏi giá dở, kèm những dòng người dùng chưa từng nhìn thấy. Muốn nối tab này vào CreateRfqModal thì phải đồng bộ bộ lọc trước (hoặc để modal tự nạp đúng các dòng được truyền vào và bày ra cho người dùng xác nhận), không phải &#x27;thêm một prop&#x27;.</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">18</span>
+    <code class="np">frontend/src/app/hop-dong/page.tsx<span class="dong">:279</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Xóa tất cả / X trên từng chip (ActiveFilterChips)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → tableFilters.clearAll() hoặc clearColumn(key) → xoá bộ lọc trong hook → bảng bỏ lọc.</div>
+    <div class="nv"><b>Vì sao:</b> clearAll() có setSearch(&#x27;&#x27;) trong hook, nhưng trang giữ RIÊNG một state `search` (dòng 42) và chỉ đẩy một chiều search → tableFilters (dòng 106-109). Bấm &#x27;Xóa tất cả&#x27;: hook hết từ khoá, còn ô tìm kiếm ở đầu trang vẫn hiện nguyên chữ vừa gõ và TableSearch vẫn khoe &#x27;x/y kết quả&#x27;. Người dùng thấy đang lọc theo một từ khoá mà bảng lại trả về toàn bộ. Cùng gốc bệnh với viên lọc Loại HĐ ở dòng 237.</div>
+    <div class="dx">Nối TableSearch thẳng vào tableFilters.search / tableFilters.setSearch, bỏ state `search` trùng lặp của trang.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">xếp nhầm mức</span> Cơ chế lệch state là CÓ THẬT (clearAll trong useTableFilters.ts:93-96 gọi setSearch(&#x27;&#x27;) của hook, còn state `search` riêng của trang ở dòng 42 đứng yên, và useEffect dòng 106-109 chỉ đẩy một chiều), nhưng mức SAI là quá nặng và bằng chứng có một chỗ bịa. Bịa: &#x27;TableSearch vẫn khoe x/y kết quả&#x27; — TableSearch.tsx:110-119 chỉ vẽ dạng `x/y` khi `resultCount !== totalCount`; sau khi Xóa tất cả thì hienThi.length === contracts.length nên nó in ĐÚNG MỘT con số tổng, không khoe tỉ lệ nào. Dư âm duy nhất là chữ còn lại trong ô tìm kiếm, mà chính ô đó có nút X riêng (TableSearch.tsx:100-106) gọi thẳng setSearch của trang nên bấm là sạch, và gõ thêm một ký tự cũng đồng bộ lại ngay. Nút &#x27;Xóa tất cả&#x27; làm ĐÚNG nhãn: mọi bộ lọc đều bị xoá thật. Không ghi dữ liệu, không gọi sai API, không mất gì, hồi phục được bằng một cú bấm — đó là THIEU (thiếu chiều đồng bộ ngược), không phải SAI. Khác hẳn viên lọc Loại HĐ ở dòng 237: chỗ đó bấm lại đúng viên đang sáng thì KHÔNG có cách nào áp lại bộ lọc, nút chết thật, nên để SAI ở dòng 237 là hợp lý — nhưng nhân bản mức SAI sang đây thì mất tôn ti.</li></ol></details><span class="nho"> (bên soát chấm SAI, phản biện sửa lại)</span>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">19</span>
+    <code class="np">frontend/src/app/duyet/page.tsx<span class="dong">:1165</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">— Chọn NCC cho cả nhóm — (ô thả xuống, PER_GROUP)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onChange → onSelectGroupVendor(groupCode, vendorName) → selectGroupVendor() → POST /api/v1/bid-analyses/:id/group-selection → upsert BidGroupSelection VÀ updateMany BidQuoteItem.selectedVendorName cho mọi dòng thuộc nhóm.</div>
+    <div class="nv"><b>Vì sao:</b> Đây là thao tác GHI đè NCC đã duyệt của N dòng cùng lúc, nhưng không hỏi lại lần nào — trong khi việc tương đương ở chế độ PER_BID (dòng 1095) thì CÓ confirm. Chính cột bên cạnh còn cảnh báo &#x27;(N NCC khác nhau)&#x27;, nghĩa là ô này biết rõ nó sắp xoá những lựa chọn khác nhau đó. Ngoài ra ô không bị khoá trong lúc gửi và không có nhãn &#x27;Đang lưu…&#x27;, nên nhóm lớn thì người dùng không biết đã xong chưa.</div>
+    <div class="dx">BỔ SUNG: hỏi lại khi nhóm đã có dòng gán NCC khác (&#x27;Nhóm X đang có 3 NCC khác nhau — gán lại toàn bộ N dòng cho …?&#x27;), và khoá ô trong lúc gửi.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">20</span>
+    <code class="np">frontend/src/app/duyet/page.tsx<span class="dong">:344</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Tạo PO / HĐ</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → handleCreatePO → createPoFromBid() → POST /api/v1/bid-analyses/:id/create-po → sinh PurchaseOrder + ContractDetail, đổi BidAnalysis.status thành CONTRACTED.</div>
+    <div class="nv"><b>Vì sao:</b> Bản thân nút làm đúng: có confirm nêu số dòng đã duyệt, có cờ creatingPO chặn bấm đúp, nhãn đổi thành &#x27;Đang tạo...&#x27;, disabled kèm title nói lý do, và máy chủ còn chặn tạo lần hai bằng 409 khi status đã CONTRACTED. Chỗ thiếu nằm ở hạn giờ: createPoFromBid dùng timeout mặc định 8 giây của apiRequest (api.ts:77), trong khi giao dịch này sinh nhiều PO và hàng trăm dòng ContractDetail. Quá 8 giây thì AbortController huỷ phía trình duyệt, err.body rỗng nên rơi vào nhánh cuối và hiện &#x27;Lỗi tạo PO: signal is aborted&#x27; — trong khi giao dịch dưới máy chủ vẫn chạy tiếp và có thể đã tạo xong đơn. Người duyệt đọc thấy thất bại trong khi đơn hàng đã tồn tại.</div>
+    <div class="dx">BỔ SUNG: truyền hạn giờ dài cho createPoFromBid (cùng cách importPRFile dùng 180_000), và khi bắt được lỗi huỷ do hết giờ thì nói &#x27;chưa rõ kết quả — nạp lại để kiểm tra&#x27; thay vì báo thất bại.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">21</span>
+    <code class="np">frontend/src/app/duyet/page.tsx<span class="dong">:413</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">⚖️ So sánh báo giá / ✓ Duyệt + PO (hai thẻ)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → setTab(t.key) → đổi khối hiển thị giữa CompareTab và ApproveTab. Không gọi API.</div>
+    <div class="nv"><b>Vì sao:</b> Trang ĐỌC tab và bid từ URL (dòng 54-55) và còn có useEffect kéo tab về theo URL (dòng 73-76), nhưng cả hai thẻ này lẫn nút chọn đợt ở thanh bên (BidListSidebar dòng 246) đều KHÔNG ghi ngược lại URL. Vào từ nút &#x27;So sánh&#x27; ở BidRowActions (/duyet?tab=compare&amp;bid=X), người dùng chuyển sang tab Duyệt rồi chọn đợt khác — thanh địa chỉ vẫn đứng nguyên ở tab và đợt cũ. Bấm F5, bấm Back, hay gửi đường dẫn cho người khác đều quay về đúng đợt cũ, không phải đợt đang xem.</div>
+    <div class="dx">BỔ SUNG: router.replace cập nhật ?tab= và ?bid= mỗi khi đổi thẻ hoặc đổi đợt.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">22</span>
+    <code class="np">frontend/src/app/duyet/page.tsx<span class="dong">:375</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Tải file gốc</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → fetch GET /api/v1/bid-analyses/:id/download (kèm Bearer từ localStorage) → tạo blob → thẻ &lt;a download&gt; bấm ngầm để lưu tệp Excel gốc. Không đổi dữ liệu.</div>
+    <div class="nv"><b>Vì sao:</b> Chạy đúng và có báo lỗi (&#x27;Không tải được file&#x27;), nhưng suốt lúc chờ tải không có dấu hiệu gì — không đổi nhãn, không khoá nút, không toast loading. Tệp báo giá gốc là Excel vài MB nên khoảng lặng này đủ dài để người dùng bấm thêm vài lần, mỗi lần là một lượt tải riêng.</div>
+    <div class="dx">BỔ SUNG: khoá nút và đổi nhãn thành &#x27;Đang tải…&#x27; trong lúc chờ, giống cách nút Tạo PO đang làm.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">bỏ sót nút có vấn đề</span> Mức THIEU thì đúng, nhưng câu &#x27;Chạy đúng và có báo lỗi (Không tải được file)&#x27; bỏ sót lỗ thủng lớn hơn hẳn cái thiếu nhãn &#x27;Đang tải…&#x27; mà người chấm nêu. Toàn bộ hàm onClick (dòng 376-390) KHÔNG có try/catch nào bọc `await fetch`. Câu toast.error(&#x27;Không tải được file&#x27;) chỉ chạy ở nhánh `!r.ok`, tức khi máy chủ CÓ trả lời. Máy chủ tắt, đứt mạng, hay CORS chặn thì fetch ném — lời hứa trong trình xử lý sự kiện async không ai bắt, rơi thành unhandled rejection, và màn hình tuyệt đối không hiện gì: không toast, không lỗi, không tệp. Đây đúng là kiểu &#x27;bấm không biết gì đã xảy ra&#x27; nặng hơn khoảng lặng vài giây khi tải tệp Excel vài MB. Đề xuất khoá nút + đổi nhãn vẫn giữ, nhưng phải kèm bọc try/catch và toast.error nhánh mạng, nếu không thì sửa xong nút vẫn im lặng ở đúng trường hợp tệ nhất.</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">23</span>
+    <code class="np">frontend/src/components/bid/SelectionModeChooser.tsx<span class="dong">:190</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Xác nhận → &lt;MODE&gt;</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick → commit(pending) → setBidSelectionMode() → PATCH /api/v1/bid-analyses/:id/selection-mode → đổi BidAnalysis.selectionMode và reset các lựa chọn NCC cũ (resetCount).</div>
+    <div class="nv"><b>Vì sao:</b> Chạy đúng, có khoá kép (disabled + nhãn &#x27;Đang lưu...&#x27;), có toast kèm số lựa chọn bị reset. Nhưng nhãn nút, tiêu đề hộp thoại (dòng 174) và cả toast (dòng 57-61) đều in MÃ MÁY: &#x27;Xác nhận → AUTO_MIN_PRICE&#x27;, &#x27;Xác nhận chuyển sang PER_GROUP?&#x27;. Ngay trên đó, các thẻ chế độ đã hiện nhãn tiếng Việt lấy từ SELECTION_MODES — tức nhãn tử tế có sẵn mà hộp xác nhận không dùng. Đây là hộp hỏi trước một thao tác xoá lựa chọn duyệt, chỗ cần nói rõ nhất lại nói bằng tiếng máy.</div>
+    <div class="dx">BỔ SUNG: thay `pending` bằng SELECTION_MODES.find(m =&gt; m.key === pending).label ở tiêu đề, nhãn nút và toast.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">24</span>
+    <code class="np">components/mua-hang/UpdateProcurementModal.tsx<span class="dong">:316</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Cập nhật → &lt;mã dự án&gt;</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = handleSubmit (dòng 48) → updateProcurementFromFile() ở lib/api.ts:328 → POST /api/v1/prs/update-procurement → controller procurementUpdateController.js ghi vào bảng PrDetail (update dòng 160), ContractDetail, và tạo mới PrDetail (dòng 122), PurchaseRequisition (dòng 96), thậm chí tạo cả Project mới (dòng 45).</div>
+    <div class="nv"><b>Vì sao:</b> Câu d và e đều đạt: có toast loading/success/error, có bảng kết quả thống kê, canSubmit đã chặn bấm đúp bằng !isLoading, và title đã nói rõ thiếu dự án hay thiếu tệp. Cái thiếu là bước xác nhận trước một lượt GHI ĐÈ HÀNG LOẠT: một cú bấm có thể sửa hàng nghìn dòng PrDetail, tạo hàng loạt mã vật tư mới (createMissing mặc định BẬT, dòng 34) và tạo cả dự án mới trong CSDL nếu mã dự án chưa có. Đây khác hẳn xoá ô lọc — hỏng thì không có nút hoàn tác nào.</div>
+    <div class="dx">BỔ SUNG một bước xem trước hoặc hộp xác nhận nêu rõ mã dự án đích và số dòng sắp ghi, trước khi gọi updateProcurementFromFile. Đây là nút đáng làm nhất trong cả bốn tệp.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">25</span>
+    <code class="np">components/mua-hang/TrangVatTu.tsx<span class="dong">:898</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Cập nhật mua sắm (mục trong menu Hành động)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = setShowUpdateModal(true) + đóng menu → dựng UpdateProcurementModal ở dòng 626-635.</div>
+    <div class="nv"><b>Vì sao:</b> Nút mở đúng hộp thoại, nhưng chỗ dựng hộp thoại truyền projects={PROJECTS} và defaultProjectId={PROJECTS[0].id} (dòng 632-633). PROJECTS là hằng số ở context/ProjectContext.tsx:37 và chỉ có ĐÚNG 2 mục (25-VPI-I-095, 25-BRA-I-090), trong khi chính tệp này dựng projectOptions từ dữ liệu thật (dòng 514-540) và chú thích ở dòng 509-512 ghi rõ dữ liệu có 12 mã dự án. Hậu quả: (1) không cập nhật được cho 10 dự án còn lại; (2) hộp thoại mở ra đã CHỌN SẴN 25-VPI-I-095, người dùng chỉ cần thả tệp là bấm ghi được vào một dự án mình chưa hề chọn.</div>
+    <div class="dx">BỔ SUNG: truyền danh sách dự án dựng từ projectOptions (hoặc từ API) thay cho hằng số PROJECTS, và bỏ defaultProjectId để người dùng buộc phải tự chọn dự án đích.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">chấm từ thẻ button, không mở hàm xử lý</span> Mức THIEU giữ nguyên, nhưng LÝ DO phải viết lại, nếu không người sửa sẽ làm sai việc. Hậu quả (1) người kia nêu — &#x27;không cập nhật được cho 10 dự án còn lại&#x27; — là SAI: bảng Project chỉ có 2 dự án, đúng bằng hằng số PROJECTS (kiểm bằng psql). Hậu quả (2) — mở hộp thoại đã chọn sẵn 25-VPI-I-095 vì defaultProjectId={PROJECTS[0].id} (dòng 633, đọc ở UpdateProcurementModal.tsx:30-32) — là CÓ THẬT và nguy hơn mô tả. Tôi lần tiếp xuống backend: parseProcurementUpdate(buffer) ở procurementUpdater.js:390 KHÔNG nhận projectCode, và findMasterSheet (dòng 355-368) chọn sheet theo mẫu tên/số cột chứ không đối chiếu mã dự án đang chọn. Nghĩa là thả tệp của 090 vào lúc hộp thoại đang chọn sẵn 095 thì máy vẫn parse ngon lành rồi ghi toàn bộ sang 095, và với createMissing mặc định BẬT thì đẻ hàng loạt PrDetail mới dưới một PR tự sinh (controller dòng 39-48, 96-146). Trong khi đó chính hộp thoại lại trấn an sai ở dòng 301-303: &#x27;Hệ thống sẽ tìm sheet tracking khớp với mã dự án trong file Excel&#x27; — không có bước khớp nào cả. Việc cần làm: bỏ defaultProjectId, và sửa/gỡ câu trấn an dòng 301-303; KHÔNG cần đi thay danh sách dự án.</li></ol></details>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">26</span>
+    <code class="np">components/mua-hang/UpdateProcurementModal.tsx<span class="dong">:310</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Hủy / Đóng</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = onClose → setShowUpdateModal(false) ở TrangVatTu.tsx:628, chỉ gỡ hộp thoại khỏi màn hình.</div>
+    <div class="nv"><b>Vì sao:</b> Câu c — nhãn không khớp việc làm khi đang chạy. Nút KHÔNG bị khoá lúc isLoading, mà lượt POST update-procurement có timeout tới 3 phút (lib/api.ts:357). Bấm &#x27;Hủy&#x27; giữa chừng chỉ giấu hộp thoại đi, lượt ghi vẫn chạy tiếp và vẫn sửa CSDL — người dùng tưởng đã huỷ. Nhãn chỉ đổi thành &#x27;Đóng&#x27; sau khi có kết quả (dòng 314), tức là suốt lúc nguy hiểm nhất nó vẫn ghi &#x27;Hủy&#x27;.</div>
+    <div class="dx">BỔ SUNG disabled={isLoading} cho nút này (và cho nút X dòng 87), hoặc đổi nhãn thành &#x27;Ẩn&#x27; khi đang chạy để không hứa việc huỷ mà không huỷ.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">27</span>
+    <code class="np">components/mua-hang/PR090DetailView.tsx<span class="dong">:317</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Xem tất cả 9 REV / Thu gọn REV</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = setShowAllRevs(v =&gt; !v) → visibleRevs (dòng 244) chuyển từ [] sang DU_TRU_REVS, bật thêm 9 nhóm cột dự trù ở các dòng 404, 475, 529, 651, 727. Chỉ đổi hiển thị, không gọi API.</div>
+    <div class="nv"><b>Vì sao:</b> Nút chạy đúng và nhãn đổi theo trạng thái, nhưng 9 cột nó mở ra LUÔN toàn số 0: mapper ở dòng 148 gán cứng duTruRevs = DU_TRU_REVS.map(lan =&gt; ({ lan, qty: 0, weight: 0 })) kèm chú thích &#x27;chưa có data&#x27;. Không có nhánh nào khác nạp trường này. Số &#x27;9&#x27; trong nhãn cũng là hằng số DU_TRU_REVS (dòng 95), không đếm từ dữ liệu. Đây KHÔNG phải màn rỗng vì chưa nạp dữ liệu — dòng vật tư vẫn có, chỉ riêng nhóm cột này bị gán 0 trong mã.</div>
+    <div class="dx">BỔ SUNG: nối duTruRevs vào trường dự trù thật của backend rồi để nhãn đếm theo số REV có thật; trong lúc chưa có trường đó thì ẩn nút để người dùng không mở ra 9 cột số 0.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">28</span>
+    <code class="np">components/mua-hang/TrangVatTu.tsx<span class="dong">:236</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Hủy (hộp Tải lên PR)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick = onClose → setShowUploadModal(false), chỉ đóng hộp thoại.</div>
+    <div class="nv"><b>Vì sao:</b> Giống nút Hủy của hộp Cập nhật: không khoá theo isLoading, trong khi POST /api/v1/prs/import có timeout 60 giây (dòng 435). Bấm giữa chừng thì lượt nhập vẫn chạy và vẫn tạo PrDetail, nhưng nhãn hứa là &#x27;Hủy&#x27;.</div>
+    <div class="dx">BỔ SUNG disabled={isLoading} (nút Upload bên cạnh đã khoá rồi, nút này thì chưa).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">29</span>
+    <code class="np">frontend/src/app/cap-ma/page.tsx<span class="dong">:436</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Bỏ duyệt</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick→onBoDuyet→luu(item,&#x27;CHO-DUYET&#x27;)→PATCH /api/v1/cap-ma→backend capMaController.js:164-167 GỠ LUÔN mã khỏi bảng &quot;MatCode&quot; qua goMaNeuChuaDung(maCu)</div>
+    <div class="nv"><b>Vì sao:</b> Nhãn chỉ nói &#x27;bỏ duyệt&#x27; — người dùng hiểu là lùi dòng về trạng thái chờ. Thực tế nó còn XOÁ mã khỏi danh mục vật tư đã khoá. Không hỏi lại một câu nào, không nói gì sau khi xong. Mã vật tư là sổ khoá, xoá nhầm không có đường lùi (backend chỉ chặn nếu mã đã có người dùng).</div>
+    <div class="dx"><span class="n n-gi">đề xuất này ĐÃ BỊ BÁC</span> Hỏi lại trước khi chạy, nói thẳng hậu quả: &#x27;Bỏ duyệt sẽ gỡ mã &lt;maChot&gt; khỏi danh mục vật tư. Tiếp tục?&#x27;; sau khi xong hiện dòng báo đã gỡ mã nào.</div><details class="con"><summary>2 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">xếp nhầm mức</span> Chấm SAI với lý do &#x27;XOÁ mã khỏi danh mục vật tư đã khoá ... xoá nhầm không có đường lùi&#x27;. Đọc backend thì lời buộc tội này không đứng được. goMaNeuChuaDung (capMaController.js:89-100) có HAI chốt chặn: (1) dòng 90-95 truy PrDetail + da_noi_item_matcode + da_phieu_nhap_ke_toan, hễ mã đã có ai dùng là return false, không xoá gì; (2) dòng 96-97 xoá có điều kiện `AND source = ${NGUON}` với NGUON = &#x27;CAP_MA_DA_20260823&#x27; (dòng 12) — nghĩa là CHỈ gỡ được mã do chính đợt cấp mã này vừa sinh ra ở ghiVaoMatCode (dòng 79-81), TUYỆT ĐỐI không đụng được mã cũ của danh mục đã khoá. Chú thích ngay trên hàm cũng nói đúng như vậy. Và nó CÓ đường lùi: lệnh UPDATE ở dòng 155-160 chỉ xoá ma_chot, cột ma_de_xuat giữ nguyên, nên dòng quay về trạng thái chờ với đúng mã đề xuất cũ — bấm &#x27;Duyệt&#x27; lần nữa là ghiVaoMatCode tạo lại y hệt. Đây là phép nghịch đảo đối xứng của nút &#x27;Duyệt&#x27;, không phải phá dữ liệu. Người bấm cũng biết việc đã xong: luu() gọi nap() nên hàng đổi hẳn từ &#x27;Bỏ duyệt&#x27; sang cặp &#x27;Duyệt / Không cấp&#x27;, và dangLuu khoá nút trong lúc chạy. Cái còn thiếu thật chỉ là một dòng nói đã gỡ mã nào.</li><li><span class="n n-gi">đề xuất làm theo sẽ HẠI</span> Đề xuất &#x27;Hỏi lại trước khi chạy: Bỏ duyệt sẽ gỡ mã &lt;maChot&gt; khỏi danh mục vật tư. Tiếp tục?&#x27;. Thêm hộp xác nhận ở đây làm màn hình tệ đi, vì ba lẽ. Một: bất đối xứng vô lý — nút &#x27;Duyệt&#x27; ngay cạnh (dòng 441-449) TẠO mã thật trong danh mục mà không hỏi câu nào; bắt phép nghịch đảo phải qua hộp thoại trong khi phép thuận thì không, là dạy người dùng rằng sửa sai đắt hơn làm sai. Hai: đây là màn phân loại chạy theo hàng, một đợt có hàng chục dòng và người duyệt bấm liên tục; chèn confirm() chặn luồng vào nhịp đó đúng kiểu &#x27;hộp xác nhận cho việc nhẹ&#x27; mà chính bản hướng dẫn cảnh báo. Ba: hậu quả nêu trong câu hỏi bị thổi phồng — như đã chứng minh, goMaNeuChuaDung chỉ gỡ được mã source=&#x27;CAP_MA_DA_20260823&#x27; và chưa ai dùng, rồi bấm Duyệt lại là có lại. Phần đề xuất thứ hai của họ (&#x27;sau khi xong hiện dòng báo đã gỡ mã nào&#x27;) mới là thứ nên làm, và làm một mình nó là đủ: dùng dải setLoi sẵn có, ghi &#x27;Đã gỡ mã &lt;maCu&gt; khỏi danh mục&#x27; — backend đã trả sẵn maChot trong phản hồi dòng 169.</li></ol></details><span class="nho"> (bên soát chấm SAI, phản biện sửa lại)</span>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">30</span>
+    <code class="np">frontend/src/app/anh-xa-ncc/page.tsx<span class="dong">:477</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Bỏ duyệt</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onClick→onBoDuyet→luu(tenTrongSheet, [], &#x27;CHO-DUYET&#x27;)→PATCH /api/v1/anh-xa-ncc, ghi vendorCodes rỗng</div>
+    <div class="nv"><b>Vì sao:</b> Tham số thứ hai bị truyền cứng là mảng rỗng, nên nút xoá sạch các mã NCC đã chốt. Với dòng &#x27;cột chào chung&#x27; — thứ phải chọn TAY từng mã trong bảng 40 mã — bấm nhầm một cái là mất hết công chọn, không có nút hoàn tác, không hỏi lại. Nhãn &#x27;Bỏ duyệt&#x27; không hề nói là sẽ xoá mã đã chọn.</div>
+    <div class="dx"><span class="n n-gi">đề xuất này ĐÃ BỊ BÁC</span> Giữ nguyên vendorCodes khi lùi về CHO-DUYET (truyền d.vendorCodes thay vì []); nếu vẫn muốn xoá thì phải hỏi lại với dòng GHÉP có nhiều mã.</div><details class="con"><summary>2 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">đề xuất làm theo sẽ HẠI</span> Đề xuất &#x27;Giữ nguyên vendorCodes khi lùi về CHO-DUYET (truyền d.vendorCodes thay vì [])&#x27; làm theo sẽ KHÔNG có tác dụng gì, mà lại làm mã nguồn nói dối. backend/src/controllers/anhXaNccController.js:89 có đúng một dòng: `if (trangThai !== &#x27;DA-DUYET&#x27;) codes = [];` — máy chủ dọn sạch mảng mã TRƯỚC khi ghi, bất kể phía giao diện gửi lên cái gì. Sửa theo đề xuất thì lời gọi trông như đang bảo toàn mã, người đọc mã sau này tin là đã giữ, còn cột vendor_codes trong da_anh_xa_ncc vẫn về rỗng y như cũ. Đây là &#x27;sửa xong vẫn hỏng nhưng hết ai nghi ngờ&#x27; — tệ hơn để nguyên. Chưa kể việc dọn mã là CÓ CHỦ Ý, không phải sơ suất: dòng 90-92 ngay dưới chặn `DA-DUYET &amp;&amp; codes.length === 0` với thông báo &#x27;Duyệt thì phải chọn ít nhất một mã NCC&#x27;, tức bất biến của bảng là mã chốt chỉ tồn tại cùng trạng thái đã duyệt. Muốn giữ mã đã chọn thì phải đổi bất biến ở máy chủ (ví dụ thêm cột nháp), không phải đổi một tham số ở giao diện.</li><li><span class="n n-gi">xếp nhầm mức</span> Chấm SAI vì &#x27;Nhãn Bỏ duyệt không hề nói là sẽ xoá mã đã chọn&#x27;. Nhưng như chứng minh ở mục trên, xoá mã chốt CHÍNH LÀ nội dung của việc bỏ duyệt trong lược đồ này: anhXaNccController.js:90-92 không cho phép tồn tại dòng DA-DUYET mà rỗng mã, nên cũng không có khái niệm dòng CHO-DUYET còn giữ mã chốt. Nhãn &#x27;Bỏ duyệt&#x27; mô tả đúng việc nó làm — huỷ lượt duyệt — chứ không làm khác nhãn, không gọi sai API, không phá dữ liệu ngoài phạm vi lượt duyệt đó (ứng viên gợi ý trong cột ung_vien không bị đụng, dòng quay lại đúng chỗ nó đứng trước khi duyệt). Nút cũng có disabled={dangLuu} chống bấm đúp và luu() nạp lại bảng nên hàng đổi thấy được. Vấn đề thật hẹp hơn nhiều so với mức SAI: với riêng dòng GHÉP (&#x27;cột chào chung&#x27;) mà người dùng đã bấm tay nhiều mã từ bảng 40 mã, mất lựa chọn đó là mất công thật và không hoàn tác được — chỗ đó đáng một câu hỏi lại hoặc một dòng báo &#x27;đã gỡ N mã&#x27;. Dòng DON một mã thì chọn lại chỉ mất một cú bấm.</li></ol></details><span class="nho"> (bên soát chấm SAI, phản biện sửa lại)</span>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">31</span>
+    <code class="np">frontend/src/app/lam-ro-ky-thuat/page.tsx<span class="dong">:607</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Tạo RFQ (x/y SKU sẵn sàng)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> thẻ &lt;a href=&quot;/bao-gia?prId=…&quot;&gt; — nạp lại cả trang sang màn Yêu cầu &amp; Báo giá</div>
+    <div class="nv"><b>Vì sao:</b> app/bao-gia/page.tsx chỉ đọc searchParams &#x27;tab&#x27; (dòng 45 và 98), KHÔNG đọc &#x27;prId&#x27;. Tham số rơi vào hư không: nút hứa tạo RFQ cho đúng phiếu đang mở (còn in ra x/y SKU của phiếu đó) nhưng thả người dùng vào danh sách hỏi giá chung của toàn hệ thống, phải tự dò lại phiếu. Thêm nữa dùng &lt;a&gt; thay &lt;Link&gt; nên mất trạng thái, nạp lại toàn bộ ứng dụng.</div>
+    <div class="dx">Cho /bao-gia đọc prId và lọc sẵn theo phiếu; đổi &lt;a&gt; thành &lt;Link&gt;. Nếu không định lọc thì bỏ tham số và đổi nhãn thành &#x27;Sang bước 2 — Hỏi giá&#x27;.</div><details class="con"><summary>1 lần bị phản biện bác</summary><ol class="cl"><li><span class="n n-gi">xếp nhầm mức</span> Chấm SAI với hình ảnh &#x27;thả người dùng vào danh sách hỏi giá chung của toàn hệ thống, phải tự dò lại phiếu&#x27;. Phần dữ kiện đúng — app/bao-gia/page.tsx chỉ đọc searchParams &#x27;tab&#x27; ở dòng 45 và 98, prId rơi vào hư không, tôi grep lại xác nhận không có chỗ nào khác đọc prId. Nhưng suy ra mức SAI thì quá tay. Tab mặc định của /bao-gia là &#x27;can-hoi-gia&#x27; (dòng 40 và 45), và chú thích dòng 38-39 ghi rõ đó là &#x27;tab đi ĐÚNG CHIỀU (nhu cầu → hỏi giá) ... việc đầu quy trình&#x27; — tức nút đổ người dùng vào đúng bảng cần-hỏi-giá của bước 2, chỗ để tạo RFQ, chứ không phải danh sách đợt báo giá đã nhận. Không gọi sai API (nó không gọi API nào), không phá dữ liệu, không làm khác nhãn về bản chất — chỉ đánh rơi bộ lọc theo phiếu. Đó đúng nghĩa là thiếu chứ không sai. Phần đề xuất (cho /bao-gia đọc prId, đổi &lt;a&gt; thành &lt;Link&gt;) thì tốt, giữ nguyên.</li></ol></details><span class="nho"> (bên soát chấm SAI, phản biện sửa lại)</span>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">32</span>
+    <code class="np">frontend/src/app/lam-ro-ky-thuat/page.tsx<span class="dong">:162</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Duyệt (chuyển đổi vật tư) — trong ngăn kéo</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleStatusChange(&#x27;APPROVED&#x27;)→updateTechThreadStatus→PATCH /api/v1/tech-comments/&lt;prDetailId&gt;/status→đổi threadStatus, rồi onUpdated() nạp lại</div>
+    <div class="nv"><b>Vì sao:</b> Khối catch ở dòng 108-110 rỗng, chỉ có chữ &#x27;// ignore&#x27;. Gọi hỏng thì không toast, không dải đỏ, không đổi gì trên màn — người duyệt bấm xong tưởng đã duyệt trong khi máy chủ chưa ghi. Thành công cũng không có lời xác nhận, chỉ có huy hiệu trạng thái tự đổi.</div>
+    <div class="dx">Bắt lỗi và hiện toast; khoá nút trong lúc chờ để không bấm hai lần.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">33</span>
+    <code class="np">frontend/src/app/lam-ro-ky-thuat/page.tsx<span class="dong">:166</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Từ chối (chuyển đổi vật tư) — trong ngăn kéo</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleStatusChange(&#x27;REJECTED&#x27;)→PATCH /api/v1/tech-comments/&lt;prDetailId&gt;/status</div>
+    <div class="nv"><b>Vì sao:</b> Cùng khối catch rỗng ở dòng 108-110: hỏng thì im lặng hoàn toàn.</div>
+    <div class="dx">Bắt lỗi và hiện toast; khoá nút trong lúc chờ.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">34</span>
+    <code class="np">frontend/src/app/lam-ro-ky-thuat/page.tsx<span class="dong">:347</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Duyệt / Từ chối trên thẻ SKU</div>
+    <div class="nl"><b>Nó làm gì thật:</b> onQuickStatus→handleQuickStatus (dòng 564)→updateTechThreadStatus→PATCH /api/v1/tech-comments/&lt;prDetailId&gt;/status→load() lại cả danh sách</div>
+    <div class="nv"><b>Vì sao:</b> catch rỗng ở dòng 568-570, y hệt trong ngăn kéo. Hai nút này nằm ngay trên thẻ, dễ bấm nhất, mà hỏng thì không một chữ báo.</div>
+    <div class="dx">Bắt lỗi và hiện toast; khoá nút trong lúc gọi.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">35</span>
+    <code class="np">frontend/src/app/lam-ro-ky-thuat/page.tsx<span class="dong">:250</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Gửi (trao đổi trong ngăn kéo)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleSubmit→addTechComment(prDetailId,{content,commentType,threadStatus})→POST /api/v1/tech-comments→thêm bình luận, có thể đổi luôn trạng thái luồng</div>
+    <div class="nv"><b>Vì sao:</b> catch rỗng ở dòng 102-104. Nút đã khoá đúng khi chưa gõ gì và khi đang gửi (đổi nhãn &#x27;Đang gửi...&#x27;), nhưng gửi hỏng thì nội dung nằm im, không có lời giải thích — người dùng bấm lại nhiều lần. So sánh: biểu mẫu &#x27;Gửi yêu cầu&#x27; ở dòng 518 của cùng tệp làm đúng, có dải đỏ báo lỗi.</div>
+    <div class="dx">Bổ sung ô báo lỗi giống dòng 511-513 của chính tệp này.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">36</span>
+    <code class="np">frontend/src/app/anh-xa-ncc/page.tsx<span class="dong">:195</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Duyệt nhanh các dòng chắc chắn</div>
+    <div class="nl"><b>Nó làm gì thật:</b> duyetHangLoat()→POST /api/v1/anh-xa-ncc/duyet-hang-loat {nguong:92}→chốt vendorCode cho các dòng đạt ngưỡng, rồi nạp lại bảng</div>
+    <div class="nv"><b>Vì sao:</b> Máy chủ trả về r.soDuyet và cả danh sách chi tiết, nhưng mã chỉ dùng nó để báo khi soDuyet===0; duyệt trót lọt 40 dòng thì KHÔNG có câu nào nói đã duyệt bao nhiêu — chỉ có mấy con số ở thẻ đếm tự nhảy. Với một nút ghi hàng loạt, người bấm cần biết nó vừa động vào bao nhiêu dòng. Nút có khoá khi đang chạy và khi không còn dòng chờ duyệt nên phần đó ổn.</div>
+    <div class="dx">Hiện luôn kết quả: &#x27;Đã duyệt N dòng&#x27; (dùng dải note sẵn có ở dòng 252).</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">37</span>
+    <code class="np">frontend/src/app/cap-ma/page.tsx<span class="dong">:205</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Duyệt hết nhóm tin cao (N)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> duyetHet()→POST /api/v1/cap-ma/duyet-hang-loat→ghi mã vào bảng &quot;MatCode&quot; rồi chốt trạng thái DA-DUYET cho từng dòng, sau đó nạp lại</div>
+    <div class="nv"><b>Vì sao:</b> Chỉ báo khi có dòng bị bỏ qua; duyệt sạch thì setLoi(null), không một chữ nào. Đây là nút TẠO MÃ THẬT trong danh mục đã khoá cho hàng chục dòng một lúc — im lặng sau khi chạy là thiếu. Điểm cộng: nút có khoá khi đang chạy và khi soChac===0, nhãn in sẵn số dòng sắp động tới.</div>
+    <div class="dx">Luôn báo kết quả &#x27;Đã duyệt N mã&#x27; kể cả khi không bỏ qua dòng nào.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">38</span>
+    <code class="np">frontend/src/app/vendors/page.tsx<span class="dong">:224</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn">Dựng từ dữ liệu</div>
+    <div class="nl"><b>Nó làm gì thật:</b> handleSeed→hỏi lại→POST /api/v1/vendor-master/seed→backend vendorController.js:153 quét ContractDetail + BidQuoteVendor, tạo bản ghi Vendor cho tên chưa có→load() lại</div>
+    <div class="nv"><b>Vì sao:</b> Không có trạng thái bận: nút không khoá, nhãn không đổi, trong khi lời gọi đặt hạn chờ tới 60 giây (lib/api.ts:1310). Người dùng ngồi nhìn màn hình đứng im rồi bấm tiếp. (Bấm đúp KHÔNG sinh trùng — backend bỏ qua tên đã có — nên đây là thiếu phản hồi chứ không phải hỏng dữ liệu.) Hỏi lại và toast kết quả thì có đủ.</div>
+    <div class="dx">Thêm cờ đang chạy, khoá nút và đổi nhãn thành &#x27;Đang dựng…&#x27; như nút Lưu ở dòng 685.</div>
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">39</span>
+    <code class="np">app/warehouse/page.tsx<span class="dong">:555</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn"><span class="n n-tim">phản biện tìm thêm</span> (phản biện tìm thêm)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Nút &#x27;Thêm QC&#x27; (dòng 555-563, onClick={() =&gt; setShowInspForm(a.id)}) KHÔNG được chấm, dù nó mới là thủ phạm chính của chính cái lỗi mà người kia gán cho nút &#x27;Huỷ&#x27; ở dòng 710. Rò rỉ inspForm xảy ra KHÔNG CẦN bấm Huỷ: expandedId (dòng 73) chỉ giữ MỘT id, nên mở dòng B là dòng A tự thu lại và form tự biến mất — inspForm vẫn nguyên số liệu của lô A. Bấm &#x27;Thêm QC&#x27; ở lô B là form hiện lên đã điền sẵn số báo cáo, SL kiểm, SL đạt của lô A; bấm &#x27;Lưu QC&#x27; là ghi thẳng số lô A sang lô B. Chấm nút Huỷ mà bỏ nút mở form là vá nửa đường: sửa xong Huỷ thì đường rò qua thu-gọn-dòng vẫn còn. Đề xuất: setInspForm về mặc định ngay trong onClick của &#x27;Thêm QC&#x27; (đây mới là chỗ bắt buộc), Huỷ chỉ là chỗ vá thêm.</div>
+    <div class="nv"><b>Vì sao:</b> Nút &#x27;Thêm QC&#x27; (dòng 555-563, onClick={() =&gt; setShowInspForm(a.id)}) KHÔNG được chấm, dù nó mới là thủ phạm chính của chính cái lỗi mà người kia gán cho nút &#x27;Huỷ&#x27; ở dòng 710. Rò rỉ inspForm xảy ra KHÔNG CẦN bấm Huỷ: expandedId (dòng 73) chỉ giữ MỘT id, nên mở dòng B là dòng A tự thu lại và form tự biến mất — inspForm vẫn nguyên số liệu của lô A. Bấm &#x27;Thêm QC&#x27; ở lô B là form hiện lên đã điền sẵn số báo cáo, SL kiểm, SL đạt của lô A; bấm &#x27;Lưu QC&#x27; là ghi thẳng số lô A sang lô B. Chấm nút Huỷ mà bỏ nút mở form là vá nửa đường: sửa xong Huỷ thì đường rò qua thu-gọn-dòng vẫn còn. Đề xuất: setInspForm về mặc định ngay trong onClick của &#x27;Thêm QC&#x27; (đây mới là chỗ bắt buộc), Huỷ chỉ là chỗ vá thêm.</div>
+    
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">40</span>
+    <code class="np">frontend/src/components/ImportRfqBatchModal.tsx<span class="dong">:222</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn"><span class="n n-tim">phản biện tìm thêm</span> (phản biện tìm thêm)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Đúng cái vòng &#x27;sửa file rồi chọn lại&#x27; mà người kia mô tả thì hỏng thật, nhưng hỏng ở chỗ khác — ở ô chọn tệp, không ở nút Import. Ô input file này không bao giờ trả value về rỗng. Sửa file trong Excel, lưu đè cùng đường dẫn, rồi bấm ô Bước 2 chọn lại đúng tệp đó: value của input không đổi nên sự kiện change không bắn, handleFile không chạy, result cũ vẫn treo, nút Import vẫn ẩn — bấm mà như không bấm. Kéo thả thì thoát được (onDrop gọi thẳng handleFile). Chính kho mã này đã biết mẫu chống: 6 chỗ khác reset value ngay trong onChange hoặc qua ref — bao-gia/page.tsx:477, thanh-toan/page.tsx:591, TrangVatTu.tsx:199, UpdateProcurementModal.tsx:175, hang-muc-che-tao/page.tsx:230, usePRData.ts:88. Bổ sung e.target.value = &#x27;&#x27; sau khi đọc file.</div>
+    <div class="nv"><b>Vì sao:</b> Đúng cái vòng &#x27;sửa file rồi chọn lại&#x27; mà người kia mô tả thì hỏng thật, nhưng hỏng ở chỗ khác — ở ô chọn tệp, không ở nút Import. Ô input file này không bao giờ trả value về rỗng. Sửa file trong Excel, lưu đè cùng đường dẫn, rồi bấm ô Bước 2 chọn lại đúng tệp đó: value của input không đổi nên sự kiện change không bắn, handleFile không chạy, result cũ vẫn treo, nút Import vẫn ẩn — bấm mà như không bấm. Kéo thả thì thoát được (onDrop gọi thẳng handleFile). Chính kho mã này đã biết mẫu chống: 6 chỗ khác reset value ngay trong onChange hoặc qua ref — bao-gia/page.tsx:477, thanh-toan/page.tsx:591, TrangVatTu.tsx:199, UpdateProcurementModal.tsx:175, hang-muc-che-tao/page.tsx:230, usePRData.ts:88. Bổ sung e.target.value = &#x27;&#x27; sau khi đọc file.</div>
+    
+  </div>
+</article>
+<article class="nut">
+  <header class="nh"><span class="stt">41</span>
+    <code class="np">frontend/src/components/EnterVendorQuoteModal.tsx<span class="dong">:283</span></code>
+    <span class="n n-lam ml">THIẾU</span></header>
+  <div class="nb">
+    <div class="nn"><span class="n n-tim">phản biện tìm thêm</span> (phản biện tìm thêm)</div>
+    <div class="nl"><b>Nó làm gì thật:</b> Cùng lỗ hổng như ImportRfqBatchModal:222 và nó vô hiệu hoá đúng hai nút người kia đã chấm ở tệp này. &#x27;Chọn file khác&#x27; (dòng 313) và dấu X (dòng 352) chỉ setPreview(null) để ô kéo-thả hiện lại; nhưng input ở dòng 280-284 không reset value, nên chọn lại đúng tệp vừa sửa thì change không bắn, handleFile không chạy, màn hình đứng im ở ô kéo-thả. Người dùng bấm hai nút ấy chính là để nạp lại một tệp — thao tác hay gặp nhất sau khi sửa cột đơn giá trong file NCC gửi thiếu. Bổ sung reset value theo đúng mẫu đã dùng ở 6 chỗ khác trong kho mã.</div>
+    <div class="nv"><b>Vì sao:</b> Cùng lỗ hổng như ImportRfqBatchModal:222 và nó vô hiệu hoá đúng hai nút người kia đã chấm ở tệp này. &#x27;Chọn file khác&#x27; (dòng 313) và dấu X (dòng 352) chỉ setPreview(null) để ô kéo-thả hiện lại; nhưng input ở dòng 280-284 không reset value, nên chọn lại đúng tệp vừa sửa thì change không bắn, handleFile không chạy, màn hình đứng im ở ô kéo-thả. Người dùng bấm hai nút ấy chính là để nạp lại một tệp — thao tác hay gặp nhất sau khi sửa cột đơn giá trong file NCC gửi thiếu. Bổ sung reset value theo đúng mẫu đã dùng ở 6 chỗ khác trong kho mã.</div>
+    
+  </div>
+</article></div>
+
+<h2><span class="stt">04</span> Tệp nào nhiều việc nhất</h2>
+<div class="cuon">
+<table><thead><tr><th>Tệp</th><th class="c">Số nút cần đụng</th></tr></thead>
+<tbody><tr><td class="ma">app/warehouse/page.tsx</td><td class="c num">6</td></tr><tr><td class="ma">components/mua-hang/TrangVatTu.tsx</td><td class="c num">6</td></tr><tr><td class="ma">frontend/src/app/duyet/page.tsx</td><td class="c num">5</td></tr><tr><td class="ma">frontend/src/app/lam-ro-ky-thuat/page.tsx</td><td class="c num">5</td></tr><tr><td class="ma">frontend/src/components/pr-tracker/FabAllocationModal.tsx</td><td class="c num">5</td></tr><tr><td class="ma">frontend/src/components/EnterVendorQuoteModal.tsx</td><td class="c num">4</td></tr><tr><td class="ma">frontend/src/components/pr-tracker/PRTable.tsx</td><td class="c num">4</td></tr><tr><td class="ma">frontend/src/components/layout/TopNav.tsx</td><td class="c num">3</td></tr><tr><td class="ma">app/kiem-tra-ton-kho/page.tsx</td><td class="c num">2</td></tr><tr><td class="ma">app/hang-muc-che-tao/page.tsx</td><td class="c num">2</td></tr><tr><td class="ma">app/phan-bo-che-tao/page.tsx</td><td class="c num">2</td></tr><tr><td class="ma">frontend/src/app/bao-gia/page.tsx</td><td class="c num">2</td></tr></tbody></table>
+</div>
+
+<h2><span class="stt">05</span> Đã làm rồi trong hôm nay</h2>
+<ul class="ds">
+  <li><b>Bốn nút không có <code>onClick</code></b> — chuông <code>notifications</code> nối vào
+  <code>/alerts</code>, bánh răng <code>settings</code> nối vào <code>/settings</code>;
+  dấu hỏi <code>help</code> <b>GỠ HẲN</b> vì nó ngụ ý <code>/support</code> mà trang đó không
+  tồn tại; <code>attach_file</code> ở nhật ký làm rõ <b>GỠ HẲN</b> vì chưa có chỗ lưu tệp.</li>
+  <li><b>Nút "Tiến độ mua hàng"</b> hoá ra KHÔNG chết — nó mở bằng rê chuột qua thẻ cha.
+  Đã thêm <code>onClick</code> để bàn phím cũng tới được.</li>
+  <li><b>Năm nút <code>disabled</code></b> được thêm câu giải thích: /duyet "Chạy chọn tự động",
+  CreateRfqModal, FabAllocationModal, UpdateProcurementModal, EnterVendorQuoteModal.</li>
+</ul>
+
+<h2><span class="stt">06</span> Chỗ chưa chắc</h2>
+<ul class="ds">
+  <li><b>Chưa bấm thử nút nào trên trình duyệt.</b> Toàn bộ bảng này lần theo mã nguồn.
+  Nút nào kết luận "gọi API X" là đọc ra từ mã, chưa phải nhìn thấy lời gọi đó chạy.</li>
+  <li><b>Sáu màn hình quy trình đang 0 dòng dữ liệu</b>, nên nhiều nút trên đó chưa từng
+  được bấm trong đời thật. Không nút nào bị chấm VÔ DỤNG chỉ vì lý do này — nhưng cũng
+  không nút nào được chứng minh là chạy đúng.</li>
+  <li><b>Số nút đếm được là 280</b>, nhiều hơn 244 thẻ <code>&lt;button&gt;</code> ban đầu vì
+  có cả <code>&lt;Link&gt;</code> đóng vai nút và nút dựng trong vòng lặp.</li>
+</ul>
+
+<footer>
+  <span>Soát logic nút bấm — phần mềm Vật tư</span>
+  <span>IBSHI · 26/08/2026</span>
+  <span>Lượt này không sửa mã nguồn</span>
+</footer>
+
+</div>
