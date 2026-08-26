@@ -14,6 +14,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { fetchMaterialCatalog, type MaterialCatalogRow } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
 import { LocNhomVatTu } from '@/components/LocNhomVatTu';
+import { useSoiBang } from '@/hooks/useSoiBang';
 
 const fmtNum = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
@@ -34,6 +35,7 @@ export default function InventoryPage() {
   const [search, setSearch] = useState('');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [nhomConFilter, setNhomConFilter] = useState<string>('all');
+  const soi = useSoiBang({ keDoc: true, soc: false });
   // Lỗi của lượt NẠP danh mục — chỉ gán trong catch của nap(), không gán ở đâu khác.
   const [loi, setLoi] = useState<string | null>(null);
 
@@ -185,34 +187,37 @@ export default function InventoryPage() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px] border-collapse">
+          {/* 26/08/2026 — bật bộ làm rõ hàng/cột/ô. Bấm một ô là ô đó, hàng đó và
+              cột đó cùng nổi lên; Escape bỏ chọn. Sọc dòng để TẮT ở đây vì bảng có
+              995 dòng, sọc thêm là rối. */}
+          <table className={`w-full text-[11px] border-collapse ${soi.lopBang}`}>
             <thead className="bg-[#1B365D] text-white">
               <tr>
-                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider w-10">
+                <th {...soi.thuocTinhCot(0)} className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider w-10">
                   #
                 </th>
-                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(1)} className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Mã VT
                 </th>
-                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(2)} className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Tên vật tư
                 </th>
-                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(3)} className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Quy cách
                 </th>
-                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(4)} className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Mác
                 </th>
-                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(5)} className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   ĐVT
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(6)} className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   Đ.Trọng (kg)
                 </th>
-                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(7)} className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Nhóm
                 </th>
-                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
+                <th {...soi.thuocTinhCot(8)} className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Nhóm con
                 </th>
               </tr>
@@ -241,10 +246,11 @@ export default function InventoryPage() {
               {filtered.map((c, idx) => (
                 <tr
                   key={c.itemCode}
+                  {...soi.thuocTinhDong(idx)}
                   className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                 >
-                  <td className="px-3 py-2 text-center text-slate-400 font-mono">{idx + 1}</td>
-                  <td className="px-3 py-2 font-mono font-bold text-[#1B365D]">
+                  <td {...soi.thuocTinhO(idx, 0)} className="px-3 py-2 text-center text-slate-400 font-mono">{idx + 1}</td>
+                  <td {...soi.thuocTinhO(idx, 1)} className="px-3 py-2 font-mono font-bold text-[#1B365D]">
                     {/* 26/08/2026 — bấm mã là xem được lịch sử mua của chính mã đó. */}
                     <Link
                       href={`/lich-su-mua-hang?itemCodes=${encodeURIComponent(c.itemCode)}`}
@@ -254,18 +260,18 @@ export default function InventoryPage() {
                       {c.itemCode}
                     </Link>
                   </td>
-                  <td className="px-3 py-2 text-slate-700">{c.itemName}</td>
-                  <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
+                  <td {...soi.thuocTinhO(idx, 2)} className="px-3 py-2 text-slate-700">{c.itemName}</td>
+                  <td {...soi.thuocTinhO(idx, 3)} className="px-3 py-2 font-mono text-[11px] text-slate-500">
                     {c.profile || '—'}
                   </td>
-                  <td className="px-3 py-2 font-mono text-[11px] font-bold text-[#1B365D]">
+                  <td {...soi.thuocTinhO(idx, 4)} className="px-3 py-2 font-mono text-[11px] font-bold text-[#1B365D]">
                     {c.grade || '—'}
                   </td>
-                  <td className="px-3 py-2 text-center text-slate-500">{c.uom}</td>
-                  <td className="px-3 py-2 text-right font-mono text-slate-500">
+                  <td {...soi.thuocTinhO(idx, 5)} className="px-3 py-2 text-center text-slate-500">{c.uom}</td>
+                  <td {...soi.thuocTinhO(idx, 6)} className="px-3 py-2 text-right font-mono text-slate-500">
                     {c.unitWeight ? fmtNum(c.unitWeight) : '—'}
                   </td>
-                  <td className="px-3 py-2 text-center">
+                  <td {...soi.thuocTinhO(idx, 7)} className="px-3 py-2 text-center">
                     {c.materialGroupCode && (
                       <span
                         className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${
@@ -276,7 +282,7 @@ export default function InventoryPage() {
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-center text-[11px] text-slate-500 font-mono">
+                  <td {...soi.thuocTinhO(idx, 8)} className="px-3 py-2 text-center text-[11px] text-slate-500 font-mono">
                     {c.materialSubGroupCode || '—'}
                   </td>
                 </tr>

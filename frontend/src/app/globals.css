@@ -508,6 +508,55 @@
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
   /* ─── Bảng dữ liệu ────────────────────────────────────────────────────── */
+  /* ═══ 26/08/2026 — LÀM RÕ HÀNG / CỘT / Ô ĐANG XEM ═══════════════════════
+     Đo trước khi làm, trên 14 bảng có bày danh mục vật tư:
+        kẻ dọc phân cột 3/14 · sọc dòng chẵn–lẻ 0/14
+        tô sáng DÒNG đang chọn 2/14 · tô sáng Ô đang chọn 2/14
+     Bốn mức dưới đây CÓ THỂ BẬT CÙNG LÚC, nên phải phân được thứ bậc đậm nhạt.
+     Thứ tự từ nhạt tới đậm: rê chuột → cột → dòng → ô.
+     Ô đang chọn dùng VIỀN chứ không chỉ đổi nền — màu không được là dấu hiệu duy
+     nhất, người phân biệt màu kém vẫn phải tìm ra ô mình đang đứng. */
+  .tbl--ke-doc tbody td:not(:last-child),
+  .tbl--ke-doc thead th:not(:last-child) {
+    border-right: var(--border-w) solid var(--color-border);
+  }
+
+  /* Sọc dòng — RẤT nhạt và tắt được. /mua-hang có 997 dòng × 22 cột, sọc đậm là rối. */
+  .tbl--soc tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--color-border) 14%, transparent); }
+
+  /* 1. rê chuột — nhạt nhất */
+  .tbl--soi tbody tr:hover > td { background: color-mix(in srgb, var(--color-brand) 5%, transparent); }
+  /* 2. cột đang xem — nền suốt chiều cao cột */
+  .tbl--soi td[data-cot-xem='1'], .tbl--soi th[data-cot-xem='1'] {
+    background: color-mix(in srgb, var(--color-brand) 8%, transparent);
+  }
+  /* 3. dòng đang xem — đậm hơn cột, thêm vạch màu ở mép trái */
+  .tbl--soi tbody tr[data-dong-xem='1'] > td {
+    background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+  }
+  .tbl--soi tbody tr[data-dong-xem='1'] > td:first-child {
+    box-shadow: inset 3px 0 0 0 var(--color-brand);
+  }
+  /* 4. Ô đang xem — đậm nhất, CÓ VIỀN. Đây là thứ mắt phải tìm thấy trước. */
+  .tbl--soi td[data-o-xem='1'] {
+    background: color-mix(in srgb, var(--color-brand) 20%, transparent) !important;
+    box-shadow: inset 0 0 0 2px var(--color-brand);
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Ô GHIM phải đổi màu THEO dòng. Ba bảng lớn nhất đều ghim cột trái (mua-hang 5,
+     theo-doi 4, bao-gia 4); ô ghim có nền riêng để che chữ khi cuộn, nên nếu không
+     xử lý thì kéo ngang sẽ thấy MỘT HÀNG HAI MÀU — trông như hỏng. */
+  .tbl--soi tbody tr[data-dong-xem='1'] > td.sticky,
+  .tbl--soi tbody tr:hover > td.sticky {
+    background: color-mix(in srgb, var(--color-brand) 12%, var(--color-surface-container-lowest));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tbl--soi td { transition: background-color .1s; }
+  }
+
   .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-caption); }
   .tbl thead th {
     position: sticky;
