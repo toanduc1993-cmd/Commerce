@@ -487,6 +487,24 @@
     border-color: var(--color-brand);
     color: var(--color-brand-fg);
   }
+  /* 26/08/2026 — ba biến thể chip cho bộ lọc nhóm vật tư.
+     Chip nhóm RỖNG vẫn hiện (anh Hưng chốt: khai bảy nhóm, hiện hết) nhưng không
+     bấm được. Phải nhìn ra ngay là "có nhóm này nhưng chưa có hàng", chứ không
+     phải "nút hỏng" — nên giữ viền, chỉ làm nhạt chữ và bỏ con trỏ tay. */
+  .chip__dem {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    opacity: .75;
+    font-size: .92em;
+  }
+  .chip--rong {
+    opacity: .5;
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+  .chip--rong:hover { border-color: var(--color-border-strong); color: var(--color-muted); }
+  .chip--nho { height: calc(var(--control-sm) - 4px); font-size: calc(var(--text-caption) - 1px); }
+
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
   /* ─── Bảng dữ liệu ────────────────────────────────────────────────────── */

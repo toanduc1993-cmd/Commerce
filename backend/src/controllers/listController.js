@@ -298,6 +298,61 @@ async function listInventory(req, res, next) {
  * GET /api/v1/material-catalog
  * Danh mục master vật tư (aggregate từ PrDetail — distinct itemCode)
  */
+/**
+ * GET /api/v1/material-groups — bảy nhóm vật tư, kèm số dòng PR đang thuộc mỗi nhóm.
+ *
+ * 26/08/2026 — trước đây màn hình tự dựng danh sách nhóm từ chính dữ liệu đang bày,
+ * nên nhóm nào chưa có dòng nào thì biến mất khỏi bộ lọc. Anh Hưng chốt: khai đủ bảy
+ * nhóm và HIỆN HẾT cả bảy, kể cả nhóm đang 0 dòng — để nhìn là biết phần mềm phân
+ * theo những nhóm nào, không phải đoán từ dữ liệu hôm nay có gì.
+ *
+ * `letter` là chữ cái mà PR dự án 090 dùng ở hàng phân đoạn (A/B/C). Nhóm nào 090
+ * chưa dùng thì để trống — trống nghĩa là "PR chưa có phân đoạn đó", không phải lỗi.
+ */
+async function listMaterialGroups(req, res, next) {
+  try {
+    const { projectCode } = req.query;
+    const groups = await prisma.materialGroup.findMany({
+      orderBy: { sortOrder: 'asc' },
+      include: { subGroups: { orderBy: { sortOrder: 'asc' } } },
+    });
+
+    const where = {};
+    if (projectCode) where.pr = { project: { code: projectCode } };
+    const dem = await prisma.prDetail.groupBy({
+      by: ['materialGroupCode'],
+      where,
+      _count: { id: true },
+    });
+    const demCon = await prisma.prDetail.groupBy({
+      by: ['materialSubGroupCode'],
+      where,
+      _count: { id: true },
+    });
+    const mDem = new Map(dem.map((g) => [g.materialGroupCode, g._count.id]));
+    const mCon = new Map(demCon.map((g) => [g.materialSubGroupCode, g._count.id]));
+
+    res.json({
+      success: true,
+      data: groups.map((g) => ({
+        code: g.code,
+        name: g.name,
+        nameEn: g.nameEn,
+        letter: g.letter,
+        sortOrder: g.sortOrder,
+        itemCount: mDem.get(g.code) || 0,
+        subGroups: (g.subGroups || []).map((s) => ({
+          code: s.code,
+          name: s.name,
+          itemCount: mCon.get(s.code) || 0,
+        })),
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function listMaterialCatalog(req, res, next) {
   try {
     const { groupCode, search } = req.query;
@@ -448,6 +503,7 @@ async function dashboardStats(req, res, next) {
 }
 
 module.exports = {
+  listMaterialGroups,
   listProjects,
   listVendors,
   listPOs,

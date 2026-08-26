@@ -33,6 +33,7 @@ const {
   listGRNs,
   listInventory,
   listMaterialCatalog,
+  listMaterialGroups,
   dashboardStats,
 } = require('../controllers/listController');
 const {
@@ -177,6 +178,8 @@ router.get('/pos', verifyToken, listPOs);
 router.get('/grns', verifyToken, listGRNs);
 router.get('/inventory', verifyToken, listInventory);
 router.get('/material-catalog', verifyToken, listMaterialCatalog);
+// 26/08/2026 — bảy nhóm vật tư, HIỆN HẾT kể cả nhóm 0 dòng (anh Hưng chốt).
+router.get('/material-groups', verifyToken, listMaterialGroups);
 router.get('/dashboard/stats', verifyToken, dashboardStats);
 
 // ─── Module 2/3: Bid Analyses (Báo giá + So sánh) ────────────────────────────

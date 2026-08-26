@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchMaterialCatalog, type MaterialCatalogRow } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { LocNhomVatTu } from '@/components/LocNhomVatTu';
 
 const fmtNum = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
@@ -32,6 +33,7 @@ export default function InventoryPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [groupFilter, setGroupFilter] = useState<string>('all');
+  const [nhomConFilter, setNhomConFilter] = useState<string>('all');
   // Lỗi của lượt NẠP danh mục — chỉ gán trong catch của nap(), không gán ở đâu khác.
   const [loi, setLoi] = useState<string | null>(null);
 
@@ -58,12 +60,22 @@ export default function InventoryPage() {
     void nap();
   }, [router, nap]);
 
-  const groups = Array.from(
-    new Set(catalog.map((c) => c.materialGroupCode).filter(Boolean))
-  ) as string[];
+  /* Đếm theo nhóm trên CHÍNH tập đang bày, để con số trên chip khớp với bảng bên
+     dưới. Không truyền thì thành phần lọc dùng số toàn hệ thống. */
+  const soDemNhom = catalog.reduce<Record<string, number>>((m, c) => {
+    if (c.materialGroupCode) m[c.materialGroupCode] = (m[c.materialGroupCode] || 0) + 1;
+    return m;
+  }, {});
+
+  /* Đổi nhóm gốc thì bỏ nhóm con: giữ lại sẽ lọc ra bảng rỗng vì nhóm con của
+     nhóm cũ không thuộc nhóm mới. */
+  useEffect(() => {
+    setNhomConFilter('all');
+  }, [groupFilter]);
 
   const filtered = catalog.filter((c) => {
     if (groupFilter !== 'all' && c.materialGroupCode !== groupFilter) return false;
+    if (nhomConFilter !== 'all' && c.materialSubGroupCode !== nhomConFilter) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -109,11 +121,12 @@ export default function InventoryPage() {
             },
             {
               label: 'Số nhóm',
-              // 26/08/2026 — thẻ này hiện 0 vì cột nhóm chưa ai nhập (PrDetail
-              // .materialGroupCode rỗng 995/995), không phải vì đếm sai. Nói ra ở
-              // dòng phụ để không ai tưởng phần mềm đếm hỏng.
-              value: groups.length,
-              sub: groups.length === 0 ? 'chưa mã nào được gán nhóm' : 'nhóm vật tư',
+              // 26/08/2026 (sửa lần 2) — cột materialGroupCode nay đã đầy 995/995 sau
+              // khi nạp nhóm từ PR gốc, nên thẻ này đếm được thật. Đếm số nhóm CÓ MẶT
+              // trong tập đang bày, không phải bảy nhóm khai sẵn — con số phải khớp
+              // với số chip sáng ở dải lọc bên dưới.
+              value: Object.keys(soDemNhom).length,
+              sub: 'nhóm có hàng',
               icon: 'category',
               color: '#0d6efd',
             },
@@ -156,35 +169,19 @@ export default function InventoryPage() {
           ))}
         </div>
 
-        {/* Group filter */}
-        <div className="flex items-center gap-1 flex-wrap">
-          <button
-            onClick={() => setGroupFilter('all')}
-            className={`px-2 py-1 rounded text-[11px] font-bold border transition-all ${
-              groupFilter === 'all'
-                ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B365D]'
-            }`}
-          >
-            Tất cả ({catalog.length})
-          </button>
-          {groups.map((g) => {
-            const count = catalog.filter((c) => c.materialGroupCode === g).length;
-            return (
-              <button
-                key={g}
-                onClick={() => setGroupFilter(g)}
-                className={`px-2 py-1 rounded text-[11px] font-bold border transition-all ${
-                  groupFilter === g
-                    ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-[#1B365D]'
-                }`}
-              >
-                {g} ({count})
-              </button>
-            );
-          })}
-        </div>
+        {/* 26/08/2026 — thay dải chip tự dựng bằng LocNhomVatTu dùng chung.
+            Dải cũ dựng danh sách nhóm TỪ CHÍNH dữ liệu đang bày (biến `groups`), nên
+            nhóm nào chưa có dòng nào thì biến mất khỏi bộ lọc — nhìn vào tưởng phần
+            mềm chỉ biết ba nhóm. Anh Hưng chốt hiện đủ bảy. Chip cũng in TÊN TIẾNG
+            VIỆT thay vì mã máy VTC/VPK/VDK. */}
+        <LocNhomVatTu
+          giaTri={groupFilter}
+          onDoi={setGroupFilter}
+          soDem={soDemNhom}
+          hienNhomCon
+          nhomConDangChon={nhomConFilter}
+          onDoiNhomCon={setNhomConFilter}
+        />
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">

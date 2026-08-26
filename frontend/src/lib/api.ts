@@ -566,6 +566,30 @@ async function fetchList<T>(path: string): Promise<T[]> {
 }
 
 export const fetchProjects = () => fetchList<ProjectRow>('/api/v1/projects');
+// ─── Nhóm vật tư (26/08/2026) ────────────────────────────────────────────────
+// Nguồn: bảng MaterialGroup, bảy nhóm. Xem chú thích ở components/LocNhomVatTu.tsx
+// để biết vì sao phải lấy từ API chứ không dựng từ dữ liệu đang bày.
+export interface NhomVatTuCon {
+  code: string;
+  name: string;
+  itemCount: number;
+}
+export interface NhomVatTu {
+  code: string;
+  name: string;
+  nameEn: string | null;
+  /** Chữ cái mà PR dự án 090 dùng ở hàng phân đoạn (A/B/C). Null nếu 090 chưa dùng. */
+  letter: string | null;
+  sortOrder: number;
+  itemCount: number;
+  subGroups: NhomVatTuCon[];
+}
+
+export async function fetchMaterialGroups(projectCode?: string): Promise<NhomVatTu[]> {
+  const qs = projectCode ? `?projectCode=${encodeURIComponent(projectCode)}` : '';
+  return fetchList<NhomVatTu>('/api/v1/material-groups' + qs);
+}
+
 export const fetchVendors = () => fetchList<VendorRow>('/api/v1/vendors');
 export const fetchPOs = (projectCode?: string) =>
   fetchList<PORow>('/api/v1/pos' + (projectCode ? `?projectCode=${projectCode}` : ''));

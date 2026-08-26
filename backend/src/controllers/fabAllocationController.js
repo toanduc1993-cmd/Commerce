@@ -272,7 +272,11 @@ const getProjectFabCategories = async (req, res, next) => {
     const cats = await prisma.fabricationCategory.findMany({
       where: { projectId },
       orderBy: { sortOrder: 'asc' },
-      select: { id: true, code: true, name: true, sortOrder: true },
+      // 26/08/2026 — phải trả cả ghiChu. Thiếu nó thì màn /hang-muc-che-tao mồi ô
+      // sửa bằng hm.ghiChu ?? '' nên ô luôn rỗng; bấm Lưu là gửi ghiChu: null và
+      // chuanHoaHangMuc({ ...cu, ...req.body }) lấy null đè lên — ghi chú đang có
+      // trong cơ sở dữ liệu bị xoá trắng dù người dùng chỉ định sửa tên.
+      select: { id: true, code: true, name: true, sortOrder: true, ghiChu: true },
     });
     res.status(200).json({ success: true, projectId, count: cats.length, categories: cats });
   } catch (error) {
