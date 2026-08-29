@@ -633,6 +633,12 @@ export interface BidOfferRow {
   totalPrice: number;
   deliveryTerm?: string | null;
   remarks?: string | null;
+  /** 27/08/2026 — ba cột nghiệp vụ mang từ da_bao_gia_chi_tiet sang (phương án ③). */
+  priceBasis?: string | null;   // KG · PSC · CIF
+  beforeVat?: boolean | null;
+  tmRank?: number | null;
+  /** EXCEL_SCRAPE · FILE_UPLOAD · MANUAL · CLAUDE_READ · EXCEL_SCRAPE_NGHI_NHAN */
+  qualitySource?: string | null;
   vendor?: { id?: string; vendorName: string; vendorOrder: number };
 }
 
@@ -2046,6 +2052,12 @@ export interface BaoGiaDuAnResponse {
     nghiVan: number;
     ngoaiSo: number;
     daChon: number;
+    /** 27/08/2026 — tách khỏi daChon: chỉ đếm item CÓ TỪ 2 HÃNG chào. Đây mới là
+     *  tử số đặt cạnh soItemSoSanh được; daChon gộp cả item một hãng nên không phải
+     *  tập con của soItemSoSanh. */
+    daChonSoSanh: number;
+    daChonMotHang: number;
+    soDongPr: number;
   };
   buoc: BuocDuAn[];
   dot: DotBaoGia[];

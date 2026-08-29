@@ -24,6 +24,7 @@ import type { PRDetail, ContractDetail, InspectionRecord } from '@/types/procure
 import { ColumnFilter } from '@/components/data-table';
 import type { UseTableFiltersResult } from '@/hooks/useTableFilters';
 import { congTheoTien } from '@/lib/format';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -257,6 +258,10 @@ interface MasterTrackingTableProps {
 
 export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrackingTableProps) {
   // ── Column group visibility state — initializer fn để đảm bảo default collapsed mỗi mount ──
+  // 26/08/2026 — bộ soi hàng/cột/ô. Bảng này 57 cột, phải kéo ngang 2.821px: dò một
+  // dòng từ trái sang phải là lạc. Bản DOM (không qua state React) vì 300 dòng × 57 cột
+  // ≈ 17.000 ô, dựng lại chừng ấy ô mỗi lần rê chuột là treo.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const [colGroupVis, setColGroupVis] = useState<typeof defaultColGroupVis>(() => ({ ...defaultColGroupVis }));
 
   // stable callback — không recreate mỗi render
@@ -326,7 +331,12 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
     <div className="flex flex-col h-full">
       {/* Table area — scroll horizontal + vertical */}
       <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-auto min-h-0">
-        <table className="border-collapse text-[11px]" style={{ minWidth: 'max-content' }}>
+        <table
+          ref={gtSoi}
+          data-soi={maSoi}
+          className={`border-collapse text-[11px] bang-ghim ${lopSoi}`}
+          style={{ minWidth: 'max-content' }}
+        >
           <thead className="sticky top-0 z-30">
             {/* ═══ ROW 1: Group headers ═══ */}
             <tr>
@@ -946,7 +956,9 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     void domTotalVAT;
 
                     return (
-                      <tr key={pr.id} className={`${rowBg} hover:bg-blue-50/30`}>
+                      // `data-d` chỉ đặt ở dòng DỮ LIỆU. Dòng nhóm và dòng tổng có ô
+                      // gộp nên số thứ tự ô lệch cột — đánh dấu vào là tô sai cột.
+                      <tr key={pr.id} data-d={pr.id} className={`${rowBg} hover:bg-blue-50/30`}>
                         {/* Dự án — sticky đầu tiên */}
                         <td
                           className={`${TD_TEXT} sticky z-10 ${rowBg} text-[8px] font-bold text-[#1B365D]`}

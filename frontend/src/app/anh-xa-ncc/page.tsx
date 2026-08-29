@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { maNganDuAn } from '@/lib/duAnHienTai';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 import {
   fetchAnhXaNcc,
   capNhatAnhXaNcc,
@@ -40,6 +41,8 @@ function mauDiem(diem: number) {
 }
 
 export default function AnhXaNccPage() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   // Dự án lấy từ bộ chọn ở thanh menu. Trước 24/08 ghi cứng '095' vì chỉ có
   // một dự án; nay có thêm 25-BRA-I-090 nên ghi cứng là mất một nửa dữ liệu.
   const { project } = useWorkspace();
@@ -333,7 +336,11 @@ export default function AnhXaNccPage() {
       )}
 
       <div className="tbl-wrap max-h-[68vh]">
-        <table className="tbl min-w-max">
+        <table
+          ref={gtSoi}
+          data-soi={maSoi}
+          className={`tbl min-w-max bang-ghim ${lopSoi}`}
+        >
           <thead>
             <tr>
               <th>Tên trong tracker</th>
@@ -348,6 +355,7 @@ export default function AnhXaNccPage() {
             {dongHienThi.map((d) => (
               <Dong
                 key={d.tenTrongSheet}
+                maDong={d.tenTrongSheet}
                 d={d}
                 tenTheoMa={tenTheoMa}
                 dangLuu={dangLuu === d.tenTrongSheet}
@@ -451,6 +459,7 @@ export default function AnhXaNccPage() {
 }
 
 function Dong({
+  maDong,
   d,
   tenTheoMa,
   dangLuu,
@@ -460,6 +469,8 @@ function Dong({
   onNgoaiSo,
   onBoDuyet,
 }: {
+  /** Khoá dòng cho bộ soi hàng/cột/ô — chỉ đặt ở dòng dữ liệu thật. */
+  maDong: string;
   d: DongAnhXaNcc;
   tenTheoMa: Map<string, SoNccItem>;
   dangLuu: boolean;
@@ -472,6 +483,7 @@ function Dong({
   const tt = NHAN_TRANG_THAI[d.trangThai];
   return (
     <tr
+      data-d={maDong}
       className={`${moChonTay ? 'bg-[var(--color-info-soft)]' : ''} ${
         dangLuu ? 'opacity-50' : ''
       }`}

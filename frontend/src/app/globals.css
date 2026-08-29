@@ -49,8 +49,20 @@
   --color-primary-fixed-dim: #aec7f7;
   --color-outline-variant: #c4c6cf;
 
-  --font-headline: 'Manrope', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  /* 28/08/2026 — CHUYỂN SANG PHÔNG HỆ THỐNG MAC (anh Hưng: "đổi sang form Mac
+     nhìn cho đồng bộ"). Trước dùng Manrope + Inter tải từ Google Fonts.
+     Đã kiểm trên máy trước khi đổi, không đoán:
+       · /System/Library/Fonts/SFNS.ttf — San Francisco, phông giao diện của macOS
+       · 1.683 ký tự, ĐỦ TIẾNG VIỆT: nguyên âm hai dấu (ề ữ ỗ ặ ợ) và Đ/đ đều có
+       · có tính năng `tnum` — SỐ THẲNG CỘT, bắt buộc với bảng tiền của phần mềm này
+     Thứ tự dự phòng: -apple-system trước (Safari/WebKit cũ), BlinkMacSystemFont
+     (Chrome trên Mac), rồi system-ui (chuẩn chung). Máy Windows rơi về Segoe UI,
+     Android/Linux về Roboto — mỗi nơi vẫn ra phông bản địa của nó.
+     Bỏ luôn hai lượt tải Google Fonts: trang nhẹ hơn và chạy được khi mất mạng. */
+  --font-headline: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui,
+                   'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui,
+               'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 
   /* ═══════════════════════════════════════════════════════════════════════
    *  UI-1-1 — DESIGN SYSTEM TOKENS (added 2026-05-25 Phase C prep)
@@ -204,6 +216,11 @@
 .text-h2       { font-size: var(--text-h2);   font-weight: 700; line-height: var(--leading-tight); font-family: var(--font-headline); color: var(--color-brand); }
 .text-h1       { font-size: var(--text-h1);   font-weight: 800; line-height: var(--leading-tight); font-family: var(--font-headline); color: var(--color-brand); }
 .text-display  { font-size: var(--text-display); font-weight: 800; line-height: 1; font-family: var(--font-headline); color: var(--color-brand); }
+/* San Francisco tự đổi dáng theo cỡ chữ (optical sizing): cỡ lớn thì nét thanh và
+   chữ sít lại. Trình duyệt làm được phần dáng, nhưng khoảng cách chữ thì phải tự siết
+   mới ra đúng cảm giác app Mac. Càng lớn siết càng nhiều, đúng cách Apple làm. */
+.text-h1, .text-h2, .text-display { letter-spacing: -0.021em; }
+.text-h3                          { letter-spacing: -0.014em; }
 
 /* Sidebar/table group label — replace `text-[9px] font-black uppercase tracking-widest` */
 .label {
@@ -632,4 +649,68 @@
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   26/08/2026 — BỘ SOI BẢNG cho BẢNG LỚN (gắn thẳng vào DOM)
+   Anh Hưng: "Triển khai phần mầu cho bảng nào rồi, anh chưa thấy, cũng không
+   nhận biết được." Đúng: bộ màu cũ mới nối vào /inventory, và nó chỉ hiện SAU
+   khi bấm trúng một ô — không có dấu hiệu nào mời bấm.
+
+   Vì sao bản này KHÔNG dùng thuộc tính data như bản cũ:
+   bảng 1a có 995 dòng × 19 cột ≈ 19.000 ô. Bản cũ giữ toạ độ trong state React,
+   nên mỗi lần rê chuột sang cột khác là dựng lại toàn bộ 19.000 ô. Bản này ghi
+   thẳng vài dòng luật vào MỘT thẻ <style>, React không dựng lại gì cả.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  /* Bốn mức đậm dần: rê chuột → cột → dòng → ô. ĐỤC chứ không trong suốt —
+     ô ghim nằm đè lên nội dung đang cuộn bên dưới, nền trong là chữ lòi qua. */
+  --soi-re:   color-mix(in srgb, var(--color-brand)  5%, var(--color-surface-container-lowest));
+  --soi-cot:  color-mix(in srgb, var(--color-brand)  9%, var(--color-surface-container-lowest));
+  --soi-dong: color-mix(in srgb, var(--color-brand) 14%, var(--color-surface-container-lowest));
+  --soi-o:    color-mix(in srgb, var(--color-brand) 24%, var(--color-surface-container-lowest));
+}
+
+/* Ô trong thân bảng bấm được — con trỏ phải nói ra điều đó, không bắt đọc hướng dẫn.
+   Bảng nào TẮT bấm-chọn (dòng đã có việc riêng khi bấm, ví dụ /vendors mở hồ sơ NCC)
+   thì gắn data-soi-re; con trỏ 'cell' ở đó là hứa một việc bảng không làm. */
+[data-soi]:not([data-soi-re]) tbody tr[data-d] > * { cursor: cell; }
+
+/* ─── VẠCH DỌC CỦA CỘT GHIM ────────────────────────────────────────────────
+   Anh Hưng: "Cột dọc đang kẻ vạch chưa đồng nhất, xem ngay ở Module trang 1a
+   là thấy." Đo trên trình duyệt ngày 26/08/2026, đếm từng điểm ảnh:
+
+     vừa nạp, chưa kéo    → 20/20 dòng CÓ vạch ở cả 5 ranh giới cột ghim
+     sau khi kéo ngang    → 0/20 · 0/20 · 0/20 · 0/20 · 6/20
+     kéo về đúng chỗ cũ   → 0/20 — KHÔNG quay lại
+
+   Vạch NGANG thì 19/19 suốt, không hề mất. Chỉ vạch DỌC trong khối cột ghim
+   chết, và chết vĩnh viễn sau cú kéo đầu tiên.
+
+   Vì sao: bảng đặt border-collapse:collapse, nên đường kẻ thuộc về BẢNG chứ
+   không thuộc về ô. Ô ghim (position:sticky) lại được vẽ ở một lớp riêng, nên
+   khi lớp đó vẽ đè thì đường kẻ chung mất hẳn. Đây là lỗi của Chromium khi
+   trộn hai thứ đó, không phải lỗi khai báo thiếu.
+
+   Cách chữa: KHÔNG dùng viền cho ô ghim nữa. Vẽ bằng bóng đổ bên trong ô —
+   bóng do CHÍNH ô vẽ nên đi theo ô, kéo kiểu gì cũng không rụng.
+   CHỈ vẽ mép phải. Thêm mép dưới là chồng lên vạch ngang đang sống ⇒ thành 2px. */
+.bang-ghim td.sticky,
+.bang-ghim th.sticky {
+  box-shadow: inset -1px 0 0 0 var(--vach-ghim, #cad5e2);
+}
+.bang-ghim thead th.sticky { --vach-ghim: #90a1b9; }   /* đầu bảng đậm hơn, như các cột tĩnh */
+
+/* Chữ xuống dòng để THU HẸP cột, tối đa 4 dòng (anh Hưng chốt 26/08/2026).
+   Cột nào để một dòng thì bề rộng phải chạy theo ô dài nhất trong 995 dòng:
+   đo được Ghi chú 1.035px cho một ô 180 ký tự, Mác vật liệu 423px cho một ô
+   72 ký tự — trong khi 994 ô còn lại chỉ là "SS400". */
+.o-4-dong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

@@ -18,6 +18,7 @@ import {
   type VendorMasterDetail,
 } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const fmtMoney = (v: number) => {
   if (v >= 1e9) return `${(v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`;
@@ -56,6 +57,10 @@ const EMPTY_FORM: Partial<VendorMaster> = {
 };
 
 export default function VendorsPage() {
+  // 26/08/2026 — bộ soi hàng/cột. TẮT bấm-chọn: ở bảng này bấm dòng là mở hồ sơ nhà
+  // cung cấp, bật cả hai thì mỗi lần muốn soi một ô lại bung hộp thoại che mất nó.
+  // Rê chuột vẫn soi cột và soi dòng — phần dò ngang dò dọc vẫn còn nguyên.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon({ bamChon: false });
   const [vendors, setVendors] = useState<VendorMaster[]>([]);
   const [loading, setLoading] = useState(true);
   // Chỉ gán trong catch của load(). Toast tắt sau vài giây, dải này ở lại để
@@ -355,7 +360,12 @@ export default function VendorsPage() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px] border-collapse">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            data-soi-re=""
+            className={`w-full text-[11px] border-collapse bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider w-10">
@@ -411,6 +421,7 @@ export default function VendorsPage() {
               {filtered.map((v, idx) => (
                 <tr
                   key={v.id}
+                  data-d={v.id}
                   onClick={() => openDetail(v)}
                   className={`border-t border-slate-100 hover:bg-blue-50/50 cursor-pointer ${
                     idx % 2 ? 'bg-slate-50/30' : ''

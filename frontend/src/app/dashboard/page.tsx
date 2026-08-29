@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchDashboardStats, type DashboardStats } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const fmtNum = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
 const fmtWeight = (v: number) =>
@@ -53,6 +54,8 @@ const GROUP_NAME: Record<string, string> = {
 };
 
 export default function DashboardPage() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -315,7 +318,11 @@ export default function DashboardPage() {
               </span>
             )}
           </div>
-          <table className="w-full text-[11px]">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            className={`w-full text-[11px] bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-slate-50">
               <tr>
                 <th className="px-4 py-2 text-left text-[11px] font-black uppercase tracking-wider text-slate-500">
@@ -349,7 +356,7 @@ export default function DashboardPage() {
               {stats.groupBreakdown.map((g) => {
                 const pct = (g.requestedWeight / maxGroupWeight) * 100;
                 return (
-                  <tr key={g.groupCode} className="border-t border-slate-100 hover:bg-slate-50">
+                  <tr key={g.groupCode} data-d={g.groupCode} className="border-t border-slate-100 hover:bg-slate-50">
                     <td className="px-4 py-2.5">
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-[#1B365D] text-white">
                         {g.groupCode}

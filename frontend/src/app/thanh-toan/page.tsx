@@ -23,6 +23,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { tomTatTheoTien } from '@/lib/format';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : '—';
@@ -53,6 +54,8 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
 };
 
 function ThanhToanNoiDung() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const router = useRouter();
   const [schedules, setSchedules] = useState<PaymentScheduleRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -422,7 +425,11 @@ function ThanhToanNoiDung() {
 
         {/* Table — y format Excel "Kế hoạch thanh toán" */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px]">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            className={`w-full text-[11px] bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="px-2 py-2 text-center text-[11px] font-black uppercase">STT</th>
@@ -482,6 +489,7 @@ function ThanhToanNoiDung() {
                 return (
                   <tr
                     key={s.id}
+                    data-d={s.id}
                     className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                   >
                     <td className="px-2 py-1.5 text-center font-mono text-slate-400">{idx + 1}</td>

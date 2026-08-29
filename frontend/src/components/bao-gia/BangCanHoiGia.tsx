@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchCanHoiGia, type CanHoiGiaResult, type DongCanHoiGia } from '@/lib/api';
 import { OMaVatTu } from '@/components/OMaVatTu';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const TEN_HO: Record<string, string> = {
   thep_tam: 'Thép tấm', thep_hinh: 'Thép hình', thep_ong: 'Thép ống',
@@ -63,6 +64,8 @@ function ONccDeXuat({ ds }: { ds: DongCanHoiGia['nccDeXuat'] }) {
 }
 
 export function BangCanHoiGia() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const [data, setData] = useState<CanHoiGiaResult | null>(null);
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState<string | null>(null);
@@ -146,7 +149,11 @@ export function BangCanHoiGia() {
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-        <table className="w-full text-caption">
+        <table
+          ref={gtSoi}
+          data-soi={maSoi}
+          className={`w-full text-caption bang-ghim ${lopSoi}`}
+        >
           <thead className="bg-[var(--color-brand,#002046)] text-white">
             <tr>
               {/* 26/08/2026 — GHIM bốn cột đầu. Bảng rộng 1.471px trong khung 958px nên
@@ -168,7 +175,7 @@ export function BangCanHoiGia() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r) => (
-              <tr key={r.id} className="group hover:bg-slate-50">
+              <tr key={r.id} data-d={r.id} className="group hover:bg-slate-50">
                 <td className="px-3 py-1.5 font-mono text-[11px] text-slate-500 whitespace-nowrap sticky left-0 z-10 bg-white group-hover:bg-slate-50">{r.projectCode}</td>
                 <td className="px-3 py-1.5 font-mono text-[11px] whitespace-nowrap sticky left-[88px] z-10 bg-white group-hover:bg-slate-50">{r.itemCode}</td>
                 <td className="px-3 py-1.5 font-mono text-[11px] text-[#1B365D] whitespace-nowrap sticky left-[200px] z-10 bg-white group-hover:bg-slate-50">

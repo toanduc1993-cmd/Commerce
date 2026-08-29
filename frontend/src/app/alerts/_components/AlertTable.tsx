@@ -2,6 +2,7 @@
 
 import { MarkResolvedButton } from './MarkResolvedButton';
 import type { AlertRecord, Severity } from './types';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 interface Props {
   data: AlertRecord[];
@@ -40,6 +41,8 @@ function moTaMaGoc(r: AlertRecord): string {
 }
 
 export function AlertTable({ data, loading, onChanged }: Props) {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   if (loading) {
     return <div className="bg-white border rounded-lg p-6 text-center text-slate-500">Đang tải…</div>;
   }
@@ -58,7 +61,11 @@ export function AlertTable({ data, loading, onChanged }: Props) {
     <div className="bg-white border rounded-lg overflow-hidden">
       {/* Desktop table */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-meta">
+        <table
+          ref={gtSoi}
+          data-soi={maSoi}
+          className={`w-full text-meta bang-ghim ${lopSoi}`}
+        >
           <thead className="bg-slate-50 text-slate-600">
             <tr>
               <th className="px-3 py-2 text-left">Khoá chuẩn</th>
@@ -75,6 +82,7 @@ export function AlertTable({ data, loading, onChanged }: Props) {
             {data.map((r) => (
               <tr
                 key={r.canonical_key}
+                data-d={r.canonical_key}
                 className={`border-t ${r.resolved ? 'bg-slate-50/60 text-slate-500' : ''}`}
               >
                 <td className="px-3 py-1.5 font-mono text-body" title={moTaMaGoc(r)}>

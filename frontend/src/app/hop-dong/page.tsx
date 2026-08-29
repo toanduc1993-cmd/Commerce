@@ -8,6 +8,7 @@
  */
 
 import { Fragment, Suspense, useCallback, useEffect, useState } from 'react';
+import { KhungChuaCoDuLieu } from '@/components/KhungChuaCoDuLieu';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchContracts, type ContractRow } from '@/lib/api';
@@ -16,6 +17,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { tomTatTheoTien } from '@/lib/format';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const fmtDate = (d?: string | null) =>
   d
@@ -30,6 +32,9 @@ const fmtMoney = (v: number, currency = 'VND') => {
 };
 
 function HopDongNoiDung() {
+  // 26/08/2026 — bộ soi hàng/cột/ô. TẮT bấm-chọn: bấm dòng ở bảng này là mở/đóng
+  // phần chi tiết hợp đồng, bật cả hai thì cú bấm mang hai nghĩa.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon({ bamChon: false });
   const router = useRouter();
   const [contracts, setContracts] = useState<ContractRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -291,7 +296,12 @@ function HopDongNoiDung() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px]">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            data-soi-re=""
+            className={`w-full text-[11px] bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="w-6"></th>
@@ -325,18 +335,30 @@ function HopDongNoiDung() {
                   cụt lủn trước đây trùng đúng với chữ hiện ra khi máy chủ hỏng. */}
               {!isLoading && hienThi.length === 0 && (
                 <tr>
-                  <td colSpan={12} className="py-10 px-6 text-slate-500 text-xs">
-                    <p className="font-semibold text-slate-700 text-body">
-                      Chưa nạp hợp đồng nào vào hệ thống
-                    </p>
-                    <p className="mt-1.5 max-w-[68ch]">
-                      Bảng <code>ContractDetail</code> đang trống. Hồ sơ hợp đồng thì đã có —
-                      kho scan giữ <b>111 tệp</b> ở mục <code>01-HOP-DONG</code> (332&nbsp;MB),
-                      nhưng chưa tệp nào được bóc thành dòng hợp đồng.
-                    </p>
-                    <p className="mt-1 text-slate-400">
-                      Việc bóc hồ sơ scan thành dữ liệu nằm ngoài màn hình này.
-                    </p>
+                  <td colSpan={12} className="p-0">
+                    <KhungChuaCoDuLieu
+                      tieuDe="Chưa nạp hợp đồng nào vào hệ thống"
+                      giaiThich={
+                        <>
+                          <p>
+                            Bảng <code>ContractDetail</code> đang 0 dòng — hệ quả đúng của đợt
+                            nạp lại dữ liệu ngày 22/08/2026, chỉ nạp nền dùng chung và dự án
+                            095, không có bước nào nạp hợp đồng.
+                          </p>
+                          <p className="mt-1.5">
+                            Hồ sơ hợp đồng thì đã có: kho scan của <b>095</b> giữ{' '}
+                            <b>111 tệp</b> ở mục <code>01-HOP-DONG</code> (332&nbsp;MB), chưa
+                            tệp nào chạy OCR nên chưa bóc được thành dòng hợp đồng.
+                          </p>
+                        </>
+                      }
+                      ghiChu={
+                        <>
+                          Dự án <b>090</b> chưa có tệp scan nào. Việc bóc hồ sơ thành dữ liệu
+                          nằm ngoài màn hình này. Số tệp đo ngày 26/08/2026.
+                        </>
+                      }
+                    />
                   </td>
                 </tr>
               )}
@@ -346,6 +368,7 @@ function HopDongNoiDung() {
                 return (
                   <Fragment key={key}>
                     <tr
+                      data-d={key}
                       onClick={() => setExpandedKey(isExp ? null : key)}
                       className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer"
                     >

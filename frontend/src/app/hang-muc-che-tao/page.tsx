@@ -19,6 +19,7 @@ import * as XLSX from 'xlsx';
 import { AppShell } from '@/components/layout/AppShell';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 import {
   fetchHangMucCheTao,
   themHangMucCheTao,
@@ -48,6 +49,8 @@ interface DongMoi {
 const DONG_TRONG: DongMoi = { code: '', name: '', sortOrder: '', ghiChu: '' };
 
 export default function TrangHangMucCheTao() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   // Dự án đang chọn ở thanh menu — dùng để mồi ô chọn dự án của màn này.
   const { project: duAnMenu } = useWorkspace();
   const [duAns, setDuAns] = useState<DuAn[]>([]);
@@ -377,7 +380,11 @@ export default function TrangHangMucCheTao() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-caption">
+                <table
+                  ref={gtSoi}
+                  data-soi={maSoi}
+                  className={`w-full text-caption bang-ghim ${lopSoi}`}
+                >
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <th className="px-3 py-2 text-left font-medium w-16">Thứ tự</th>
@@ -390,7 +397,7 @@ export default function TrangHangMucCheTao() {
                   <tbody className="divide-y divide-slate-50">
                     {hangMucs.map((hm) =>
                       dangSua === hm.id ? (
-                        <tr key={hm.id} className="bg-blue-50/40">
+                        <tr key={hm.id} data-d={hm.id} className="bg-blue-50/40">
                           <td className="px-3 py-1.5">
                             <input
                               value={nhap.sortOrder}
@@ -429,7 +436,7 @@ export default function TrangHangMucCheTao() {
                           </td>
                         </tr>
                       ) : (
-                        <tr key={hm.id} className="hover:bg-slate-50/60">
+                        <tr key={hm.id} data-d={hm.id} className="hover:bg-slate-50/60">
                           <td className="px-3 py-2 text-slate-500 tabular-nums">{hm.sortOrder}</td>
                           <td className="px-3 py-2 font-mono font-medium text-[#1B365D]">{hm.code}</td>
                           <td className="px-3 py-2 text-slate-700">{hm.name}</td>

@@ -22,6 +22,7 @@ import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { maNganDuAn } from '@/lib/duAnHienTai';
 import { OMaVatTu } from '@/components/OMaVatTu';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 import {
   fetchBaoGiaDuAn,
   chonNccTheoBaoGia,
@@ -51,6 +52,9 @@ function soVN(v: number | null | undefined, le = 0) {
 const donVi = (b: BaoGiaDong) => (b.coSo ? `${b.tienTe ?? '?'}/${b.coSo}` : (b.tienTe ?? '?'));
 
 export default function BaoGiaDuAnPage() {
+  // 26/08/2026 — bộ soi hàng/cột/ô. TẮT bấm-chọn: bấm dòng đợt là mở/đóng danh sách
+  // item của đợt đó, bật cả hai thì một cú bấm mang hai nghĩa.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon({ bamChon: false });
   // Dự án lấy từ bộ chọn ở thanh menu. Trước 24/08 ghi cứng '095' vì chỉ có
   // một dự án; nay có thêm 25-BRA-I-090 nên ghi cứng là mất một nửa dữ liệu.
   const { project } = useWorkspace();
@@ -287,7 +291,7 @@ export default function BaoGiaDuAnPage() {
         <div className="flex items-center gap-1" role="tablist">
           {([
             ['DANH-SACH', '1 · Danh sách báo giá', `${d?.tong.soDot ?? 0} đợt`],
-            ['CHON-NCC', '2 · Chọn nhà cung cấp', `${d?.tong.daChon ?? 0}/${d?.tong.soItemSoSanh ?? 0} item`],
+            ['CHON-NCC', '2 · Chọn nhà cung cấp', `${d?.tong.daChonSoSanh ?? 0}/${d?.tong.soItemSoSanh ?? 0} item`],
           ] as [The, string, string][]).map(([k, nhan, phu]) => (
             <button
               key={k}
@@ -335,7 +339,12 @@ export default function BaoGiaDuAnPage() {
               />
 
               <div className="tbl-wrap">
-                <table className="tbl min-w-max">
+                <table
+                  ref={gtSoi}
+                  data-soi={maSoi}
+                  data-soi-re=""
+                  className={`tbl min-w-max bang-ghim ${lopSoi}`}
+                >
                   <thead>
                     <tr>
                       <th>Đợt báo giá</th>
@@ -351,6 +360,7 @@ export default function BaoGiaDuAnPage() {
                     {dotHienThi.map((x) => (
                       <DongDot
                         key={x.dot}
+                        maDong={x.dot}
                         x={x}
                         mo={dotMo === x.dot}
                         onBat={() => setDotMo(dotMo === x.dot ? null : x.dot)}
@@ -383,25 +393,37 @@ export default function BaoGiaDuAnPage() {
           {the === 'CHON-NCC' && d && (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {/* 27/08/2026 — hai ô này từng đặt daChon (MỌI lượt chọn) cạnh
+                    soItemSoSanh (chỉ item có từ 2 hãng). Tử số không nằm trong mẫu số
+                    nên "còn phải chọn" tính ra thiếu: 095 hiện 92 trong khi thật ra
+                    còn 137. Nay dùng daChonSoSanh, và tách riêng item một hãng chào. */}
                 <StatCard
                   label="Đã chốt"
-                  value={soVN(d.tong.daChon)}
-                  hint={`trên ${d.tong.soItemSoSanh} item so sánh được`}
+                  value={soVN(d.tong.daChonSoSanh)}
+                  hint={
+                    d.tong.daChonMotHang
+                      ? `trên ${d.tong.soItemSoSanh} item so sánh được · thêm ${d.tong.daChonMotHang} item chỉ một hãng chào`
+                      : `trên ${d.tong.soItemSoSanh} item so sánh được`
+                  }
                   tone="success"
                 />
                 <StatCard
                   label="Còn phải chọn"
-                  value={soVN(d.tong.soItemSoSanh - d.tong.daChon)}
+                  value={soVN(d.tong.soItemSoSanh - d.tong.daChonSoSanh)}
                   hint="item có từ 2 NCC"
                   tone="warning"
                 />
-                <StatCard label="Item có giá" value={soVN(d.tong.soItem)} hint="trên 558 dòng PR" />
+                <StatCard
+                  label="Item có giá"
+                  value={soVN(d.tong.soItem)}
+                  hint={`trên ${soVN(d.tong.soDongPr)} dòng PR`}
+                />
                 <StatCard label="Dòng giá" value={soVN(d.tong.dongGia)} hint={`${d.tong.soDot} đợt`} />
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 {([
-                  ['CHUA-CHON', 'Còn phải chọn', d.tong.soItemSoSanh - d.tong.daChon],
+                  ['CHUA-CHON', 'Còn phải chọn', d.tong.soItemSoSanh - d.tong.daChonSoSanh],
                   ['SO-SANH', 'Có từ 2 NCC', d.tong.soItemSoSanh],
                   ['DA-CHON', 'Đã chốt', d.tong.daChon],
                   ['TAT-CA', 'Tất cả item có giá', d.tong.soItem],
@@ -703,12 +725,15 @@ function DaiBuoc({ buoc }: { buoc: BaoGiaDuAnResponse['buoc'] }) {
 }
 
 function DongDot({
+  maDong,
   x,
   mo,
   onBat,
   items,
   onSangChon,
 }: {
+  /** Khoá dòng cho bộ soi hàng/cột — chỉ đặt ở dòng dữ liệu thật. */
+  maDong: string;
   x: DotBaoGia;
   mo: boolean;
   onBat: () => void;
@@ -718,6 +743,7 @@ function DongDot({
   return (
     <>
       <tr
+        data-d={maDong}
         className={`cursor-pointer ${mo ? 'bg-[var(--color-surface-container-low)]' : ''}`}
         onClick={onBat}
       >

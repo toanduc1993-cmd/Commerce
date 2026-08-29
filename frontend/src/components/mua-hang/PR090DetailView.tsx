@@ -24,6 +24,7 @@ import { Fragment, useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { PRDetail } from '@/types/procurement';
 import { OMaVatTu } from '@/components/OMaVatTu';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
@@ -202,10 +203,36 @@ const TH =
   'border border-slate-400 text-center text-[8.5px] font-black px-1 py-1 bg-[#1B365D] text-white whitespace-nowrap';
 const TH2 =
   'border border-slate-400 text-center text-[8px] font-bold px-1 py-0.5 bg-[#2a5298] text-white whitespace-nowrap';
-const TH_FAB =
-  'border border-slate-400 text-center text-[7.5px] font-black px-1 py-1 bg-[#0f4c81] text-white whitespace-nowrap max-w-[70px]';
+// ─── CẤT ĐI, KHÔNG XOÁ ────────────────────────────────────────────────────────
+// TH_FAB — kiểu chữ cho đầu 18 cột "fab area" (INLET, SCR, BURNER, BASE PLATE,
+// OUTLET DUCT, TOP BEAM, BOX 1-6, STACK, STAIR TOWER, BUMPER, SCR BAFER-FRAME,
+// ATTIC-BASEMENT, FIELD TOP SPOOL).
+//
+// Nhóm cột đó rời khỏi bảng này ở commit 9a71ee8 ngày 16/08/2026 ("hạng mục chế
+// tạo và lưới phân bổ theo từng dự án") — lưới phân bổ chuyển hẳn sang trang
+// riêng /phan-bo-che-tao và /hang-muc-che-tao. Hằng số ở lại một mình từ đó,
+// eslint kêu no-unused-vars mỗi lượt chạy.
+//
+// Cất ngày 26/08/2026 chứ không xoá: dữ liệu phân bổ VẪN SỐNG trong chính tệp
+// này (kiểu FabAlloc, trường fabAllocs dựng ở phần map dữ liệu) và chỗ định đặt
+// cột vẫn còn đánh dấu bằng {/* Fab allocations */} trong thân bảng. Ngày nào
+// đưa nhóm cột trở lại thì bỏ dấu chú thích là dùng được ngay, khỏi dựng lại.
+//
+// const TH_FAB =
+//   'border border-slate-400 text-center text-[7.5px] font-black px-1 py-1 bg-[#0f4c81] text-white whitespace-nowrap max-w-[70px]';
+// ──────────────────────────────────────────────────────────────────────────────
 const TD_LEFT = 'border border-slate-300 text-left text-[11px] px-1 py-0.5 whitespace-nowrap';
-const TD_STICKY = `${TD_LEFT} sticky bg-white z-10`;
+// 26/08/2026 — `bg-white` cứng đổi thành `bg-inherit`: ô ghim nay lấy đúng nền
+// của HÀNG chứa nó. Trước đây 5 cột ghim luôn trắng trong khi phần còn lại của
+// cùng hàng đó có sọc, nên kéo ngang là thấy MỘT HÀNG HAI MÀU — đo được ở
+// ranh giới cột 4|5: bên trái (255,255,255), bên phải (247,248,251).
+// Kèm điều kiện: nền hàng phải ĐỤC. Nền trong (bg-slate-50/60) thì chữ của các
+// cột đang cuộn bên dưới lòi qua ô ghim.
+const TD_STICKY = `${TD_LEFT} sticky bg-inherit z-10`;
+
+// Ô cho chữ XUỐNG DÒNG (tối đa 4 dòng) — dùng cho cột dài. Không có
+// whitespace-nowrap, nên cột không còn phải nới ngang theo ô dài nhất.
+const TD_XUONG_DONG = 'border border-slate-300 text-left text-[11px] px-1 py-0.5 align-top';
 
 // ─── BA CỘT DÍNH BÊN TRÁI ─────────────────────────────────────────────────────
 // 15/08/2026 — bản cũ ghi mốc bằng lớp Tailwind tĩnh (left-0 / left-20 / left-[11rem]
@@ -219,13 +246,16 @@ const TD_STICKY = `${TD_LEFT} sticky bg-white z-10`;
 // 17/08: cột mã vật tư nay chứa thêm 2 lối tắt (1b, 1c) nên nới 96 → 132.
 // Bài học từ bảng theo dõi hôm 15/08: thêm biểu tượng mà không nới là mã bị cắt
 // cụt thành "195-VPK…".
-const STICKY_W = { duAn: 104, stt: 132, maKho: 112, desc: 168, profile: 208 } as const;
+// 26/08/2026 — anh Hưng cho phép hàng cao tối đa 4 dòng, nên hai cột chữ dài
+// không cần nới ngang nữa: desc 168→148, profile 208→156. Khối ghim 724→652px,
+// trả lại 72px bề ngang cho phần dữ liệu.
+const STICKY_W = { duAn: 104, stt: 132, maKho: 112, desc: 148, profile: 156 } as const;
 const STICKY_LEFT = {
   duAn: 0,
   stt: STICKY_W.duAn,                                                          // 104
   maKho: STICKY_W.duAn + STICKY_W.stt,                                         // 236
   desc: STICKY_W.duAn + STICKY_W.stt + STICKY_W.maKho,                         // 348
-  profile: STICKY_W.duAn + STICKY_W.stt + STICKY_W.maKho + STICKY_W.desc,      // 516
+  profile: STICKY_W.duAn + STICKY_W.stt + STICKY_W.maKho + STICKY_W.desc,      // 496
 } as const;
 const pin = (k: keyof typeof STICKY_W) => ({
   left: STICKY_LEFT[k],
@@ -245,6 +275,10 @@ interface PR090DetailViewProps {
 
 export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
   const [showAllRevs, setShowAllRevs] = useState(false);
+
+  // 26/08/2026 — bộ soi hàng/cột/ô. Bản cho bảng LỚN: bảng này 995 dòng × 19 cột,
+  // bản giữ toạ độ trong state React sẽ dựng lại ~19.000 ô mỗi lần rê chuột.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
 
   // Map data theo project đang chọn
   const groups = useMemo(() => prsToGroups(prs), [prs]);
@@ -329,6 +363,18 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
           )}
         </div>
 
+        {/* 26/08/2026 — anh Hưng: "Triển khai phần mầu cho bảng nào rồi, anh chưa
+            thấy, cũng không nhận biết được." Dòng này nói thẳng bảng có tính năng gì.
+            Bản thân màu đã tự lộ khi rê chuột, nhưng một câu chữ vẫn rẻ hơn là để
+            người dùng phải tình cờ phát hiện ra. */}
+        <div
+          className="flex items-center gap-1 text-[11px] text-slate-400"
+          title="Rê chuột: cột dưới con trỏ mờ sáng. Bấm một ô: cả hàng, cả cột và chính ô đó cùng nổi lên. Bấm lại ô đó, hoặc bấm Esc, thì bỏ."
+        >
+          <span className="material-symbols-outlined text-[13px]">highlight_alt</span>
+          Bấm một ô để soi hàng và cột · Esc bỏ
+        </div>
+
         <div className="ml-auto flex items-center gap-2">
           {/* 26/08/2026 — không còn lần dự trù nào trong dữ liệu thì giấu nút đi,
               thay vì để người dùng mở ra một loạt cột rỗng. */}
@@ -360,7 +406,12 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
       {/* ── Main table area ───────────────────────────────────────────────── */}
       <div className="flex-1 overflow-auto">
         <div className="min-w-max">
-          <table className="border-collapse text-[11px]" style={{ tableLayout: 'auto' }}>
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            className={`border-collapse text-[11px] bang-ghim ${lopSoi}`}
+            style={{ tableLayout: 'auto' }}
+          >
             {/* ═══════════════ HEADER ═══════════════ */}
             <thead className="sticky top-0 z-20">
               {/* ── Row 1: Column group headers ─── */}
@@ -585,11 +636,15 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
 
                     {/* ── Item rows ── */}
                     {group.items.map((item, idx) => (
+                      // `data-d` chỉ đặt ở dòng DỮ LIỆU. Dòng tiêu đề nhóm và dòng
+                      // tổng cộng có ô gộp nên số thứ tự ô không khớp cột — đánh dấu
+                      // chúng vào là tô lệch cột.
+                      // Sọc đổi từ bg-slate-50/60 (trong) sang bg-slate-50 (đục): ô ghim
+                      // nay lấy nền theo hàng, nền trong là chữ bên dưới lòi qua.
                       <tr
                         key={item.id}
-                        className={`hover:bg-blue-50/40 transition-colors ${
-                          idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'
-                        }`}
+                        data-d={item.id}
+                        className={`transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
                       >
                         <td
                           className={`${TD_STICKY} font-mono text-[8px] font-bold text-[#1B365D]`}
@@ -644,16 +699,26 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           />
                         </td>
                         <td className={TD_STICKY} style={pin('desc')} title={item.description}>
-                          <div className="truncate">{item.description}</div>
+                          <div className="o-4-dong">{item.description}</div>
                         </td>
                         <td
                           className={`${TD_STICKY} font-mono text-[8.5px]`}
                           style={pin('profile')}
                           title={item.profile}
                         >
-                          <div className="truncate">{item.profile}</div>
+                          <div className="o-4-dong">{item.profile}</div>
                         </td>
-                        <td className={`${TD_LEFT} w-28 font-bold text-[#1B365D]`}>{item.grade}</td>
+                        {/* Mác vật liệu — đo 26/08/2026: cột này rộng 423px trong khi 994/995
+                            ô chỉ là "SS400". Thủ phạm là MỘT ô 72 ký tự ("Bạt xanh chống
+                            nước. Có may viền mép…") cộng whitespace-nowrap: cột buộc phải
+                            nới theo ô dài nhất. Ghim cứng 120px, cho xuống tối đa 4 dòng. */}
+                        <td
+                          className={`${TD_XUONG_DONG} font-bold text-[#1B365D]`}
+                          style={{ width: 120, minWidth: 120, maxWidth: 120 }}
+                          title={item.grade}
+                        >
+                          <div className="o-4-dong">{item.grade}</div>
+                        </td>
                         <td className="border border-slate-300 text-center text-[11px] px-1 py-0.5 w-14">
                           {item.unit}
                         </td>
@@ -706,9 +771,15 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           {fmt(item.totalWeight)}
                         </td>
 
-                        {/* Remarks */}
-                        <td className={`${TD_LEFT} w-32 text-[8px] text-slate-500`}>
-                          {item.remarks}
+                        {/* Ghi chú — đo 26/08/2026: rộng 1.035px, tức MỘT PHẦN BA cả bảng,
+                            do một ô 180 ký tự và whitespace-nowrap. Ghim 200px, xuống 4 dòng.
+                            title giữ nguyên toàn văn cho ô nào dài quá 4 dòng. */}
+                        <td
+                          className={`${TD_XUONG_DONG} text-[8px] text-slate-500`}
+                          style={{ width: 200, minWidth: 200, maxWidth: 200 }}
+                          title={item.remarks}
+                        >
+                          <div className="o-4-dong">{item.remarks}</div>
                         </td>
 
                         {/* Fab allocations */}

@@ -20,6 +20,7 @@ import {
   type ArrivalStats,
 } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const QC_CFG: Record<string, { label: string; cls: string; icon: string }> = {
   PENDING: {
@@ -74,6 +75,8 @@ const mauQCTrong = () => ({
 });
 
 function WarehouseNoiDung() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon({ bamChon: false });
   const router = useRouter();
   const [arrivals, setArrivals] = useState<ArrivalRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -389,7 +392,12 @@ function WarehouseNoiDung() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px] border-collapse">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            data-soi-re=""
+            className={`w-full text-[11px] border-collapse bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="w-8 px-2 py-2"></th>
@@ -451,6 +459,7 @@ function WarehouseNoiDung() {
                 return (
                   <Fragment key={a.id}>
                     <tr
+                      data-d={a.id}
                       className={`border-t border-slate-100 hover:bg-slate-50 cursor-pointer ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                       onClick={() => setExpandedId(isExp ? null : a.id)}
                     >

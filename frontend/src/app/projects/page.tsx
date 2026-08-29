@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { fetchProjects, type ProjectRow } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const STATUS_CONFIG: Record<string, { label: string; cls: string; icon: string }> = {
   active: {
@@ -26,6 +27,8 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string; icon: string }
 const fmtNum = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 
 export default function ProjectsPage() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   // 26/08/2026 — trước đây máy chủ hỏng chỉ hiện toast vài giây rồi trang rơi về
@@ -192,7 +195,11 @@ export default function ProjectsPage() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px] border-collapse">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            className={`w-full text-[11px] border-collapse bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
@@ -260,6 +267,7 @@ export default function ProjectsPage() {
                 return (
                   <tr
                     key={p.id}
+                    data-d={p.id}
                     className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                   >
                     <td className="px-3 py-2 font-mono font-bold text-[#1B365D]">{p.code}</td>

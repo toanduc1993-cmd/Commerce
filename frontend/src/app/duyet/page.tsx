@@ -15,6 +15,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AppFrame } from '@/components/layout/AppShell';
 import { BidListSidebar } from '@/components/bid/BidListSidebar';
+import { KhungChuaCoDuLieu, cauSoLieuDuAn } from '@/components/KhungChuaCoDuLieu';
+import type { SoLieuDuAn } from '@/components/KhungChuaCoDuLieu';
 import { SelectionModeChooser } from '@/components/bid/SelectionModeChooser';
 import { STATUS_CFG } from '@/lib/bid-status';
 import type { SelectionMode } from '@/lib/bid-status';
@@ -29,6 +31,7 @@ import {
   autoSelectMinPrice,
   scoreVendor,
   fetchVendorScores,
+  fetchBaoGiaDuAn,
   type BidAnalysisRow,
   type ApprovalSummary,
   type VendorScoreRow,
@@ -63,6 +66,10 @@ function DuyetContent() {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [creatingPO, setCreatingPO] = useState(false);
+  // 26/08/2026 — số liệu giá của 095 để BÁO RỖNG cho tử tế. Lấy SỐNG từ API chứ
+  // không ghi cứng vào chữ: dải bên trước đây ghi cứng "1.067 dòng giá, 194 item",
+  // đúng vào hôm viết, nhưng hôm sau nạp thêm một dòng là câu đó thành nói dối.
+  const [soLieuDuAn, setSoLieuDuAn] = useState<SoLieuDuAn[] | null>(null);
   // 26/08/2026 — cờ chờ của nút "Tải file gốc"; xem chú thích ở hàm taiFileGoc.
   const [dangTaiFile, setDangTaiFile] = useState(false);
   // Lỗi của lượt NẠP dữ liệu (danh sách đợt / chi tiết đợt). Trang này dùng AppFrame nên
@@ -100,6 +107,31 @@ function DuyetContent() {
       const data = await fetchBidAnalyses();
       setBidList(data);
       setSelectedBidId((cur) => cur ?? (data.length > 0 ? data[0].id : null));
+      // Chỉ hỏi khi KHÔNG có đợt nào — có đợt rồi thì không ai cần câu chỉ đường,
+      // gọi thêm một lượt API là phí. Hỏng lượt này thì bỏ qua, khung báo rỗng
+      // vẫn hiện được, chỉ thiếu con số.
+      if (data.length === 0) {
+        // 27/08/2026 — hỏi CẢ HAI dự án, không riêng 095. Trước đây chỉ hỏi 095 rồi
+        // ghi cứng câu "Dự án 090 chưa có dòng giá nào" — mà 090 có 220 dòng giá,
+        // 33 item so sánh được. Hỏng lượt nào bỏ lượt đó; khung báo rỗng vẫn hiện
+        // được, chỉ thiếu số của dự án hỏng, chứ không mất cả khung.
+        const ds = await Promise.all(
+          ['090', '095'].map(async (d): Promise<SoLieuDuAn | null> => {
+            try {
+              const bg = await fetchBaoGiaDuAn(d);
+              return {
+                duAn: d,
+                dongGia: bg.tong.dongGia,
+                soItemSoSanh: bg.tong.soItemSoSanh,
+                daChon: bg.tong.daChon,
+              };
+            } catch {
+              return null;
+            }
+          }),
+        );
+        setSoLieuDuAn(ds.filter((x): x is SoLieuDuAn => x !== null));
+      }
     } catch (err) {
       const chiTiet = err instanceof Error ? err.message : 'unknown';
       toast.error(`Lỗi: ${chiTiet}`);
@@ -329,6 +361,7 @@ function DuyetContent() {
           onSelect={setSelectedBidId}
           isLoading={isLoading}
           title="Duyệt Báo Giá"
+          soLieuDuAn={soLieuDuAn}
         />
 
         {/* Main area */}
@@ -351,6 +384,29 @@ function DuyetContent() {
                     Thử lại
                   </button>
                 </div>
+              ) : bidList.length === 0 ? (
+                /* 26/08/2026 — HAI cảnh trắng khác hẳn nhau, trước đây gộp làm một:
+                   · có đợt, chưa chọn đợt nào  → bảo chọn là đúng
+                   · KHÔNG có đợt nào           → bảo chọn là bảo làm việc không làm được
+                   Anh Hưng nhìn đúng cảnh thứ hai rồi bảo "chưa thấy thông tin".
+                   Dải bên trái đã nói đủ, nhưng mắt người đọc rơi vào khoảng giữa màn. */
+                <KhungChuaCoDuLieu
+                  tieuDe="Chưa có đợt so sánh báo giá nào"
+                  giaiThich={
+                    <>
+                      <p>
+                        Bảng <code>BidAnalysis</code> đang 0 dòng, nên chưa có gì để so sánh
+                        hay duyệt. Đây là hệ quả đúng của đợt nạp lại dữ liệu ngày 22/08/2026:
+                        chỉ nạp nền dùng chung và dự án 095, không nạp đợt báo giá.
+                      </p>
+                      <p className="mt-1.5">
+                        Giá đã bóc xong, nhưng nằm ở màn hình riêng
+                        {cauSoLieuDuAn(soLieuDuAn) ? ` — ${cauSoLieuDuAn(soLieuDuAn)}.` : '.'}
+                      </p>
+                    </>
+                  }
+                  loiRa={{ href: '/bao-gia-du-an', nhan: 'Mở Báo giá dự án' }}
+                />
               ) : (
                 'Chọn 1 đợt báo giá để bắt đầu'
               )}

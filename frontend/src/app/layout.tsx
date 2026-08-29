@@ -15,15 +15,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi" className="light">
       <head>
         <link
-          href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&family=Inter:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
-        <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#f8f9ff] text-[#0b1c30] font-['Inter']">
+      <body className="bg-[#f8f9ff] text-[#0b1c30]">
         <Toaster position="top-right" />
         {/* S1-4 + UI-1-3: ErrorBoundary wraps + Workspace context shared */}
         <ErrorBoundary scope="root">

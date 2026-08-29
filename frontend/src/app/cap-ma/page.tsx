@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell, EmptyState, StatCard } from '@/components/layout/AppShell';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { maNganDuAn } from '@/lib/duAnHienTai';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 import {
   fetchCapMa,
   capNhatCapMa,
@@ -61,6 +62,8 @@ const NHAN_CHAC: Record<string, { chu: string; lop: string; ta: string }> = {
 };
 
 export default function CapMaPage() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   // Dự án lấy từ bộ chọn ở thanh menu. Trước 24/08 ghi cứng '095' vì chỉ có
   // một dự án; nay có thêm 25-BRA-I-090 nên ghi cứng là mất một nửa dữ liệu.
   const { project } = useWorkspace();
@@ -320,7 +323,11 @@ export default function CapMaPage() {
       )}
 
       <div className="tbl-wrap">
-            <table className="tbl min-w-max">
+            <table
+              ref={gtSoi}
+              data-soi={maSoi}
+              className={`tbl min-w-max bang-ghim ${lopSoi}`}
+            >
               <thead>
                 <tr>
                   <th>Mục</th>
@@ -335,6 +342,7 @@ export default function CapMaPage() {
                 {hienThi.map((x) => (
                   <Dong
                     key={x.item}
+                    maDong={x.item}
                     x={x}
                     dangLuu={dangLuu === x.item}
                     nhapTay={nhapTay[x.item] ?? ''}
@@ -380,6 +388,7 @@ export default function CapMaPage() {
 }
 
 function Dong({
+  maDong,
   x,
   dangLuu,
   nhapTay,
@@ -388,6 +397,8 @@ function Dong({
   onTuChoi,
   onBoDuyet,
 }: {
+  /** Khoá dòng cho bộ soi hàng/cột/ô — chỉ đặt ở dòng dữ liệu thật. */
+  maDong: string;
   x: DongCapMa;
   dangLuu: boolean;
   nhapTay: string;
@@ -400,6 +411,7 @@ function Dong({
   const daXong = x.trangThai !== 'CHO-DUYET';
   return (
     <tr
+      data-d={maDong}
       className={`align-top ${
         x.trangThai === 'DA-DUYET'
           ? 'bg-[var(--color-success-soft)]/60'

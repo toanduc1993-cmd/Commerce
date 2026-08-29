@@ -15,9 +15,10 @@
 // Nên trục CHÍNH là VIỆC CẦN LÀM; dự án và nhóm vật tư là trục thay thế + bộ lọc.
 'use client';
 
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { BidAnalysisRow } from '@/lib/api';
+import { KhungChuaCoDuLieu, cauSoLieuDuAn } from '@/components/KhungChuaCoDuLieu';
+import type { SoLieuDuAn } from '@/components/KhungChuaCoDuLieu';
 
 interface BidListSidebarProps {
   bids: BidAnalysisRow[];
@@ -26,6 +27,11 @@ interface BidListSidebarProps {
   isLoading?: boolean;
   title?: string;
   subtitle?: (bids: BidAnalysisRow[]) => string;
+  /** Số liệu giá của TỪNG dự án để câu báo rỗng có số thật. Trang cha nạp sống rồi
+   *  truyền xuống — 26/08/2026 gỡ hai con số ghi cứng "1.067 dòng giá, 194 item";
+   *  27/08/2026 mở rộng từ riêng 095 sang mọi dự án, vì câu cũ chỉ nói về 095 rồi
+   *  ghi cứng rằng 090 không có gì — trong khi 090 có 220 dòng giá thật. */
+  soLieuDuAn?: SoLieuDuAn[] | null;
 }
 
 type TrucChia = 'viec' | 'duan' | 'nhom';
@@ -75,6 +81,7 @@ export function BidListSidebar({
   isLoading = false,
   title = 'Danh Sách Báo Giá',
   subtitle,
+  soLieuDuAn = null,
 }: BidListSidebarProps) {
   const [truc, setTruc] = useState<TrucChia>('viec');
   const [tim, setTim] = useState('');
@@ -205,20 +212,17 @@ export function BidListSidebar({
       )}
 
       {!isLoading && bids.length === 0 && (
-        <div className="p-5 flex flex-col gap-2 text-[11px] text-slate-500">
-          <p className="font-medium text-slate-700">Chưa có đợt báo giá nào trong bảng này.</p>
-          <p>
-            Dữ liệu báo giá của dự án 095 bóc từ tracker phòng Thương mại nằm ở màn hình
-            riêng — 1.067 dòng giá, 194 item so sánh được.
-          </p>
-          <Link
-            href="/bao-gia-du-an"
-            className="self-start px-2.5 py-1 rounded-md border border-emerald-500
-                       text-emerald-700 hover:bg-emerald-50 transition"
-          >
-            Mở Báo giá dự án →
-          </Link>
-        </div>
+        <KhungChuaCoDuLieu
+          co="nho"
+          tieuDe="Chưa có đợt báo giá nào trong bảng này."
+          giaiThich={
+            <>
+              Dữ liệu báo giá bóc từ tracker phòng Thương mại nằm ở màn hình riêng
+              {cauSoLieuDuAn(soLieuDuAn) ? ` — ${cauSoLieuDuAn(soLieuDuAn)}.` : '.'}
+            </>
+          }
+          loiRa={{ href: '/bao-gia-du-an', nhan: 'Mở Báo giá dự án' }}
+        />
       )}
 
       {roList.map((ro) => {

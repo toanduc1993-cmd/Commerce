@@ -1,0 +1,229 @@
+<title>Báo Cáo Ngày 26/08</title>
+<style>
+:root{
+  --nen:#FFFFFF; --the:#FFFFFF; --the-chim:#F4F7F9;
+  --muc:#12212E; --muc-nhat:#55697C; --vien:#D2DCE4; --vien-dam:#B3C3CF;
+  --lam:#0F5C8C; --lam-nhat:#E4EEF6; --lam-vien:#9EC4DE;
+  --gi:#A84A16; --gi-nhat:#FBEDE4; --gi-vien:#E3B896;
+  --luc:#1B6B49; --luc-nhat:#E4F1EB; --luc-vien:#A8D4BF;
+  --tim:#5B3E8E; --tim-nhat:#EEE9F7; --tim-vien:#C3B2E0;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+}}
+:root[data-theme="dark"]{
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--nen);color:var(--muc);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:9.5px;line-height:1.36;-webkit-font-smoothing:antialiased}
+.a4{width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm;background:var(--the);
+  display:flex;flex-direction:column;gap:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+.num{font-variant-numeric:tabular-nums}
+
+header{border-bottom:2.5px solid var(--muc);padding-bottom:5px;margin-bottom:7px}
+.kick{font-size:7.6px;letter-spacing:.15em;text-transform:uppercase;color:var(--gi);font-weight:750}
+h1{font-size:19px;margin:3px 0 2px;letter-spacing:-.02em;font-weight:760;line-height:1.1}
+.sub{font-size:9.4px;color:var(--muc-nhat);margin:0;max-width:80ch}
+.meta{display:flex;gap:12px;margin-top:5px;font-size:8.2px;color:var(--muc-nhat);flex-wrap:wrap}
+.meta b{color:var(--muc)}
+
+h2{font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:var(--muc-nhat);
+  font-weight:750;margin:8px 0 4px;padding-bottom:2.5px;border-bottom:1px solid var(--vien-dam);
+  display:flex;gap:8px;align-items:baseline}
+h2 .s{color:var(--gi);font-variant-numeric:tabular-nums}
+
+table{border-collapse:collapse;width:100%;font-size:8.8px}
+th{text-align:left;font-size:7.2px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muc-nhat);font-weight:750;padding:3px 5px;background:var(--the-chim);
+  border-bottom:1px solid var(--vien-dam)}
+td{padding:2.8px 5px;border-bottom:1px solid var(--vien);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+td.c{text-align:center}td.r{text-align:right;font-variant-numeric:tabular-nums}
+.khung{border:1px solid var(--vien);border-radius:5px;overflow:hidden}
+
+.n{display:inline-block;font-size:7.4px;font-weight:720;padding:.5px 4.5px;border-radius:99px;
+  border:1px solid;white-space:nowrap;line-height:1.5}
+.n-luc{background:var(--luc-nhat);color:var(--luc);border-color:var(--luc-vien)}
+.n-gi{background:var(--gi-nhat);color:var(--gi);border-color:var(--gi-vien)}
+.n-tim{background:var(--tim-nhat);color:var(--tim);border-color:var(--tim-vien)}
+.n-lam{background:var(--lam-nhat);color:var(--lam);border-color:var(--lam-vien)}
+
+.hai{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ul{margin:3px 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:2.5px}
+li{padding-left:11px;position:relative}
+li::before{content:'';position:absolute;left:2px;top:.52em;width:3.5px;height:3.5px;
+  border-radius:50%;background:var(--vien-dam)}
+li b{font-weight:670}
+
+.o{border-left:2.5px solid var(--lam);background:var(--lam-nhat);padding:5px 8px;
+  border-radius:0 5px 5px 0;margin:6px 0}
+.o.canh{border-left-color:var(--gi);background:var(--gi-nhat)}
+.o p{margin:0 0 3px}.o p:last-child{margin:0}
+
+footer{margin-top:auto;padding-top:7px;border-top:1px solid var(--vien-dam);
+  font-size:8px;color:var(--muc-nhat);display:flex;justify-content:space-between;gap:10px}
+
+@media print{
+  body{background:#fff}
+  .a4{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none}
+  @page{size:A4;margin:12mm}
+}
+</style>
+
+<div class="a4">
+
+<header>
+  <div class="kick">Phần mềm Vật tư · IBSHI · báo cáo ngày 26 / 08 / 2026</div>
+  <h1>Audit giao diện, rồi sửa theo đúng kế hoạch</h1>
+  <p class="sub">Ba việc nối nhau trong ngày: khảo sát 24 trang → dựng kế hoạch có mở trình duyệt
+  thật → thi hành rổ A. Kèm một đợt soát riêng cho 286 nút bấm. <b>Đã commit 10 mốc, chưa push.</b></p>
+  <div class="meta">
+    <span><b>24</b> trang khảo sát</span><span><b>3</b> bề rộng màn hình</span>
+    <span><b>286</b> nút soát logic</span><span><b>20/20</b> kiểm tra máy</span>
+    <span><b>0</b> lỗi kiểu</span><span>mốc quay lại <b>3 tầng</b>, đã thử phục hồi</span>
+  </div>
+</header>
+
+<h2><span class="s">01</span> Đã sửa xong — 15/16 nhóm của rổ A</h2>
+<div class="khung">
+<table>
+<thead><tr><th style="width:29%">Việc</th><th style="width:44%">Vấn đề thật</th><th class="c" style="width:9%">Phạm vi</th><th style="width:18%">Kiểm chứng</th></tr></thead>
+<tbody>
+<tr><td><b>Chặn ghi nhầm dự án</b></td>
+  <td>6 hàm GHI dùng <code>req.body.duAn || '095'</code>. Thiếu tham số là duyệt ánh xạ,
+  chọn NCC, sửa mã vật tư rơi thẳng vào dự án 095. <b>Rủi ro toàn vẹn dữ liệu.</b></td>
+  <td class="c">6 điểm</td><td>7/7 phép thử</td></tr>
+<tr><td><b>Tiền cộng lẫn loại</b></td>
+  <td>5 nơi cộng VNĐ với USD ra một số rồi dán một nhãn. Nặng nhất: máy chủ gộp mọi đơn giá
+  rồi lấy min/max — đem 0,667 USD/kg so với 15.000 đ/kg. <b>Con số SAI.</b></td>
+  <td class="c">5 nơi</td><td>chạy thử hàm</td></tr>
+<tr><td><b>KL cần mua luôn 0</b></td>
+  <td>Cộng một trường không có trong model, luôn <code>undefined</code>. Thẻ ghi 1.641,4T,
+  bảng ngay dưới ghi 0T.</td>
+  <td class="c">1 dòng</td><td>hai số đã khớp</td></tr>
+<tr><td><b>Lỗi phải nói là lỗi</b></td>
+  <td>Khung chung đã có sẵn nút "Thử lại" nhưng <b>0/21 trang</b> truyền vào. Máy chủ hỏng thì
+  màn hình rơi về đúng chữ của trạng thái rỗng — không phân biệt được "chưa có hàng" với "hỏng".</td>
+  <td class="c">22 trang</td><td>tắt máy chủ, xem tận mắt</td></tr>
+<tr><td><b>Hai dự án ma</b></td>
+  <td>Hằng số ghi cứng liệt kê 4 dự án, CSDL chỉ có 2. Bảy chỗ mời chọn hai mã không tồn tại.</td>
+  <td class="c">7 chỗ</td><td>còn đúng 2</td></tr>
+<tr><td><b>Một bộ chọn dự án</b></td>
+  <td>Hai hệ trạng thái dự án song song; có màn hình bày đồng thời <b>hai</b> ô chọn dự án đọc
+  hai nguồn khác nhau.</td>
+  <td class="c">3 trang</td><td>còn 0 thẻ select</td></tr>
+<tr><td><b>Hai hệ mã vật tư</b></td>
+  <td>Mã dấu chấm chỉ hiện ở 4/16 nơi, mã gạch nối 2/16 — dù CSDL có đủ cả hai ở 995/995 dòng.
+  Dựng một ô mã dùng chung.</td>
+  <td class="c">4 nơi</td><td>xem tận mắt</td></tr>
+<tr><td><b>Bảng Cần hỏi giá</b></td>
+  <td>Chiều cao dòng nhảy 31↔103px; kéo sang phải là mất cột Mã kho.</td>
+  <td class="c">1 tệp</td><td>dòng đều 31–34px</td></tr>
+<tr><td><b>Còn lại</b></td>
+  <td><code>/alerts</code> vào menu (79 cảnh báo, 28 mức HIGH, trước không có đường vào) ·
+  CORS thiếu <code>127.0.0.1</code> · 3 phù hiệu bước sai · chép mẫu báo rỗng · liên kết chéo ·
+  38 việc lẻ.</td>
+  <td class="c">—</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2><span class="s">02</span> Soát riêng 286 nút bấm</h2>
+<div class="hai">
+  <div>
+    <div class="khung"><table>
+      <thead><tr><th>Mức</th><th class="c">Số</th><th>Nghĩa</th></tr></thead>
+      <tbody>
+      <tr><td><span class="n n-gi">SAI</span></td><td class="c num">8</td><td>làm khác nhãn, gọi sai đường, phá dữ liệu</td></tr>
+      <tr><td><span class="n n-tim">VÔ DỤNG</span></td><td class="c num">21</td><td>bấm không ra gì → gỡ bỏ hẳn</td></tr>
+      <tr><td><span class="n n-lam">THIẾU</span></td><td class="c num">41</td><td>chạy đúng nhưng còn thiếu</td></tr>
+      <tr><td><span class="n n-luc">ĐÚNG</span></td><td class="c num">216</td><td>để yên</td></tr>
+      </tbody></table></div>
+  </div>
+  <div>
+    <ul>
+      <li><b>Nút "Đã xử lý" ở Cảnh báo</b> nạp sẵn hàm lấy thẻ CSRF nhưng <b>không gọi lần nào</b> — hỏng ở mọi lần bấm.</li>
+      <li><b>"Lưu điểm" ở So sánh &amp; Duyệt</b> đọc nhầm biến: NCC đã chấm 80/70/60 mà không gõ lại thì bấm Lưu là <b>điểm về 0</b>, toast vẫn báo thành công.</li>
+      <li><b>"Lưu QC"</b> không khoá khi đang gửi — mạng chậm bấm hai lần ra <b>hai biên bản</b> cho cùng một lô.</li>
+      <li><b>"Lưu" ở Hạng mục chế tạo</b> xoá trắng cột Ghi chú, không cảnh báo.</li>
+    </ul>
+  </div>
+</div>
+
+<h2><span class="s">03</span> Cách làm — và những lần tự bắt lỗi mình</h2>
+<div class="hai">
+  <div>
+    <p style="margin:0 0 4px"><b>Mọi kết luận đều đi qua một tầng phản biện</b> chuyên đi bác lại.
+    Con số bị bác trong ngày:</p>
+    <div class="khung"><table>
+      <thead><tr><th>Đợt</th><th class="c">Kết luận bị bác</th></tr></thead>
+      <tbody>
+      <tr><td>24 phiếu trang</td><td class="c num">56</td></tr>
+      <tr><td>Nối trạng thái lỗi 22 trang</td><td class="c num">11</td></tr>
+      <tr><td>38 việc lẻ</td><td class="c num">5</td></tr>
+      <tr><td>Soát 286 nút</td><td class="c num">26</td></tr>
+      </tbody></table></div>
+  </div>
+  <div>
+    <div class="o canh">
+      <p><b>Bốn kết luận trong bản audit sáng nay là SAI</b>, cả bốn cùng một nguyên nhân —
+      grep <code>page.tsx</code> trong khi bảng thật nằm ở component. Ví dụ "12/18 trang thiếu khung
+      cuộn ngang": mở trình duyệt ra thì <b>không bảng nào bị cắt</b>.</p>
+      <p>Hai lần đếm nút cũng ra số sai vì chấm từ thẻ <code>&lt;button&gt;</code>: "13 nút xoá không
+      hỏi lại" thật ra là <b>1</b>; "32 nút disabled im lặng" thật ra là <b>5–6</b>.</p>
+      <p>Tầng phản biện còn bác <b>7 đề xuất nếu làm theo sẽ hại</b> — như thêm nhánh báo lỗi vào
+      một chỗ không bao giờ chạy.</p>
+    </div>
+  </div>
+</div>
+
+<h2><span class="s">04</span> Chưa xong — và chỗ cần anh quyết</h2>
+<div class="hai">
+  <div>
+    <p style="margin:0 0 3px"><b>Chưa làm được</b></p>
+    <ul>
+      <li><b>Đo lại 10 trang</b> đang có 0–1 dòng dữ liệu. Bảng rỗng thì không vỡ được — mọi chữ
+      "đạt" ở đó chỉ nghĩa là khung trang không hỏng. Phải đo lại khi có hàng.</li>
+      <li><b>Chưa thử dưới 1280px</b>, chưa kiểm bàn phím, chưa bấm giờ tốc độ tải.</li>
+      <li><b>Rổ B 14 việc</b> đang kẹt ở 5 câu chờ anh chốt — nặng nhất là <i>"Tất cả dự án"
+      nghĩa là gì</i> (22 vị từ SQL) và <i>tiền hiện đủ số hay rút gọn</i> (13 trang). Em cố ý
+      không đụng cách hiện số tiền để khỏi lấn quyền quyết định.</li>
+    </ul>
+  </div>
+  <div>
+    <p style="margin:0 0 3px"><b>Cần anh quyết ngay</b></p>
+    <div class="o canh">
+      <p><b>Kho GitHub đang CÔNG KHAI, và có sổ mua hàng trong đó.</b></p>
+      <p><code>backend/scripts/ketoan_nk.json</code> — <b>8,9 MB · 17.244 dòng · 289 nhà cung cấp ·
+      433,8 tỷ đồng</b>, đủ ngày, số chứng từ, tên NCC, mã vật tư, <b>từng đơn giá</b>, số hợp đồng.
+      Cùng ba tệp <code>exports/</code> khác. Không tệp nào nằm trong <code>.gitignore</code>.</p>
+      <p>Hôm nay em đã xoá mấy dòng chú thích chứa tên NCC kèm chi tiêu — nhưng đó là ba con số
+      tổng, còn tệp kia là toàn bộ chi tiết. Em <b>chưa đụng</b> vào nó: xoá tệp và viết lại lịch
+      sử git là việc không quay lại được.</p>
+      <p>Ba đường: <b>(1)</b> gỡ khỏi lần đẩy tới — lịch sử vẫn còn · <b>(2)</b> xoá khỏi cả lịch
+      sử rồi force-push · <b>(3)</b> chuyển kho sang riêng tư. Em nghiêng về <b>(3) rồi (2)</b>.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>Chi tiết: <code>docs/AUDIT-GIAO-DIEN-20260825.html</code> ·
+  <code>docs/KE-HOACH-HIEU-CHINH-20260825.html</code> ·
+  <code>docs/SOAT-LOGIC-NUT-20260826.html</code></span>
+  <span>10 commit · <b>chưa push</b></span>
+</footer>
+
+</div>
