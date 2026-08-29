@@ -104,3 +104,11 @@ tmp/
 backend/errors/
 # Tệp trả về phòng Dự án: chứa TÊN NHÀ CUNG CẤP và ĐƠN GIÁ THẬT của từng đợt chào.
 docs/tra-ve-DA-*/
+
+# 27/08/2026 — dữ liệu OCR đang làm dở. Để trong /tmp thì khởi động lại máy là mất
+# sạch (đã mất 3,6 giờ chạy paddle hôm nay). Nặng và là bản trung gian nên không đưa lên git.
+backend/data/ocr-lam-viec/
+
+# Bộ nhớ đệm Python của backend/scripts
+__pycache__/
+*.pyc

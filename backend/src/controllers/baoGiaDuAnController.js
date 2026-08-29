@@ -189,6 +189,14 @@ async function baoGiaDuAn(req, res, next) {
       .sort((a, b) => b.dongGia - a.dongGia || a.dot.localeCompare(b.dot));
 
     const soSoSanh = dsItem.filter((t) => t.soNcc >= 2).length;
+    // 27/08/2026 — TÁCH HAI LOẠI LỰA CHỌN.
+    // Trước đây bước 5 ghi `${daChon.length}/${soSoSanh}` — tử số đếm MỌI lượt chọn,
+    // mẫu số chỉ đếm item CÓ TỪ 2 HÃNG chào. Tử số không phải tập con của mẫu số nên
+    // phân số đó vô nghĩa: 095 có 102 lượt chọn thì chỉ 57 nằm trong 194 item so sánh
+    // được, 45 lượt còn lại là item chỉ một hãng chào — chỗ không có gì để so.
+    // Con số cũ thổi phồng tiến độ của đúng phần việc khó nhất.
+    const soChonSoSanh = dsItem.filter((t) => t.daChon && t.soNcc >= 2).length;
+    const soChonMotHang = dsItem.filter((t) => t.daChon && t.soNcc < 2).length;
     const buoc = [
       { ma: '1', ten: 'Nhập PR', xong: pr.so > 0,
         soLieu: `${pr.so} dòng nhu cầu` },
@@ -200,8 +208,10 @@ async function baoGiaDuAn(req, res, next) {
       { ma: '4', ten: 'Báo giá', xong: gia.length > 0,
         soLieu: `${gia.length} dòng · ${dsItem.length} item · ${soSoSanh} item so sánh được` },
       { ma: '5', ten: 'Chọn nhà cung cấp', xong: daChon.length > 0,
-        soLieu: `${daChon.length}/${soSoSanh} item so sánh được đã chốt`,
-        canhBao: daChon.length < soSoSanh },
+        soLieu:
+          `${soChonSoSanh}/${soSoSanh} item so sánh thật đã chốt` +
+          (soChonMotHang ? ` · ${soChonMotHang} item chỉ một hãng chào` : ''),
+        canhBao: soChonSoSanh < soSoSanh },
     ];
 
     res.json({
@@ -215,6 +225,9 @@ async function baoGiaDuAn(req, res, next) {
         nghiVan: gia.filter((g) => g.nghi_van).length,
         ngoaiSo: gia.filter((g) => g.ncc_khop === 'NGOAI-SO').length,
         daChon: daChon.length,
+        daChonSoSanh: soChonSoSanh,
+        daChonMotHang: soChonMotHang,
+        soDongPr: pr.so,
       },
       buoc,
       dot,

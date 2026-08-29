@@ -89,12 +89,31 @@ async function listContracts(req, res, next) {
       g.totalWithVAT += c.totalWithVAT || 0;
       g.itemCount++;
       g.inspectionCount += c.inspections.length;
+      // 27/08/2026 — TRƯỚC ĐÂY chỉ lấy mã dự án qua chuỗi khoá ngoại prDetail → pr →
+      // project. Hợp đồng bóc từ bản scan KHÔNG nối được vào dòng PR (prDetailId rỗng)
+      // nên cột "Dự án" trên màn Hợp đồng bỏ trống cả 96 hợp đồng, dù ContractDetail
+      // .projectCode đã có đủ 584/584 dòng. Chính lược đồ ghi rõ cột đó sinh ra cho
+      // trường hợp này: "projectCode — link logic, không FK".
+      // Ưu tiên khoá ngoại (chắc chắn hơn), thiếu thì mới dùng cột chép sẵn.
       if (c.prDetail?.pr?.project?.code) g.projectCodes.add(c.prDetail.pr.project.code);
+      else if (c.projectCode) {
+        // một hợp đồng có thể phục vụ nhiều dự án, chứng từ ghi ngăn cách bằng dấu phẩy
+        String(c.projectCode).split(',').map((x) => x.trim()).filter(Boolean)
+          .forEach((x) => g.projectCodes.add(x));
+      }
       g.lineItems.push({
         id: c.id,
-        itemCode: c.prDetail?.itemCode,
-        itemName: c.prDetail?.itemName,
-        uom: c.prDetail?.uom,
+        // 27/08/2026 — LÙI VỀ TRƯỜNG CỦA CHÍNH HỢP ĐỒNG khi chưa nối được dòng PR.
+        // Trước đây chỉ đọc qua c.prDetail, mà prDetailId đang 0/584 (hợp đồng nạp từ
+        // OCR không có đường nối ngược về PR), nên cột "Mã VT" và "Tên" luôn hiện "—"
+        // dù chứng từ có ghi tên hàng. Ưu tiên vẫn là dòng PR — đó mới là mã chính
+        // thức; trường của hợp đồng chỉ là chữ chép từ chứng từ, dùng khi chưa nối.
+        itemCode: c.prDetail?.itemCode || c.itemCode || null,
+        itemName: c.prDetail?.itemName || c.itemName || null,
+        uom: c.prDetail?.uom || c.uom || null,
+        // Cho giao diện biết tên này lấy từ đâu, để không nhầm chữ trên chứng từ với
+        // mã đã chuẩn hoá trong danh mục vật tư.
+        nguonTen: c.prDetail?.itemName ? 'PR' : (c.itemName ? 'HỢP ĐỒNG' : null),
         actualProfile: c.actualProfile,
         actualGrade: c.actualGrade,
         contractQty: c.contractQty,

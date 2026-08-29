@@ -274,6 +274,12 @@ model ContractDetail {
   vendorName      String?
   vendorCountry   String?  // Quốc gia (Trung Quốc, Hàn Quốc, ...)
   // Spec thực tế của HĐ (có thể khác PR — chuyển đổi vật tư)
+  // 27/08/2026 — ba cột cho DANH MỤC HÀNG HOÁ. Module 4 vẫn bày cột "Mã VT" và "Tên"
+  // nhưng mô hình không có chỗ lưu, nên mọi ô hiện "—". Nguồn OCR có sẵn tên hàng và
+  // đơn vị tính (ten_vat_tu/description · don_vi/unit) — trước đây đổ đi vì không có cột.
+  itemName        String?  // tên hàng hoá theo hợp đồng
+  uom             String?  // đơn vị tính: Chai · Kg · Bộ · Cái…
+  itemCode        String?  // mã vật tư nếu hợp đồng ghi; KHÔNG suy từ tên
   actualProfile   String?
   actualGrade     String?
   contractQty     Float    @default(0)
@@ -516,6 +522,13 @@ model BidQuoteOffer {
   totalPrice  Float    @default(0) // Thành tiền
   deliveryTerm String? // Tiến độ giao hàng (vd "45 days, Plain coating")
   remarks     String?
+  // 27/08/2026 — ba cột mang từ da_bao_gia_chi_tiet sang theo phương án ③.
+  // Thiếu chúng là làm sống lại ba lỗi bản rà soát 13/08 đã nêu (§4.2/4.3/4.4):
+  // không có cơ sở tính thì so giá KG với giá CIF, không có cờ VAT thì so giá
+  // trước thuế với giá sau thuế. NULL = sheet gốc không ghi, KHÔNG suy ra 0/false.
+  priceBasis  String?  // KG · PSC · CIF — chỉ so giá TRONG CÙNG một cơ sở
+  beforeVat   Boolean? // true = giá chưa gồm VAT
+  tmRank      Int?     // thứ hạng phòng Thương mại tự chấm, giữ để đối chứng
   createdAt   DateTime @default(now())
 
   // qualitySource: phân biệt nguồn data của offer (B-CPVT-005)
