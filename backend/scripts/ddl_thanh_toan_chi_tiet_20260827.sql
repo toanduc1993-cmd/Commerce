@@ -6,8 +6,8 @@
 --
 -- VÌ SAO KHÔNG NẠP THẲNG DÒNG CHI TIẾT VÀO SỔ CHÍNH
 -- Bóc thử 24 giấy đề nghị: chỉ 4/10 hồ sơ có tổng dòng KHỚP tổng hồ sơ. Sai thật:
--- hồ sơ Ngọc Hiếu bắt 2/3 dòng (dòng 090 bị OCR đọc thành "#5222"), hồ sơ Quang Thịnh
--- Phát bắt trùng một dòng nên tổng gấp đôi. Đưa số đó vào sổ chính là đưa tiền sai vào.
+-- một hồ sơ bắt 2/3 dòng (dòng 090 bị OCR đọc thành "#5222"), một hồ sơ khác bắt trùng
+-- một dòng nên tổng gấp đôi. Đưa số đó vào sổ chính là đưa tiền sai vào.
 -- Giữ lại ở tầng soạn, ghi rõ hồ sơ nào tổng dòng khớp — để người soát biết tin cái nào.
 --
 -- Đường lùi: DROP TABLE da_thanh_toan_chi_tiet; (bảng mới, không ai phụ thuộc)
