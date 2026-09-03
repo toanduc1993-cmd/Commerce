@@ -1683,6 +1683,16 @@ async function createPoFromBid(req, res, next) {
     // Trước đây dùng `offer?.unitPrice || it.estimateUnitPrice` — toán tử || coi 0 là rỗng
     // nên âm thầm lấy ĐƠN GIÁ DỰ TOÁN ghi lên đơn hàng như thể NCC đã báo giá đó.
     // Trong kho hiện có 286 báo giá đơn giá 0 (phần lớn scope='X' = NCC không chào mục đó).
+    // So cơ sở tính giá với đơn vị của số lượng. Chuẩn hoá nhẹ vì dữ liệu ghi lẫn hoa/thường
+    // và cả 'Pcs' lẫn 'PSC'. Thiếu MỘT trong hai vế cũng coi là KHÔNG khớp — chỗ này thà
+    // chặn nhầm còn hơn cho lọt một đơn hàng sai số tiền.
+    const chuanDonVi = (u) => String(u ?? '').trim().toUpperCase().replace(/^PCS$/, 'PSC');
+    const cungDonVi = (coSoGia, donViSoLuong) => {
+      const a = chuanDonVi(coSoGia);
+      const b = chuanDonVi(donViSoLuong);
+      return a !== '' && b !== '' && a === b;
+    };
+
     const dongLoi = [];
     for (const it of itemsWithVendor) {
       const offer = offerMap.get(offerKey(it.id, it.selectedVendorName));
@@ -1700,6 +1710,27 @@ async function createPoFromBid(req, res, next) {
           itemName: it.itemName,
           vendorName: it.selectedVendorName,
           lyDo: `Đơn giá = 0${offer.scope && offer.scope !== 'V' ? ` (phạm vi "${offer.scope}" — NCC không chào)` : ''}`,
+        });
+      } else if (!(offer.totalPrice > 0) && !cungDonVi(offer.priceBasis, it.uom)) {
+        // ─── P0-5 (02/09/2026): CẤM tự nhân khi đơn giá tính theo đơn vị KHÁC số lượng ───
+        // Báo giá không có thành tiền thì bên dưới tính `unitPrice * qty`. Phép nhân đó chỉ
+        // đúng khi đơn giá và số lượng CÙNG một đơn vị. Đo trên dữ liệu đang có: 75 dòng ghi
+        // priceBasis='KG' nhưng uom='m'/'m2' — thép báo giá theo KG, số lượng đếm theo MÉT.
+        // Nhân thẳng ra số THIẾU 10-15 lần: I95-VDK-004 thép hình C 8.130 m × 14.273 đ/kg
+        // = 116 triệu, trong khi 8.130 m thép đó nặng ~114 tấn, giá trị thật ~1,62 tỷ.
+        // Đơn hàng THIẾU tiền nguy hơn đơn hàng thừa: nó lọt qua mọi ngưỡng duyệt rồi mới
+        // vỡ ra ở khâu thanh toán. Thiếu priceBasis cũng chặn — không biết đơn giá tính
+        // theo gì thì không được đoán.
+        dongLoi.push({
+          itemCode: it.itemCode,
+          itemName: it.itemName,
+          vendorName: it.selectedVendorName,
+          lyDo: offer.priceBasis
+            ? `Báo giá không có thành tiền, mà đơn giá tính theo "${offer.priceBasis}" còn `
+              + `số lượng ghi theo "${it.uom || '(trống)'}" — không suy ra thành tiền được. `
+              + `Nhập thành tiền của NCC, hoặc nhập số lượng theo ${offer.priceBasis}.`
+            : `Báo giá không có thành tiền và không ghi đơn giá tính theo đơn vị nào `
+              + `(số lượng đang theo "${it.uom || '(trống)'}") — không suy ra thành tiền được.`,
         });
       }
     }
