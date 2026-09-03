@@ -69,6 +69,60 @@ def anh(tep, i, dpi):
 def nam_ngang(tep, i):
     d = pymupdf.open(tep); r = d[i].rect; d.close(); return r.width > r.height
 
+# ── BỎ HỒ SƠ PR NẰM NHẦM RỔ (lệnh anh Hưng 29/08/2026) ────────────────────
+# PR đã có rổ riêng 04-YEU-CAU-MUA-PR và anh Hưng nhập từ Excel kho chị Ngần.
+# Bản PR kèm trong hồ sơ hợp đồng/thanh toán là BẢN IN LẠI NHIỀU LẦN, rất mờ —
+# tốn tài nguyên mà không ra kết quả. Ngày cần và chữ ký anh Hưng nhập sau.
+#
+# NHẬN RA BẰNG HAI DẤU HIỆU, không phải một:
+#   (1) phần lớn trang NẰM NGANG — đo được MIỄN PHÍ từ khổ giấy, không tốn OCR
+#   (2) chữ ở 2 trang đầu mang dấu biểu mẫu PR
+# Đo trên 240 tệp/3.170 trang đã bóc: bắt đúng 28 tệp / 198 trang = 6,2%,
+# toàn bộ là các bản Rev01/Rev20/Rev24…Rev27 của cùng một phiếu A260-2025.
+# Suy ra cả 4 rổ: bỏ ≈ 1.390 trang, tiết kiệm ≈ 44 phút.
+#
+# CHỈ dùng dấu hiệu (1) là SAI: trong 261 trang nằm ngang chỉ 28 là PR có tiêu đề.
+# CHỈ dùng tiêu đề cũng SAI: tiêu đề chỉ có ở trang 1, trang 2-5 của phiếu bị trượt.
+DAU_PR = re.compile(r'PURCHASE\s+REQUISITION|DE\s+NGHI\s+MUA\s+VAT\s+T'
+                    r'|PROFILE/?\s*VAT\s*TU|GRADE/?\s*MAC\s+VAT\s+LIEU|DU\s+TRU\s+LAN'
+                    r'|NET\s+QUANTITY|TOTAL\s+ORDERED|PREVIOUS\s+ORDERED', re.I)
+
+def _bo_dau(x):
+    x = (x or '').replace('Đ', 'D').replace('đ', 'd')
+    return ''.join(c for c in unicodedata.normalize('NFD', x)
+                   if unicodedata.category(c) != 'Mn')
+
+def _chu_re(tep, i):
+    """Chữ của một trang bằng tầng RẺ: chữ nhúng (0s) → Vision (0,7s)."""
+    c = t0_chu_nhung(tep, i)
+    if c: return c
+    try:
+        signal.alarm(HAN_TRANG); return t1_vision(tep, i) or ''
+    except Exception: return ''
+    finally: signal.alarm(0)
+
+def trang_la_pr(tep, i, chu=None):
+    """MỘT TRANG có phải trang biểu mẫu PR không. Khổ ngang + dấu biểu mẫu."""
+    d = pymupdf.open(tep); r = d[i].rect; d.close()
+    if r.width <= r.height: return False          # khổ dọc → chắc chắn không phải
+    if chu is None: chu = _chu_re(tep, i)
+    return bool(DAU_PR.search(_bo_dau(chu)[:1500].upper()))
+
+def la_ho_so_pr(tep):
+    """Bỏ CẢ TỆP chỉ khi TRANG 1 tự nó là biểu mẫu PR — tức tệp này vốn là một phiếu PR.
+
+    29/08/2026 — SỬA LỖI BỎ OAN. Bản đầu gộp chữ HAI trang đầu rồi bỏ cả tệp. Hai hồ sơ
+    thật bị nuốt: 'A024 - Tam ung 12tr' (trang 1 là ĐỀ NGHỊ TẠM ỨNG, trang 2 mới là PR
+    đính kèm) và 'A040 - Thanh toan 350' (trang 1 có dấu PR, trang 2 là HOÁ ĐƠN BÁN LẺ).
+    Cả hai là BỘ HỒ SƠ GHÉP — chứng từ thật kèm PR đính theo, không phải phiếu PR.
+    Trang PR lẻ trong bộ ghép giờ bị bỏ ở MỨC TRANG (xem lam_trang), không mất chứng từ."""
+    d = pymupdf.open(tep); n = d.page_count
+    if n == 0: d.close(); return False
+    ngang = sum(1 for i in range(n) if d[i].rect.width > d[i].rect.height)
+    d.close()
+    if ngang <= n * 0.6: return False
+    return trang_la_pr(tep, 0)
+
 # ── tầng 1 ──────────────────────────────────────────────────────────────────
 def t1_vision(tep, i):
     from ocrmac import ocrmac
@@ -113,7 +167,7 @@ def t3_dots(tep, i):
     finally: p.unlink(missing_ok=True)
 
 # ── một trang ───────────────────────────────────────────────────────────────
-def lam_trang(tep, i, vot):
+def lam_trang(tep, i, vot, bo_trang_pr=True):
     r = {'trang': i+1, 'tang': [], 'co_bang': None, 'tu_kiem': None, 'can_vot': False}
     t = time.time()
     c0 = None
@@ -133,6 +187,12 @@ def lam_trang(tep, i, vot):
     r['chu_dau'] = cv
     r['co_bang'] = bool(RE_BANG.search(kd(cv)))
     r['nguon'] = 'Vision'
+    # BỎ TRANG PR LẺ trong bộ hồ sơ ghép: giữ chữ đã đọc (rẻ, đã trả tiền rồi) nhưng
+    # KHÔNG chạy Docling — tầng đắt, và các bản PR in lại chạy 10,7 s/trang.
+    if bo_trang_pr and cv and trang_la_pr(tep, i, cv):
+        r['bo_trang'] = 'TRANG PR trong bộ ghép — không dựng bảng'
+        r['chu_bang'] = cv; r['tu_kiem'] = tu_kiem(cv)
+        r['giay'] = round(time.time() - t, 1); return r
     if r['co_bang']:
         try:
             signal.alarm(HAN_TRANG); cd, nb = t2_docling(tep, i)
@@ -162,6 +222,8 @@ def lam_trang(tep, i, vot):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('duong_dan'); ap.add_argument('--vot', action='store_true')
+    ap.add_argument('--giu-pr', action='store_true',
+                    help='GIỮ hồ sơ PR (bật cho rổ 04-YEU-CAU-MUA-PR). Mặc định BỎ.')
     ap.add_argument('--ra', default=None); ap.add_argument('--gioi-han', type=int, default=0)
     a = ap.parse_args()
     p = Path(a.duong_dan)
@@ -186,7 +248,22 @@ def main():
                 d = pymupdf.open(tep); n = d.page_count; d.close()
             except Exception as e:
                 ghi(f'[{k}/{len(ds)}] ✗ mở không được: {tep.name} — {e}'); continue
-            bg = time.time(); tr = [lam_trang(str(tep), i, a.vot) for i in range(n)]
+            # 29/08/2026 lượt 2 — BỎ HẲN tầng lọc MỨC TỆP, chỉ giữ mức TRANG.
+            # Luật "trang 1 là PR ⟹ cả tệp là PR" vẫn quá mạnh: 'A040 - Thanh toan 350'
+            # có trang 1 là biểu mẫu PR nhưng trang 2 là HOÁ ĐƠN BÁN LẺ — bỏ cả tệp là
+            # mất chứng từ thanh toán thật. Bộ hồ sơ ghép không có trang nào "đại diện"
+            # cho cả tệp.
+            # Giá phải trả: mỗi trang PR vẫn tốn tầng RẺ (Vision 0,7 s) thay vì 0 s
+            # → khoảng 16 phút cho ~1.390 trang PR toàn kho.
+            # Đổi lại: KHÔNG BAO GIỜ mất chứng từ thật. Vẫn tránh được tầng ĐẮT
+            # (Docling 10,7 s/trang trên bản PR in lại) — phần tiết kiệm chính vẫn còn.
+            if False:
+                f.write(json.dumps({'tep': str(tep), 'ten': tep.name, 'so_trang': n,
+                                    'bo_qua': 'HỒ SƠ PR NẰM NHẦM RỔ — bản in lại, đã có ở rổ 04',
+                                    'giay': 0, 'trang': []}, ensure_ascii=False) + '\n'); f.flush()
+                ghi(f'[{k:>4}/{len(ds)}] {tep.name[:44]:46s} {n:>3}tr  ⊘ BỎ — hồ sơ PR nằm nhầm rổ')
+                continue
+            bg = time.time(); tr = [lam_trang(str(tep), i, a.vot, not a.giu_pr) for i in range(n)]
             gy = round(time.time()-bg, 1)
             vot = sum(1 for x in tr if x['can_vot'])
             f.write(json.dumps({'tep': str(tep), 'ten': tep.name, 'so_trang': n, 'giay': gy,

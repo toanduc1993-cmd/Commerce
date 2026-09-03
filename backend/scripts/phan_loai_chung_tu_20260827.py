@@ -13,24 +13,77 @@ trên chứng từ có mẫu. Không đoán theo tên tệp.
 
 Tệp nào không khớp mẫu nào thì để 'CHƯA NHẬN RA' — kê ra cho người xem, không xếp bừa.
 """
-import json, re, collections
+import json, re, collections, unicodedata
 from pathlib import Path
 
 TM = Path(__file__).resolve().parents[1] / 'data' / 'ocr-lam-viec'
 
 # Tiêu đề biểu mẫu. Nới lỏng khoảng trắng và vài chữ OCR hay đọc sai.
+#
+# 29/08/2026 — SỬA HAI KHUYẾT TẬT ĐO ĐƯỢC TRÊN 143 TRANG MẪU:
+#
+# (1) MỘT TỆP LÀ MỘT BỘ HỒ SƠ, KHÔNG PHẢI MỘT CHỨNG TỪ.
+#     Mở tay 24 tệp: tệp "1405-2026HĐKTNH-IBS…GHL3.pdf" có 8 trang gồm đề nghị thanh
+#     toán (tr1) · hoá đơn (tr3) · phiếu nhập kho (tr4,5) · biên bản giao nhận (tr6) ·
+#     HỢP ĐỒNG (tr7). Trong 143 trang mẫu chỉ 10 trang thật sự là hợp đồng, và 4 tệp
+#     mang tên hợp đồng KHÔNG có trang hợp đồng nào. Xếp cả tệp vào một loại là sai gốc:
+#     bộ bóc sau đó trộn số của nhiều chứng từ khác nhau vào một dòng.
+#     → Phân loại THEO TỪNG TRANG. Khoá 'loai' cũ giữ nguyên nghĩa (mọi loại có trong
+#       tệp) để boc_thanh_toan / boc_hop_dong_2025 không hỏng; thêm 'trang' và 'loai_chinh'.
+#
+# (2) THỨ TỰ = ĐỘ CHẮC CHẮN, và chỉ soi ĐẦU TRANG.
+#     Bản cũ soi 2 TRANG ĐẦY nên bắt cả chữ "Hợp đồng kinh tế số 1405-2026" nằm trong ô
+#     diễn giải của giấy đề nghị thanh toán → gán nhầm trang 1 thành Hợp đồng. 39/135 tệp
+#     khớp nhiều loại cùng lúc vì lý do này. Tiêu đề nằm ở ĐẦU trang; soi 600 ký tự đầu
+#     là đủ. "Hợp đồng" xuống CUỐI danh sách vì nó bị nhắc lại ở khắp mọi chứng từ khác.
+#
+# Năm loại dưới đây thiếu hẳn ở bản cũ, đều gặp thật khi mở tay: phiếu nhập kho (14/143
+# trang mẫu), đơn đặt hàng, báo giá, đề nghị mở LC, và công văn đề nghị thanh toán do
+# NHÀ CUNG CẤP gửi (khác biểu mẫu BM QT19-TC-01 của IBS). Thiếu chúng là lý do chính
+# khiến 32/135 tệp bị xếp 'CHƯA NHẬN RA'.
+# 29/08/2026 (2) — MỌI MẪU VIẾT KHÔNG DẤU, và so trên văn bản ĐÃ BỎ DẤU.
+# Lý do đo được: Vision đọc "GIẤY ĐỀ NGHỊ MỞ LC" thành "GIẤY ĐẺ NGHỊ MỞ LC" (dấu huyền
+# hoá dấu hỏi). Mẫu cũ viết [EỀ] nên trượt Ẻ, trang bị rơi xuống mẫu "Hợp đồng" phía dưới
+# vì trong ô diễn giải có chữ "SALES CONTRACT". Viết mẫu có dấu là tự chuốc cả một LỚP lỗi:
+# mỗi nguyên âm tiếng Việt có 6 dấu, OCR đọc lệch dấu là chuyện thường. Bỏ dấu hai đầu
+# thì một mẫu chịu được cả sáu.
 MAU = [
-    ('PR · Đề nghị mua vật tư',   r'PURCHASE\s+REQUISITION|[DĐ]E\s+NGH[IỊ]\s+MUA\s+V[AẬ]T\s+T'),
-    ('MSDT · Giải trình mua sắm', r'BID\s+ANALYS|GI[AẢ]I\s+TR[IÌ]NH\s+MUA\s+S[AẮ]M|GI[AẢ]I\s+TR[IÌ]NH\s+MSDT'),
-    ('Hợp đồng',                  r'H[OỢ]P\s*[-–]?\s*[DĐ][OỒ]NG\s+(KINH\s+T[EẾ]|MUA\s+B[AÁ]N|NGUY[EÊ]N\s+T[AẮ]C)|SALES?\s+CONTRACT|\bCONTRACT\s+NO'),
-    ('Biên bản nghiệm thu vật tư', r'MATERIAL\s+INSPECTION\s+REPORT|MATERIAL\s+RECEIV|BI[EÊ]N\s+B[AẢ]N\s+NGHI[EỆ]M\s+THU'),
-    ('Biên bản giao hàng',        r'BI[EÊ]N\s+B[AẢ]N\s+GIAO\s+(NH[AẬ]N|H[AÀ]NG)|DELIVERY\s+(NOTE|RECORD)|PHI[EẾ]U\s+GIAO\s+H[AÀ]NG'),
-    ('Hoá đơn GTGT',              r'H[OÓ]A\s*[-–]?\s*[DĐ][OƠ]N\s+GI[AÁ]\s+TR[IỊ]\s+GIA\s+T[AĂ]NG|VAT\s+INVOICE|COMMERCIAL\s+INVOICE|\bINVOICE\s+NO'),
-    ('Đề nghị tạm ứng',           r'[DĐ][EỀ]\s+NGH[IỊ]\s+T[AẠ]M\s*[-–]?\s*[UỨ]NG|GI[AẤ]Y\s+[DĐ][EỀ]\s+NGH[IỊ]\s+T[AẠ]M'),
-    ('Bảng kê khối lượng',        r'B[AẢ]NG\s+(T[OỔ]NG\s+H[OỢ]P\s+)?KH[OỐ]I\s+L[UƯ][OỢ]NG|B[AẢ]NG\s+K[EÊ]\s+KH[OỐ]I'),
-    ('Quyết toán',                r'QUY[EẾ]T\s+TO[AÁ]N'),
-    ('Đề nghị thanh toán',        r'[DĐ][EỀ]\s+NGH[IỊ]\s+THANH\s+TO[AÁ]N|PAYMENT\s+REQUEST'),
+    # ── tiêu đề riêng biệt, gần như không nhầm được ──
+    ('Đề nghị thanh toán',        r'GIAY\s+DE\s+NGHI\s+THANH\s+TOAN|PAYMENT\s+REQUEST'),
+    ('Đề nghị mở LC',             r'DE\s+NGHI\s+MO\s+L\s*/?\s*C\b|GIAY\s+DE\s+NGHI\s+MO\b'),
+    ('Đề nghị tạm ứng',           r'DE\s+NGHI\s+TAM\s*[-–]?\s*UNG|GIAY\s+DE\s+NGHI\s+TAM'),
+    ('Hoá đơn GTGT',              r'HOA\s*[-–]?\s*DON\s+GIA\s+TRI\s+GIA\s+TANG|VAT\s+INVOICE|COMMERCIAL\s+INVOICE'),
+    ('Phiếu nhập kho',            r'PHIEU\s+NHAP\s+KHO|GOODS\s+RECEI(VED|PT)\s+NOTE|\bGRN\b'),
+    ('Biên bản giao hàng',        r'BIEN\s+BAN\s+(GIAO\s+NHAN|BAN\s+GIAO|GIAO\s+HANG)|DELIVERY\s+(NOTE|RECORD)|PHIEU\s+GIAO\s+HANG'),
+    ('Biên bản nghiệm thu vật tư',r'MATERIAL\s+INSPECTION\s+REPORT|MATERIAL\s+RECEIV|BIEN\s+BAN\s+NGHIEM\s+THU'),
+    ('PR · Đề nghị mua vật tư',   r'PURCHASE\s+REQUISITION|DE\s+NGHI\s+MUA\s+VAT\s+T'),
+    ('MSDT · Giải trình mua sắm', r'BID\s+ANALYS|GIAI\s+TRINH\s+MUA\s+SAM|GIAI\s+TRINH\s+MSDT'),
+    ('Đơn đặt hàng · PO',         r'DON\s+DAT\s+HANG|PURCHASE\s+ORDER'),
+    ('Báo giá',                   r'\bBAO\s+GIA\b|QUOTATION|BANG\s+BAO\s+GIA'),
+    ('Bảng kê khối lượng',        r'BANG\s+(TONG\s+HOP\s+)?KHOI\s+LUONG|BANG\s+KE\s+KHOI'),
+    ('Quyết toán',                r'QUYET\s+TOAN'),
+    ('Công văn đề nghị thanh toán', r'KINH\s+GUI[\s\S]{0,400}?DE\s+NGHI[\s\S]{0,40}?THANH\s+TOAN|V/V[\s:]{0,4}DE\s+NGHI\s+THANH\s+TOAN'),
+    # ── "Hợp đồng" ĐỂ CUỐI: chữ này bị nhắc lại trong hầu hết chứng từ khác ──
+    ('Hợp đồng',                  r'HOP\s*[-–]?\s*DONG\s+(KINH\s+TE|MUA\s+BAN|NGUYEN\s+TAC)|SALES?\s+CONTRACT\b|DIEU\s+1\s*:?\s*HANG\s+HOA'),
 ]
+
+# Chỉ soi phần ĐẦU mỗi trang — tiêu đề biểu mẫu nằm ở đó.
+# 1200 là con số ĐO ĐƯỢC, không phải chọn bừa. Quét 600/900/1200/1600/2400 trên 16 chứng
+# từ có đáp án gõ tay × 4 máy OCR: 1200 cho 51 đúng / 3 sai (Vision đạt 16/16). Hẹp hơn
+# thì trượt PR NẰM NGANG — Vision đọc theo thứ tự thị giác nên tiêu đề rơi xuống ký tự
+# thứ 786 và 972. Rộng hơn 1200 thì thân bài gây nhiễu, tụt còn 48 đúng / 6 sai.
+DAU_TRANG = 1200
+
+def _bo_dau(s):
+    """Bỏ dấu tiếng Việt. Đ/đ KHÔNG tự tách dưới NFD nên phải thay tay trước."""
+    s = (s or '').replace('Đ', 'D').replace('đ', 'd')
+    s = unicodedata.normalize('NFD', s)
+    return ''.join(c for c in s if unicodedata.category(c) != 'Mn')
+
+def loai_mot_trang(chu):
+    """Trả về loại của MỘT trang, hoặc None. Thứ tự MAU = thứ tự ưu tiên."""
+    dau = _bo_dau((chu or '')[:DAU_TRANG]).upper()
+    return next((ten for ten, rx in MAU if re.search(rx, dau)), None)
 
 def main():
     du = {r['tep']: r for r in json.loads((TM / 'du_an_theo_noi_dung.json').read_text())}
@@ -38,13 +91,25 @@ def main():
     for f in ('tt_hd_tesseract.ndjson', 'tt_hd_chu_nhung.ndjson'):
         for l in (TM / f).open():
             d = json.loads(l)
-            # Tiêu đề nằm ở đầu; lấy 2 trang đầu là đủ và tránh bắt nhầm phụ lục.
-            dau = '\n'.join(t.get('chu', '') for t in d.get('trang', [])[:2]).upper()
-            loai = [ten for ten, rx in MAU if re.search(rx, dau)]
+            # Phân loại TỪNG TRANG — một tệp là một bộ hồ sơ, không phải một chứng từ.
+            trang = [{'so': t.get('so', i + 1), 'loai': loai_mot_trang(t.get('chu', ''))}
+                     for i, t in enumerate(d.get('trang', []))]
+            co = [x['loai'] for x in trang if x['loai']]
+            # 'loai' giữ nguyên nghĩa cũ (mọi loại có trong tệp) cho script đang dùng.
+            loai = sorted(set(co), key=lambda x: [t for t, _ in MAU].index(x))
+            # loại CHÍNH = loại hiếm nhất trong bộ, hoặc loại của trang 1 nếu chỉ có một.
+            loai_chinh = None
+            if co:
+                dem = collections.Counter(co)
+                loai_chinh = min(loai, key=lambda x: (dem[x], [t for t, _ in MAU].index(x)))
             r = du.get(d['tep'], {})
             ra.append({'tep': d['tep'], 'ten': d['ten'], 'khu': r.get('khu'),
                        'du_an': r.get('ket'), 'bac': r.get('bac'),
-                       'loai': loai or ['CHƯA NHẬN RA']})
+                       'loai': loai or ['CHƯA NHẬN RA'],
+                       'loai_chinh': loai_chinh or 'CHƯA NHẬN RA',
+                       'so_trang': len(trang),
+                       'so_trang_nhan_ra': sum(1 for x in trang if x['loai']),
+                       'trang': trang})
 
     trong = [r for r in ra if r['du_an'] in ('095', '090', 'CẢ 090 VÀ 095')]
     print(f'\n═══ LOẠI CHỨNG TỪ · {len(trong)} tệp thuộc 090/095 ═══\n')

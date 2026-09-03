@@ -45,6 +45,15 @@ def ma_kt(s):
         ra.append(f'{a}.{b}.{int(c):03d}')
     return sorted(set(ra))
 
+def _gop_du_an(v):
+    """Gộp mã dự án thành chuỗi. Trường này LÚC là danh sách LÚC là CHUỖI —
+       '/'.join trên chuỗi duyệt từng KÝ TỰ nên '090' hoá '0/9/0'.
+       75/177 dòng của báo cáo giao ngày 28/08 đã hỏng vì đúng lỗi này."""
+    if v is None: return ''
+    if isinstance(v, str): return v
+    try: return '/'.join(str(x) for x in v)
+    except TypeError: return str(v)
+
 def main():
     cn = psycopg2.connect(DSN); cn.set_client_encoding('UTF8')
     cur = cn.cursor(cursor_factory=psycopg2.extras.DictCursor)
@@ -106,7 +115,7 @@ def main():
             thieu.append(f'chữ đọc ra rất ít ({v["so_ky_tu"]} ký tự) → bản scan mờ')
 
         hang.append({
-            'loai': loai, 'du_an': '/'.join(v['du_an']), 'ma_da': ma_da, 'so_hieu': so_hieu,
+            'loai': loai, 'du_an': _gop_du_an(v['du_an']), 'ma_da': ma_da, 'so_hieu': so_hieu,
             'hang_muc': hang_muc[:44], 'ma_kt': ' · '.join(kt[:6]), 'khop': len(khop),
             'ten_so': ' · '.join(so[m]['name'][:34] for m in khop[:3]),
             'ma_tk': len(tk), 'kt': v['so_ky_tu'], 'tr': v['tr'], 'nguon': v['nguon'],
