@@ -236,6 +236,10 @@ export interface PRDetail {
    *  theo gói (071-A-1), KHÔNG tra được kho lẫn sổ kế toán. */
   matCode?: string | null;
   matCodeSource?: string | null; // NOI_MAY_CHUA_DUYET | PHONG_TM_DUYET
+  /** 20/08: mã hệ thống, dạng gạch nối. Hai hệ chạy SONG SONG vĩnh viễn —
+   *  matCode (dấu chấm) là mã kế toán, matCodeMoi (gạch nối) là mã hệ thống.
+   *  Chuỗi MỜ: cấm split('-'), tra cứu qua bảng "MatCodeMap". */
+  matCodeMoi?: string | null;
   itemName: string; // Ton tam | Thep hinh-H | Bulong mong
 
   // Thong so ky thuat

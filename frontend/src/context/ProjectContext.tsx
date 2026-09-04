@@ -17,7 +17,23 @@ export interface Project {
   updatedAt: string;
 }
 
-// Danh sách dự án thực tế (mock)
+/**
+ * Danh sách dự án ghi cứng.
+ *
+ * 26/08/2026 — gỡ hai mục 25-STV-I-082 (STEAM VESSEL MODULE) và 24-GAS-I-071
+ * (GAS TURBINE SKID). Hai mã đó KHÔNG có trong cơ sở dữ liệu — bảng "Project"
+ * chỉ có 090 và 095 — nên bảy chỗ dùng hằng số này đang mời người dùng chọn hai
+ * dự án không tồn tại; chọn vào thì bảng rỗng mà không báo gì.
+ *
+ * VÌ SAO HẰNG SỐ NÀY CÒN SỐNG. Từ 17/08/2026 bộ chọn dự án ở thanh menu đã chuyển
+ * sang `useWorkspace()` (WorkspaceContext), nạp thật từ GET /api/v1/projects. Hằng
+ * số này lẽ ra chỉ còn là bản dự phòng, nhưng bảy chỗ vẫn dùng thẳng nó:
+ *   /bao-gia · /hop-dong · /thanh-toan · CreateRfqModal · ImportRfqBatchModal
+ *   · TrangVatTu · UpdateProcurementModal
+ * Chừng nào bảy chỗ đó chưa chuyển sang useWorkspace thì tên và danh sách dự án
+ * vẫn lệch nhau tuỳ theo anh đang đứng ở trang nào. Việc chuyển nốt nằm ở
+ * docs/KE-HOACH-HIEU-CHINH-20260825.html, rổ A.
+ */
 export const PROJECTS: Project[] = [
   {
     id: 'p001',
@@ -36,24 +52,6 @@ export const PROJECTS: Project[] = [
     refNo: 'I-090-ENG-003-REV 05',
     status: 'active',
     updatedAt: '01/04/2026',
-  },
-  {
-    id: 'p003',
-    code: '25-STV-I-082',
-    name: 'STEAM VESSEL MODULE',
-    client: 'STEINMÜLLER AFRICA',
-    refNo: 'I-082-ENG-001-REV 02',
-    status: 'on-hold',
-    updatedAt: '15/03/2026',
-  },
-  {
-    id: 'p004',
-    code: '24-GAS-I-071',
-    name: 'GAS TURBINE SKID',
-    client: 'GE VERNOVA',
-    refNo: 'I-071-ENG-002-REV 07',
-    status: 'completed',
-    updatedAt: '20/02/2026',
   },
 ];
 

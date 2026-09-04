@@ -54,7 +54,7 @@ function KPICard({ label, value, unit, borderColor, sub, progressBar }: KPICardP
           />
         </div>
       )}
-      <div className="mt-2 text-[10px] flex items-center font-bold">{sub}</div>
+      <div className="mt-2 text-[11px] flex items-center font-bold">{sub}</div>
     </div>
   );
 }

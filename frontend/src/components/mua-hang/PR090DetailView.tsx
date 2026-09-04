@@ -23,6 +23,8 @@
 import { Fragment, useState, useMemo } from 'react';
 import Link from 'next/link';
 import type { PRDetail } from '@/types/procurement';
+import { OMaVatTu } from '@/components/OMaVatTu';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
@@ -50,8 +52,9 @@ interface VatTuItem {
   id: string;
   /** 18/08: mã vật tư trong sổ anh Huyến (= Inventory.itemCode). Mã dòng PR bên dưới
    *  là mã theo gói, KHÔNG tra được kho; đây mới là mã tra kho và tra kế toán. */
-  maKho: string | null;
-  maKhoNguon: string | null; // NOI_MAY_CHUA_DUYET | PHONG_TM_DUYET
+  maKho: string | null;        // mã kế toán, dấu chấm
+  maKhoHeThong: string | null; // mã hệ thống, gạch nối — hai hệ song song vĩnh viễn
+  maKhoNguon: string | null;   // NOI_MAY_CHUA_DUYET | PHONG_TM_DUYET
   stt: string; // I95-VTC01-001
   description: string; // Tôn tấm
   profile: string; // PL10x2000X12000
@@ -89,8 +92,6 @@ interface CategoryGroup {
 // dữ liệu (BOX1-U1 vs BOX-1) nên phân bổ nhập vào cũng không bao giờ hiện ra.
 // Anh Hưng chốt phương án B: hạng mục và phân bổ chuyển sang màn riêng
 // /hang-muc-che-tao, mỗi dự án một bộ cột của chính nó.
-
-const DU_TRU_REVS = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 9 lần dự trù
 
 // Khớp với materialDetector của backend (VTC01-04, VPK01-02, VDK01-03, ...)
 const CATEGORY_DEFS: Omit<CategoryGroup, 'items'>[] = [
@@ -131,6 +132,7 @@ function prsToGroups(prs: PRDetail[]): CategoryGroup[] {
       prRef: pr.pr?.prRef ?? '',
       duAn: pr.pr?.project?.code ?? '—',
       maKho: pr.matCode ?? null,
+      maKhoHeThong: pr.matCodeMoi ?? null,
       maKhoNguon: pr.matCodeSource ?? null,
       stt: pr.itemCode,
       description: pr.itemName,
@@ -142,7 +144,17 @@ function prsToGroups(prs: PRDetail[]): CategoryGroup[] {
       netWeight: pr.netWeight || 0,
       previousQty: 0, // backend chưa có field này
       previousWeight: 0,
-      duTruRevs: DU_TRU_REVS.map((lan) => ({ lan, qty: 0, weight: 0 })), // chưa có data
+      // 26/08/2026 — trước đây gán cứng 9 lần dự trù toàn số 0, nên nút mở ra 9 nhóm
+      // cột rỗng: dữ liệu có thật nhưng bị mã ghi đè thành 0. Nay lấy đúng revNo của
+      // phiếu (mỗi dòng PR thuộc một phiếu), và nhãn nút đếm từ dữ liệu chứ không từ
+      // hằng số — nút tự ẩn khi không có lần dự trù nào.
+      // Lần dự trù là thuộc tính của PHIẾU (PurchaseRequisition.revNo), mỗi dòng PR
+      // thuộc đúng một phiếu, nên số lượng yêu cầu của dòng nằm ở đúng lần đó.
+      // revNo = null là phiếu nhập hàng loạt, không có khái niệm lần ⇒ để trống.
+      duTruRevs:
+        pr.pr?.revNo != null
+          ? [{ lan: pr.pr.revNo, qty: pr.reqQty || 0, weight: pr.reqWeight || 0 }]
+          : [],
       totalQty: pr.reqQty || 0,
       totalWeight: pr.reqWeight || 0,
       remarks: pr.remarks || '',
@@ -186,15 +198,41 @@ const fmt = (v: number, dec = 2) =>
 
 // ─── TABLE CELL BASE STYLE ────────────────────────────────────────────────────
 
-const TD = 'border border-slate-300 text-right text-[9px] px-1 py-0.5 whitespace-nowrap';
+const TD = 'border border-slate-300 text-right text-[11px] px-1 py-0.5 whitespace-nowrap';
 const TH =
   'border border-slate-400 text-center text-[8.5px] font-black px-1 py-1 bg-[#1B365D] text-white whitespace-nowrap';
 const TH2 =
   'border border-slate-400 text-center text-[8px] font-bold px-1 py-0.5 bg-[#2a5298] text-white whitespace-nowrap';
-const TH_FAB =
-  'border border-slate-400 text-center text-[7.5px] font-black px-1 py-1 bg-[#0f4c81] text-white whitespace-nowrap max-w-[70px]';
-const TD_LEFT = 'border border-slate-300 text-left text-[9px] px-1 py-0.5 whitespace-nowrap';
-const TD_STICKY = `${TD_LEFT} sticky bg-white z-10`;
+// ─── CẤT ĐI, KHÔNG XOÁ ────────────────────────────────────────────────────────
+// TH_FAB — kiểu chữ cho đầu 18 cột "fab area" (INLET, SCR, BURNER, BASE PLATE,
+// OUTLET DUCT, TOP BEAM, BOX 1-6, STACK, STAIR TOWER, BUMPER, SCR BAFER-FRAME,
+// ATTIC-BASEMENT, FIELD TOP SPOOL).
+//
+// Nhóm cột đó rời khỏi bảng này ở commit 9a71ee8 ngày 16/08/2026 ("hạng mục chế
+// tạo và lưới phân bổ theo từng dự án") — lưới phân bổ chuyển hẳn sang trang
+// riêng /phan-bo-che-tao và /hang-muc-che-tao. Hằng số ở lại một mình từ đó,
+// eslint kêu no-unused-vars mỗi lượt chạy.
+//
+// Cất ngày 26/08/2026 chứ không xoá: dữ liệu phân bổ VẪN SỐNG trong chính tệp
+// này (kiểu FabAlloc, trường fabAllocs dựng ở phần map dữ liệu) và chỗ định đặt
+// cột vẫn còn đánh dấu bằng {/* Fab allocations */} trong thân bảng. Ngày nào
+// đưa nhóm cột trở lại thì bỏ dấu chú thích là dùng được ngay, khỏi dựng lại.
+//
+// const TH_FAB =
+//   'border border-slate-400 text-center text-[7.5px] font-black px-1 py-1 bg-[#0f4c81] text-white whitespace-nowrap max-w-[70px]';
+// ──────────────────────────────────────────────────────────────────────────────
+const TD_LEFT = 'border border-slate-300 text-left text-[11px] px-1 py-0.5 whitespace-nowrap';
+// 26/08/2026 — `bg-white` cứng đổi thành `bg-inherit`: ô ghim nay lấy đúng nền
+// của HÀNG chứa nó. Trước đây 5 cột ghim luôn trắng trong khi phần còn lại của
+// cùng hàng đó có sọc, nên kéo ngang là thấy MỘT HÀNG HAI MÀU — đo được ở
+// ranh giới cột 4|5: bên trái (255,255,255), bên phải (247,248,251).
+// Kèm điều kiện: nền hàng phải ĐỤC. Nền trong (bg-slate-50/60) thì chữ của các
+// cột đang cuộn bên dưới lòi qua ô ghim.
+const TD_STICKY = `${TD_LEFT} sticky bg-inherit z-10`;
+
+// Ô cho chữ XUỐNG DÒNG (tối đa 4 dòng) — dùng cho cột dài. Không có
+// whitespace-nowrap, nên cột không còn phải nới ngang theo ô dài nhất.
+const TD_XUONG_DONG = 'border border-slate-300 text-left text-[11px] px-1 py-0.5 align-top';
 
 // ─── BA CỘT DÍNH BÊN TRÁI ─────────────────────────────────────────────────────
 // 15/08/2026 — bản cũ ghi mốc bằng lớp Tailwind tĩnh (left-0 / left-20 / left-[11rem]
@@ -208,13 +246,16 @@ const TD_STICKY = `${TD_LEFT} sticky bg-white z-10`;
 // 17/08: cột mã vật tư nay chứa thêm 2 lối tắt (1b, 1c) nên nới 96 → 132.
 // Bài học từ bảng theo dõi hôm 15/08: thêm biểu tượng mà không nới là mã bị cắt
 // cụt thành "195-VPK…".
-const STICKY_W = { duAn: 104, stt: 132, maKho: 112, desc: 168, profile: 208 } as const;
+// 26/08/2026 — anh Hưng cho phép hàng cao tối đa 4 dòng, nên hai cột chữ dài
+// không cần nới ngang nữa: desc 168→148, profile 208→156. Khối ghim 724→652px,
+// trả lại 72px bề ngang cho phần dữ liệu.
+const STICKY_W = { duAn: 104, stt: 132, maKho: 112, desc: 148, profile: 156 } as const;
 const STICKY_LEFT = {
   duAn: 0,
   stt: STICKY_W.duAn,                                                          // 104
   maKho: STICKY_W.duAn + STICKY_W.stt,                                         // 236
   desc: STICKY_W.duAn + STICKY_W.stt + STICKY_W.maKho,                         // 348
-  profile: STICKY_W.duAn + STICKY_W.stt + STICKY_W.maKho + STICKY_W.desc,      // 516
+  profile: STICKY_W.duAn + STICKY_W.stt + STICKY_W.maKho + STICKY_W.desc,      // 496
 } as const;
 const pin = (k: keyof typeof STICKY_W) => ({
   left: STICKY_LEFT[k],
@@ -223,7 +264,7 @@ const pin = (k: keyof typeof STICKY_W) => ({
   maxWidth: STICKY_W[k],
 });
 const GROUP_ROW =
-  'bg-[#dbeafe] border border-slate-400 text-[9px] font-black text-[#1B365D] px-2 py-1.5';
+  'bg-[#dbeafe] border border-slate-400 text-[11px] font-black text-[#1B365D] px-2 py-1.5';
 
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 
@@ -235,10 +276,22 @@ interface PR090DetailViewProps {
 export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
   const [showAllRevs, setShowAllRevs] = useState(false);
 
+  // 26/08/2026 — bộ soi hàng/cột/ô. Bản cho bảng LỚN: bảng này 995 dòng × 19 cột,
+  // bản giữ toạ độ trong state React sẽ dựng lại ~19.000 ô mỗi lần rê chuột.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
+
   // Map data theo project đang chọn
   const groups = useMemo(() => prsToGroups(prs), [prs]);
 
-  const visibleRevs = showAllRevs ? DU_TRU_REVS : [];
+  // 26/08/2026 — danh sách lần dự trù CÓ THẬT trong tập dòng đang hiện, thay cho
+  // hằng số 9 ghi cứng. Nhãn nút và số nhóm cột mở ra đều đếm từ đây.
+  const revsCoThat = useMemo(() => {
+    const tap = new Set<number>();
+    for (const g of groups) for (const i of g.items) for (const r of i.duTruRevs) tap.add(r.lan);
+    return [...tap].sort((a, b) => a - b);
+  }, [groups]);
+
+  const visibleRevs = showAllRevs ? revsCoThat : [];
 
   // 17/08 — anh Hưng: "chọn 1 loại vật tư thì không biết đang mua cho những dự án nào".
   // Đây là danh sách dự án của ĐÚNG tập dòng đang hiện (đã qua tìm kiếm và bộ lọc),
@@ -270,7 +323,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
       <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2">
         <span className="material-symbols-outlined text-[48px] opacity-30">inventory_2</span>
         <div className="text-sm font-medium">Chưa có dữ liệu PR</div>
-        <div className="text-[10px]">Upload file PR hoặc chọn dự án khác để xem</div>
+        <div className="text-[11px]">Tải tệp PR lên, hoặc chọn dự án khác để xem</div>
       </div>
     );
   }
@@ -283,23 +336,23 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
           <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">
             Format PR 090:
           </span>
-          <div className="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-600">
+          <div className="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600">
             {grandTotalItems} mã vật tư
           </div>
-          <div className="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-600">
+          <div className="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600">
             {fmt(grandTotalWeight / 1000, 1)} tấn
           </div>
-          <div className="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-600">
+          <div className="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600">
             {groups.length} nhóm
           </div>
           <div
-            className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#1B365D]/10 text-[#1B365D]"
+            className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1B365D]/10 text-[#1B365D]"
             title={duAnDangHien.map(([m, n]) => `${m}: ${n} mã`).join('\n')}
           >
             {duAnDangHien.length} dự án
           </div>
           {duAnDangHien.length > 0 && duAnDangHien.length <= 6 && (
-            <div className="flex items-center gap-1 text-[9px] text-slate-500">
+            <div className="flex items-center gap-1 text-[11px] text-slate-500">
               <span className="material-symbols-outlined text-[12px] text-slate-400">folder</span>
               {duAnDangHien.map(([m, n]) => (
                 <span key={m} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono">
@@ -310,18 +363,34 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
           )}
         </div>
 
+        {/* 26/08/2026 — anh Hưng: "Triển khai phần mầu cho bảng nào rồi, anh chưa
+            thấy, cũng không nhận biết được." Dòng này nói thẳng bảng có tính năng gì.
+            Bản thân màu đã tự lộ khi rê chuột, nhưng một câu chữ vẫn rẻ hơn là để
+            người dùng phải tình cờ phát hiện ra. */}
+        <div
+          className="flex items-center gap-1 text-[11px] text-slate-400"
+          title="Rê chuột: cột dưới con trỏ mờ sáng. Bấm một ô: cả hàng, cả cột và chính ô đó cùng nổi lên. Bấm lại ô đó, hoặc bấm Esc, thì bỏ."
+        >
+          <span className="material-symbols-outlined text-[13px]">highlight_alt</span>
+          Bấm một ô để soi hàng và cột · Esc bỏ
+        </div>
+
         <div className="ml-auto flex items-center gap-2">
-          <button
-            onClick={() => setShowAllRevs((v) => !v)}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-bold border transition-all ${
-              showAllRevs
-                ? 'bg-[#1B365D] text-white border-[#1B365D]'
-                : 'bg-white border-slate-300 text-slate-600 hover:border-[#1B365D]'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[13px]">layers</span>
-            {showAllRevs ? 'Thu gọn REV' : 'Xem tất cả 9 REV'}
-          </button>
+          {/* 26/08/2026 — không còn lần dự trù nào trong dữ liệu thì giấu nút đi,
+              thay vì để người dùng mở ra một loạt cột rỗng. */}
+          {revsCoThat.length > 0 && (
+            <button
+              onClick={() => setShowAllRevs((v) => !v)}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold border transition-all ${
+                showAllRevs
+                  ? 'bg-[#1B365D] text-white border-[#1B365D]'
+                  : 'bg-white border-slate-300 text-slate-600 hover:border-[#1B365D]'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[13px]">layers</span>
+              {showAllRevs ? 'Thu gọn REV' : `Xem ${revsCoThat.length} lần dự trù`}
+            </button>
+          )}
 
           <Link
             href="/hang-muc-che-tao"
@@ -337,7 +406,12 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
       {/* ── Main table area ───────────────────────────────────────────────── */}
       <div className="flex-1 overflow-auto">
         <div className="min-w-max">
-          <table className="border-collapse text-[9px]" style={{ tableLayout: 'auto' }}>
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            className={`border-collapse text-[11px] bang-ghim ${lopSoi}`}
+            style={{ tableLayout: 'auto' }}
+          >
             {/* ═══════════════ HEADER ═══════════════ */}
             <thead className="sticky top-0 z-20">
               {/* ── Row 1: Column group headers ─── */}
@@ -515,10 +589,10 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                       </td>
                       <td className="border border-slate-400 bg-[#dbeafe]" />
                       <td className="border border-slate-400 bg-[#dbeafe]" />
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalNetQty)}
                       </td>
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalNetWeight)}
                       </td>
                       <td className="border border-slate-400 bg-[#dbeafe]" />
@@ -526,7 +600,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                       {visibleRevs.map((rev) => (
                         <Fragment key={`grp-${group.code}-rev${rev}`}>
                           <td
-                            className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1"
+                            className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1"
                           >
                             {fmt(
                               group.items.reduce(
@@ -536,7 +610,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                             )}
                           </td>
                           <td
-                            className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1"
+                            className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1"
                           >
                             {fmt(
                               group.items.reduce(
@@ -547,10 +621,10 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           </td>
                         </Fragment>
                       ))}
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalQty)}
                       </td>
-                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[9px] font-black px-1">
+                      <td className="border border-slate-400 bg-[#dbeafe] text-right text-[11px] font-black px-1">
                         {fmt(grpTotalWeight)}
                       </td>
                       <td className="border border-slate-400 bg-[#dbeafe]" />
@@ -562,11 +636,15 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
 
                     {/* ── Item rows ── */}
                     {group.items.map((item, idx) => (
+                      // `data-d` chỉ đặt ở dòng DỮ LIỆU. Dòng tiêu đề nhóm và dòng
+                      // tổng cộng có ô gộp nên số thứ tự ô không khớp cột — đánh dấu
+                      // chúng vào là tô lệch cột.
+                      // Sọc đổi từ bg-slate-50/60 (trong) sang bg-slate-50 (đục): ô ghim
+                      // nay lấy nền theo hàng, nền trong là chữ bên dưới lòi qua.
                       <tr
                         key={item.id}
-                        className={`hover:bg-blue-50/40 transition-colors ${
-                          idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'
-                        }`}
+                        data-d={item.id}
+                        className={`transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
                       >
                         <td
                           className={`${TD_STICKY} font-mono text-[8px] font-bold text-[#1B365D]`}
@@ -609,40 +687,39 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                         {/* Mã kho (sổ anh Huyến) — mã tra được tồn kho và sổ kế toán.
                             Mã dòng PR bên trái là mã theo gói, không tra được gì.
                             Dấu ~ = nối máy theo chữ ký kích thước, CHƯA phòng TM duyệt. */}
-                        <td
-                          className={`${TD_STICKY} font-mono text-[8px]`}
-                          style={pin('maKho')}
-                          title={
-                            item.maKho
-                              ? item.maKhoNguon === 'NOI_MAY_CHUA_DUYET'
-                                ? `${item.maKho} — nối máy theo quy cách, CHƯA duyệt`
-                                : item.maKho
-                              : 'Chưa nối sang sổ mã anh Huyến'
-                          }
-                        >
-                          {item.maKho ? (
-                            <div className="truncate text-[#1B365D]">
-                              {item.maKhoNguon === 'NOI_MAY_CHUA_DUYET' && (
-                                <span className="text-amber-600 font-bold">~</span>
-                              )}
-                              {item.maKho}
-                            </div>
-                          ) : (
-                            <div className="text-slate-300">—</div>
-                          )}
+                        {/* 26/08/2026 — thay bản chép tay bằng OMaVatTu dùng chung. Ô này và
+                            MasterTrackingTable từng là hai bản chép của cùng một cách trình bày;
+                            sửa một chỗ thì chỗ kia lệch. Tooltip do chính OMaVatTu dựng nên gỡ
+                            title ở <td> để khỏi lồng hai tooltip chồng nhau. */}
+                        <td className={`${TD_STICKY} font-mono text-[8px]`} style={pin('maKho')}>
+                          <OMaVatTu
+                            matCode={item.maKho}
+                            matCodeMoi={item.maKhoHeThong}
+                            matCodeSource={item.maKhoNguon}
+                          />
                         </td>
                         <td className={TD_STICKY} style={pin('desc')} title={item.description}>
-                          <div className="truncate">{item.description}</div>
+                          <div className="o-4-dong">{item.description}</div>
                         </td>
                         <td
                           className={`${TD_STICKY} font-mono text-[8.5px]`}
                           style={pin('profile')}
                           title={item.profile}
                         >
-                          <div className="truncate">{item.profile}</div>
+                          <div className="o-4-dong">{item.profile}</div>
                         </td>
-                        <td className={`${TD_LEFT} w-28 font-bold text-[#1B365D]`}>{item.grade}</td>
-                        <td className="border border-slate-300 text-center text-[9px] px-1 py-0.5 w-14">
+                        {/* Mác vật liệu — đo 26/08/2026: cột này rộng 423px trong khi 994/995
+                            ô chỉ là "SS400". Thủ phạm là MỘT ô 72 ký tự ("Bạt xanh chống
+                            nước. Có may viền mép…") cộng whitespace-nowrap: cột buộc phải
+                            nới theo ô dài nhất. Ghim cứng 120px, cho xuống tối đa 4 dòng. */}
+                        <td
+                          className={`${TD_XUONG_DONG} font-bold text-[#1B365D]`}
+                          style={{ width: 120, minWidth: 120, maxWidth: 120 }}
+                          title={item.grade}
+                        >
+                          <div className="o-4-dong">{item.grade}</div>
+                        </td>
+                        <td className="border border-slate-300 text-center text-[11px] px-1 py-0.5 w-14">
                           {item.unit}
                         </td>
                         <td className={`${TD} w-20`}>{fmt(item.unitWeight)}</td>
@@ -694,9 +771,15 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                           {fmt(item.totalWeight)}
                         </td>
 
-                        {/* Remarks */}
-                        <td className={`${TD_LEFT} w-32 text-[8px] text-slate-500`}>
-                          {item.remarks}
+                        {/* Ghi chú — đo 26/08/2026: rộng 1.035px, tức MỘT PHẦN BA cả bảng,
+                            do một ô 180 ký tự và whitespace-nowrap. Ghim 200px, xuống 4 dòng.
+                            title giữ nguyên toàn văn cho ô nào dài quá 4 dòng. */}
+                        <td
+                          className={`${TD_XUONG_DONG} text-[8px] text-slate-500`}
+                          style={{ width: 200, minWidth: 200, maxWidth: 200 }}
+                          title={item.remarks}
+                        >
+                          <div className="o-4-dong">{item.remarks}</div>
                         </td>
 
                         {/* Fab allocations */}
@@ -716,16 +799,16 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
               <tr className="bg-[#1B365D] text-white">
                 <td
                   colSpan={6}
-                  className="border border-[#2a5298] sticky left-0 z-10 bg-[#1B365D] text-[9px] font-black px-2 py-2"
+                  className="border border-[#2a5298] sticky left-0 z-10 bg-[#1B365D] text-[11px] font-black px-2 py-2"
                 >
                   TỔNG CỘNG / GRAND TOTAL
                 </td>
                 <td className="border border-[#2a5298]" />
                 <td className="border border-[#2a5298]" />
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.netQty, 0), 0))}
                 </td>
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(
                     groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.netWeight, 0), 0)
                   )}
@@ -735,7 +818,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                 {visibleRevs.map((rev) => (
                   <Fragment key={`grand-rev${rev}`}>
                     <td
-                      className="border border-[#2a5298] text-right text-[9px] font-black px-1"
+                      className="border border-[#2a5298] text-right text-[11px] font-black px-1"
                     >
                       {fmt(
                         groups.reduce(
@@ -751,7 +834,7 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                     </td>
                     <td
                       key={`grand-rev${rev}-kg`}
-                      className="border border-[#2a5298] text-right text-[9px] font-black px-1"
+                      className="border border-[#2a5298] text-right text-[11px] font-black px-1"
                     >
                       {fmt(
                         groups.reduce(
@@ -767,12 +850,12 @@ export function PR090DetailView({ prs, isLoading }: PR090DetailViewProps) {
                     </td>
                   </Fragment>
                 ))}
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(
                     groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.totalQty, 0), 0)
                   )}
                 </td>
-                <td className="border border-[#2a5298] text-right text-[9px] font-black px-1">
+                <td className="border border-[#2a5298] text-right text-[11px] font-black px-1">
                   {fmt(
                     groups.reduce((s, g) => s + g.items.reduce((ss, i) => ss + i.totalWeight, 0), 0)
                   )}

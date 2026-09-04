@@ -306,7 +306,23 @@ export function CreateRfqModal({
                 <span className="label">Dự án</span>
                 <select
                   value={projectCode}
-                  onChange={(e) => setProjectCode(e.target.value)}
+                  /* 26/08/2026 — đổi dự án phải XOÁ SẠCH các dòng đã tích. Bản cũ chỉ
+                     setProjectCode: lưới nạp lại theo dự án mới nhưng Set id của dự án cũ
+                     còn nguyên, mà những dòng đó đã biến khỏi màn hình. Hậu quả dây chuyền:
+                     nút "Tiếp theo" khoe số gồm cả dòng vô hình, bước 2 in "Dự án: <mã mới>"
+                     kèm số PR items sai, rồi bấm tạo là gửi mã dự án MỚI cùng toàn bộ id cũ.
+                     Máy chủ (createBidFromPR) chỉ tìm dòng theo id, không kiểm dòng có thuộc
+                     dự án đó không, nên nó kéo dòng PR của dự án khác vào đợt chào giá này
+                     và lật trạng thái của chúng sang "Đang chào giá" — hỏng dữ liệu, im
+                     lặng, giao diện không có đường lùi.
+                     Đổi bộ lọc "Nhóm VT" thì KHÔNG xoá: vẫn cùng một dự án. */
+                  onChange={(e) => {
+                    if (e.target.value !== projectCode) {
+                      setSelectedIds(new Set());
+                      setLastClickedId(null);
+                    }
+                    setProjectCode(e.target.value);
+                  }}
                   className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
                 >
                   {PROJECTS.map((p) => (
@@ -372,7 +388,7 @@ export function CreateRfqModal({
             <div className="px-6 py-1 border-b border-slate-200 bg-slate-50 text-caption text-slate-500 flex items-center gap-2">
               <span className="material-symbols-outlined text-[14px] align-middle">info</span>
               <span>
-                Mẹo: <kbd className="px-1 bg-white border border-slate-300 rounded text-[10px]">Shift</kbd>+click để chọn cả 1 dải hàng;
+                Mẹo: <kbd className="px-1 bg-white border border-slate-300 rounded text-[11px]">Shift</kbd>+click để chọn cả 1 dải hàng;
                 dropdown <strong>📌 Theo PR Ref</strong> để chọn nhanh tất cả items của 1 PR.
               </span>
             </div>
@@ -405,7 +421,7 @@ export function CreateRfqModal({
                       <th className="px-2 py-2 text-left label">Quy cách</th>
                       <th className="px-2 py-2 text-right label">SL</th>
                       <th className="px-2 py-2 text-left label">ĐV</th>
-                      <th className="px-2 py-2 text-left label">PR ref</th>
+                      <th className="px-2 py-2 text-left label">Số phiếu PR</th>
                       <th className="px-2 py-2 text-left label">Nhóm</th>
                       <th className="px-2 py-2 text-center label">Khẩn</th>
                     </tr>
@@ -601,6 +617,13 @@ export function CreateRfqModal({
               <button
                 onClick={handleSubmit}
                 disabled={submitting || (!groupByMat && !subject.trim())}
+                    title={
+                      submitting
+                        ? 'Đang tạo…'
+                        : !groupByMat && !subject.trim()
+                          ? 'Nhập chủ đề, hoặc bật tách theo nhóm vật tư'
+                          : undefined
+                    }
                 className={`px-4 py-2 rounded-md text-body font-semibold ${
                   submitting || (!groupByMat && !subject.trim())
                     ? 'bg-slate-300 text-slate-500 cursor-not-allowed'

@@ -9,10 +9,13 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  // Lỗi đăng nhập hiện CỐ ĐỊNH trên biểu mẫu — toast tắt sau vài giây, dòng này thì không.
+  const [loi, setLoi] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setLoi(null);
 
     try {
       const data = await loginAPI(username, password);
@@ -25,9 +28,24 @@ export default function LoginPage() {
         setTimeout(() => router.push('/'), 800);
       } else {
         toast.error(data.message || 'Tài khoản hoặc mật khẩu không đúng');
+        setLoi(data.message || 'Tài khoản hoặc mật khẩu không đúng');
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối Server');
+      // 26/08/2026 — phân loại theo mã HTTP. Trước đây mọi lỗi đều dán một câu
+      // "Máy chủ không phản hồi", nên gõ sai mật khẩu cũng đọc thành máy hỏng.
+      // Sai cả hai vế: máy chủ vẫn trả lời, và nó trả lời đúng.
+      const ma = (err as { status?: number })?.status;
+      const loiGoc = err instanceof Error ? err.message : 'Lỗi kết nối';
+      const cau =
+        ma === 401 || ma === 403
+          ? 'Tài khoản hoặc mật khẩu không đúng.'
+          : ma === 429
+            ? 'Đăng nhập sai quá nhiều lần — thử lại sau ít phút.'
+            : ma && ma >= 500
+              ? `Máy chủ gặp lỗi (${ma}) — /api/v1/auth/login`
+              : `Không kết nối được máy chủ — /api/v1/auth/login (${loiGoc})`;
+      toast.error(cau);
+      setLoi(cau);
     } finally {
       setLoading(false);
     }
@@ -56,7 +74,7 @@ export default function LoginPage() {
                 <input
                   type="text"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => { setUsername(e.target.value); setLoi(null); }}
                   placeholder="vidu: hungth"
                   required
                   className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-[#1B365D] focus:border-[#1B365D]"
@@ -72,7 +90,7 @@ export default function LoginPage() {
                 <input
                   type="password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { setPassword(e.target.value); setLoi(null); }}
                   placeholder="••••••••"
                   required
                   className="appearance-none block w-full px-4 py-3 border border-slate-300 rounded-lg shadow-sm placeholder-slate-400 focus:outline-none focus:ring-[#1B365D] focus:border-[#1B365D]"
@@ -101,6 +119,18 @@ export default function LoginPage() {
                 </a>
               </div>
             </div>
+
+            {loi && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+              >
+                <span className="material-symbols-outlined text-[18px] leading-5 shrink-0">
+                  error
+                </span>
+                <span className="min-w-0 break-words">{loi}</span>
+              </div>
+            )}
 
             <div>
               <button

@@ -13,6 +13,13 @@ Chạy: python3 nap_matcode_20260818.py [--ghi]
 import csv, io, sys, os, psycopg2
 
 GHI = '--ghi' in sys.argv
+
+# ── Hai hệ mã chạy song song (lệnh anh Hưng 20/08/2026) ──────────────────────
+# Cột dấu chấm là khoá NHẬN dữ liệu, cột gạch nối là mã hệ thống.
+# Luật đổi nằm ở lib_ma_vat_tu.py — nơi DUY NHẤT, tuyệt đối không chép lại ở đây.
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from lib_ma_vat_tu import dong_bo
 NGUON = ('/Users/trinhhuuhung/Desktop/HUNGAI/HUNGTH OBSIDIAN V/HUNGTH OBSIDIAN/IBSHI'
          '/mua-hang/04.DATA-CHUAN-SCMS/mat_code_xref_FINAL.csv')
 DSN = 'postgresql://vpi_user:VpiProcurement2026!@127.0.0.1:54321/vpi_procurement'
@@ -72,4 +79,15 @@ cur.execute('SELECT count(*) FROM "Inventory"')
 tong_inv = cur.fetchone()[0]
 print(f'\n  MatCode: {t} mã · trong kho {k} · có đơn giá bình quân {g}')
 print(f'  Inventory nối được sang MatCode: {noi}/{tong_inv}')
+
+# ── Đồng bộ cột mã hệ thống ───────────────────────────────────────────────────
+# Mã nào chưa có trong từ điển "MatCodeMap" thì tự thêm theo luật; mã nào đổi ra
+# ĐỤNG một mã cũ khác thì CHẶN và báo, không bao giờ tự sửa để né va chạm.
+print('\n  Đồng bộ mã hệ thống (gạch nối):')
+_them, _chan, _dong = dong_bo(cur, 'MatCode', 'matCode', 'matCodeMoi', 'NAP_MATCODE', ghi=GHI)
+if GHI:
+    cn.commit()
+if _chan:
+    print(f'  ⚠ {_chan} mã bị chặn — xử lý xong mới chạy lại, đừng bỏ qua.')
+
 cn.close()

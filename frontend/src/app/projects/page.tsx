@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { useCallback, useEffect, useState } from 'react';
+import { AppShell } from '@/components/layout/AppShell';
 import { fetchProjects, type ProjectRow } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const STATUS_CONFIG: Record<string, { label: string; cls: string; icon: string }> = {
   active: {
@@ -26,25 +27,39 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string; icon: string }
 const fmtNum = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 
 export default function ProjectsPage() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // 26/08/2026 — trước đây máy chủ hỏng chỉ hiện toast vài giây rồi trang rơi về
+  // dòng "Không có dự án nào khớp filter", không phân biệt được rỗng với hỏng.
+  const [loi, setLoi] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'on-hold' | 'completed'>(
     'all'
   );
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const data = await fetchProjects();
-        setProjects(data);
-      } catch (err) {
-        toast.error(`Lỗi tải dự án: ${err instanceof Error ? err.message : 'unknown'}`);
-      } finally {
-        setIsLoading(false);
-      }
-    })();
+  const napLai = useCallback(async () => {
+    setIsLoading(true);
+    setLoi(null);
+    try {
+      const data = await fetchProjects();
+      setProjects(data);
+    } catch (err) {
+      toast.error(`Lỗi tải dự án: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoi(
+        `Không tải được danh sách dự án — /api/v1/projects. ${
+          err instanceof Error ? err.message : 'Máy chủ không phản hồi'
+        }`
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    napLai();
+  }, [napLai]);
 
   const filtered = projects.filter((p) => {
     if (filterStatus !== 'all' && p.status !== filterStatus) return false;
@@ -63,27 +78,28 @@ export default function ProjectsPage() {
   const activeCount = projects.filter((p) => p.status === 'active').length;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <>
+      {/* Toaster nằm NGOÀI AppShell: khi AppShell dựng khung tải/khung lỗi thì
+          children bị thay, nếu để trong đó thì toast sẽ không có chỗ hiện. */}
       <Toaster position="top-right" />
-      <Sidebar />
+    <AppShell
+      eyebrow="Tổng quan"
+      title="Thông Tin Dự Án"
+      subtitle="Danh sách dự án và trạng thái mua sắm — số liệu đọc thẳng từ máy chủ."
+      actions={
+        <input
+          type="search"
+          placeholder="Tìm mã, tên, khách hàng…"
+          aria-label="Tìm dự án"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="input w-64"
+        />
+      }
+      error={projects.length === 0 ? loi : null}
+      onRetry={napLai}
+    >
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
-        {/* Header */}
-        <div className="flex items-end justify-between">
-          <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Thông Tin Dự Án</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Danh sách dự án và trạng thái mua sắm — dữ liệu real-time từ backend
-            </p>
-          </div>
-          <input
-            type="search"
-            placeholder="Tìm mã, tên, khách hàng..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-64 focus:outline-none focus:border-[#1B365D]"
-          />
-        </div>
 
         {/* KPI cards */}
         <div className="grid grid-cols-4 gap-4">
@@ -98,21 +114,21 @@ export default function ProjectsPage() {
             {
               label: 'Tổng PR',
               value: totalPRs,
-              sub: 'Yêu cầu mua hàng',
+              sub: 'phiếu yêu cầu mua',
               icon: 'description',
               color: '#0d6efd',
             },
             {
               label: 'Mã vật tư',
               value: totalItems,
-              sub: 'Tổng items',
+              sub: 'tổng số dòng',
               icon: 'inventory_2',
               color: '#198754',
             },
             {
               label: 'Tổng khối lượng',
               value: `${fmtNum(totalWeight / 1000)}T`,
-              sub: 'Yêu cầu mua',
+              sub: 'theo yêu cầu mua',
               icon: 'scale',
               color: '#fd7e14',
             },
@@ -129,13 +145,13 @@ export default function ProjectsPage() {
                 {k.icon}
               </span>
               <div className="min-w-0">
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
                   {k.value}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">{k.sub}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -179,37 +195,41 @@ export default function ProjectsPage() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px] border-collapse">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            className={`w-full text-[11px] border-collapse bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Mã dự án
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Tên dự án
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Khách hàng
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Ref No
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Trạng thái
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   PR
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   Mã VT
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   Hạng mục GC
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   KL (T)
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Cập nhật
                 </th>
               </tr>
@@ -236,21 +256,29 @@ export default function ProjectsPage() {
                 </tr>
               )}
               {filtered.map((p, idx) => {
-                const status = STATUS_CONFIG[p.status] || STATUS_CONFIG['active'];
+                // 26/08/2026 — trạng thái lạ (không có trong STATUS_CONFIG) trước đây rơi
+                // về 'active' nên trang bịa ra "Đang thực hiện" cho dự án. Nay in chính
+                // chuỗi máy chủ trả về, phù hiệu xám, để nhìn ra là trạng thái chưa biết.
+                const status = STATUS_CONFIG[p.status] || {
+                  label: p.status || 'Chưa rõ',
+                  cls: 'bg-slate-100 text-slate-600 border-slate-300',
+                  icon: 'help',
+                };
                 return (
                   <tr
                     key={p.id}
+                    data-d={p.id}
                     className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                   >
                     <td className="px-3 py-2 font-mono font-bold text-[#1B365D]">{p.code}</td>
                     <td className="px-3 py-2 font-semibold text-slate-700">{p.name}</td>
                     <td className="px-3 py-2 text-slate-500">{p.client || '—'}</td>
-                    <td className="px-3 py-2 font-mono text-[10px] text-slate-400">
+                    <td className="px-3 py-2 font-mono text-[11px] text-slate-400">
                       {p.refNo || '—'}
                     </td>
                     <td className="px-3 py-2 text-center">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.cls}`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${status.cls}`}
                       >
                         <span className="material-symbols-outlined text-[11px]">{status.icon}</span>
                         {status.label}
@@ -268,7 +296,7 @@ export default function ProjectsPage() {
                     <td className="px-3 py-2 text-right font-mono font-bold text-[#0d6efd]">
                       {fmtNum(p.stats.totalWeight / 1000)}
                     </td>
-                    <td className="px-3 py-2 text-center text-[10px] text-slate-400">
+                    <td className="px-3 py-2 text-center text-[11px] text-slate-400">
                       {new Date(p.updatedAt).toLocaleDateString('vi-VN')}
                     </td>
                   </tr>
@@ -277,7 +305,8 @@ export default function ProjectsPage() {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      
+    </AppShell>
+    </>
   );
 }

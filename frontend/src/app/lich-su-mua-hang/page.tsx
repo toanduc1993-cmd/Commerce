@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import { AppShell } from '@/components/layout/AppShell';
 import { useSearchParams } from 'next/navigation';
 import {
   fetchPurchaseHistory,
@@ -33,6 +34,17 @@ const TYPE_LABELS: Record<string, string> = {
   IMPORT: 'Nhập khẩu',
 };
 
+/* 26/08/2026 — cột "Trạng thái" trước in thẳng khoá tiếng Anh của CSDL
+   (COMPLETED, PARTIAL_DELIVERY…). Đủ 5 khoá đang dùng trong STATUS_COLORS,
+   nay có chữ tiếng Việt tương ứng, làm giống cách TYPE_LABELS đang làm. */
+const STATUS_LABELS: Record<string, string> = {
+  COMPLETED: 'Đã giao đủ',
+  PARTIAL_DELIVERY: 'Giao một phần',
+  PENDING: 'Chờ xử lý',
+  ORDERED: 'Đã đặt hàng',
+  CANCELLED: 'Đã huỷ',
+};
+
 function VendorBarChart({ vendors, maxBar = 200 }: { vendors: PurchaseHistoryVendorSummary[]; maxBar?: number }) {
   const maxQty = Math.max(...vendors.map((v) => v.totalQty), 1);
   return (
@@ -45,13 +57,13 @@ function VendorBarChart({ vendors, maxBar = 200 }: { vendors: PurchaseHistoryVen
               {v.vendorName}
             </div>
             <div
-              className="h-6 bg-[var(--color-brand,#002046)]/80 rounded flex items-center px-2 text-[10px] text-white font-medium transition-all"
+              className="h-6 bg-[var(--color-brand,#002046)]/80 rounded flex items-center px-2 text-[11px] text-white font-medium transition-all"
               style={{ width: `${pct}px`, minWidth: '8px' }}
             >
               {pct > 40 ? v.txCount + ' HĐ' : ''}
             </div>
             <div className="text-caption text-slate-500 shrink-0">
-              {fmt(v.avgPrice)} / đvt
+              {fmt(v.avgPrice, v.loaiTien)} / đvt
             </div>
           </div>
         );
@@ -87,7 +99,7 @@ function PriceTrendChart({ transactions }: { transactions: PurchaseHistoryTransa
   const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full text-[10px]" style={{ height: H }}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full text-[11px]" style={{ height: H }}>
       {/* Grid lines */}
       {[0, 0.5, 1].map((frac) => {
         const y = PAD.top + frac * innerH;
@@ -118,7 +130,7 @@ function PriceTrendChart({ transactions }: { transactions: PurchaseHistoryTransa
   );
 }
 
-export default function LichSuMuaHangPage() {
+function LichSuMuaHangNoiDung() {
   const searchParams = useSearchParams();
   const initialCodes = searchParams.get('itemCodes') || '';
 
@@ -138,13 +150,22 @@ export default function LichSuMuaHangPage() {
     if (codes.length === 0) return;
     setLoading(true);
     setError(null);
+    // 26/08/2026 — xoá kết quả lượt trước NGAY ĐẦU lượt tra. Không xoá thì bảng của
+    // mã cũ đứng lại và bị đọc nhầm là lịch sử của mã vừa gõ. Xoá ở đây rồi mới treo
+    // error theo điều kiện rỗng, thay vì để error đè lên dữ liệu đang có.
+    setResults([]);
+    setNotFound([]);
     try {
       const res = await fetchPurchaseHistory(codes);
       setResults(res.data);
       setNotFound(res.notFound);
       if (res.data.length > 0) setSelectedItemCode(res.data[0].itemCode);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi tải dữ liệu');
+      setError(
+        `Máy chủ không phản hồi — /api/v1/purchase-history (${
+          e instanceof Error ? e.message : 'không rõ nguyên nhân'
+        })`
+      );
     } finally {
       setLoading(false);
     }
@@ -169,20 +190,20 @@ export default function LichSuMuaHangPage() {
   ) ?? [];
 
   return (
-    <div className="min-h-screen bg-[var(--color-background,#f8f9ff)]">
-      {/* Page header */}
-      <div className="bg-white border-b border-slate-200 px-8 py-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-h1">Lịch Sử Mua Hàng</h1>
-            <p className="text-body text-slate-500 mt-0.5">Tra cứu lịch sử đơn giá, nhà cung cấp và khối lượng theo mã vật tư</p>
-          </div>
-        </div>
-
-        {/* Search bar */}
-        <div className="mt-4 flex gap-3">
+    <AppShell
+      eyebrow="Dữ liệu chủ"
+      title="Lịch Sử Mua Hàng"
+      subtitle="Tra lịch sử đơn giá, nhà cung cấp và khối lượng theo mã vật tư."
+      loading={loading}
+      loadingText="Đang tra lịch sử mua hàng…"
+      // Lượt tra hỏng thì phải che kết quả cũ: bảng của mã cũ đứng lại bên dưới
+      // một dòng lỗi sẽ bị đọc nhầm là lịch sử của mã vừa tra.
+      error={results.length === 0 ? error : null}
+      onRetry={() => doSearch(activeItemCodes)}
+      toolbar={
+        <div className="flex gap-3">
           <div className="flex-1 relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-slate-400">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[var(--color-muted)] pointer-events-none">
               search
             </span>
             <input
@@ -190,31 +211,27 @@ export default function LichSuMuaHangPage() {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              aria-label="Mã vật tư cần tra"
               placeholder="Nhập mã vật tư, cách nhau bằng dấu phẩy (VD: I95-VTC-001, I95-VTC-002)"
-              className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg text-body focus:outline-none focus:ring-2 focus:ring-[var(--color-brand,#002046)]/30 focus:border-[var(--color-brand,#002046)]"
+              className="input input-lg w-full pl-10"
             />
           </div>
           <button
             onClick={handleSearch}
             disabled={loading || !inputValue.trim()}
-            className="px-5 py-2.5 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:bg-[var(--color-brand,#002046)]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="btn btn-primary btn-lg"
           >
-            {loading ? 'Đang tìm...' : 'Tra cứu'}
+            {loading ? 'Đang tìm…' : 'Tra cứu'}
           </button>
         </div>
-      </div>
+      }
+    >
 
-      {/* Error */}
-      {error && (
-        <div className="mx-8 mt-4 p-4 bg-red-50 rounded-lg text-red-600 text-body flex items-center gap-2">
-          <span className="material-symbols-outlined text-[18px]">error</span>
-          {error}
-        </div>
-      )}
+      {/* Trạng thái lỗi nay do AppShell dựng (error + onRetry ở trên) */}
 
       {/* Not found chips */}
       {notFound.length > 0 && (
-        <div className="mx-8 mt-4 flex flex-wrap gap-2 items-center">
+        <div className="mt-0 flex flex-wrap gap-2 items-center">
           <span className="text-caption text-slate-500">Không tìm thấy:</span>
           {notFound.map((c) => (
             <span key={c} className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-caption">{c}</span>
@@ -241,7 +258,7 @@ export default function LichSuMuaHangPage() {
                 >
                   <div className="text-caption font-semibold text-slate-800 truncate">{item.itemCode}</div>
                   <div className="text-caption text-slate-500 truncate">{item.itemName}</div>
-                  <div className="text-[10px] text-slate-400">{item.summary.totalTransactions} giao dịch</div>
+                  <div className="text-[11px] text-slate-400">{item.summary.totalTransactions} giao dịch</div>
                 </button>
               ))}
             </div>
@@ -285,9 +302,20 @@ export default function LichSuMuaHangPage() {
                 {/* Price range */}
                 <div className="mt-4 grid grid-cols-3 gap-4 pt-4 border-t border-slate-100">
                   {[
-                    { label: 'Giá thấp nhất', value: fmt(selectedItem.summary.minUnitPrice) },
-                    { label: 'Giá trung bình', value: fmt(selectedItem.summary.avgUnitPrice) },
-                    { label: 'Giá cao nhất', value: fmt(selectedItem.summary.maxUnitPrice) },
+                    // 26/08/2026 — in kèm loại tiền. Trước đây fmt() mặc định VND nên
+                    // đơn giá USD của hàng nhập khẩu cũng bị đóng dấu ₫.
+                    {
+                      label: 'Giá thấp nhất',
+                      value: fmt(selectedItem.summary.minUnitPrice, selectedItem.summary.loaiTien),
+                    },
+                    {
+                      label: 'Giá trung bình',
+                      value: fmt(selectedItem.summary.avgUnitPrice, selectedItem.summary.loaiTien),
+                    },
+                    {
+                      label: 'Giá cao nhất',
+                      value: fmt(selectedItem.summary.maxUnitPrice, selectedItem.summary.loaiTien),
+                    },
                   ].map((p) => (
                     <div key={p.label}>
                       <div className="text-caption text-slate-500">{p.label}</div>
@@ -307,7 +335,14 @@ export default function LichSuMuaHangPage() {
 
                 {/* Price trend */}
                 <div className="bg-white rounded-xl border border-slate-200 p-5">
-                  <div className="text-body font-semibold text-slate-700 mb-3">Xu hướng đơn giá (VNĐ/đvt)</div>
+                  <div className="text-body font-semibold text-slate-700 mb-3">
+                    Xu hướng đơn giá ({selectedItem.summary?.loaiTien ?? 'VNĐ'}/đvt)
+                    {selectedItem.summary?.nhieuLoaiTien && (
+                      <span className="ml-2 text-caption font-normal text-[#A84A16]">
+                        — mã này có giao dịch ở nhiều loại tiền, biểu đồ chỉ vẽ loại phổ biến nhất
+                      </span>
+                    )}
+                  </div>
                   <PriceTrendChart transactions={selectedItem.transactions} />
                 </div>
               </div>
@@ -347,13 +382,13 @@ export default function LichSuMuaHangPage() {
                           <td className="px-3 py-2 text-slate-500">{t.projectCode || '—'}</td>
                           <td className="px-3 py-2 text-slate-500">{t.prRef || '—'}</td>
                           <td className="px-3 py-2">
-                            <span className="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px]">
+                            <span className="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[11px]">
                               {TYPE_LABELS[t.contractType] || t.contractType}
                             </span>
                           </td>
                           <td className="px-3 py-2">
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${STATUS_COLORS[t.status] || 'bg-slate-100 text-slate-600'}`}>
-                              {t.status}
+                            <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${STATUS_COLORS[t.status] || 'bg-slate-100 text-slate-600'}`}>
+                              {STATUS_LABELS[t.status] || t.status}
                             </span>
                           </td>
                         </tr>
@@ -388,6 +423,16 @@ export default function LichSuMuaHangPage() {
           <div className="text-body text-slate-300">Hỗ trợ tra nhiều mã cùng lúc (tối đa 50)</div>
         </div>
       )}
-    </div>
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function LichSuMuaHangPage() {
+  return (
+    <Suspense fallback={<AppShell eyebrow="Dữ liệu chủ" title="Lịch Sử Mua Hàng" loading>{null}</AppShell>}>
+      <LichSuMuaHangNoiDung />
+    </Suspense>
   );
 }

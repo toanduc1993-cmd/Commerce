@@ -9,6 +9,25 @@
 
 import type { BidItemRow, BidOfferRow, BidVendorRow } from './api';
 
+/**
+ * Nhãn cho dòng chào giá KHÔNG dùng để so sánh được.
+ *
+ * 27/08/2026 — tracker phòng TM có 57 dòng mà chính bộ bóc đã gắn cờ:
+ *   "Cột lẫn hai loại tiền: tiêu đề ghi USD/KG nhưng trong cùng cột có cả giá cỡ vạn
+ *    (là VNĐ). CHƯA quy đổi — chờ phòng TM xác nhận từng dòng thuộc loại tiền nào."
+ * Trong đó 26 dòng cộng lại thành 2.711.928.886 "USD" — thật ra là VNĐ. Để nguyên
+ * vào phép so giá thì một NCC bỗng đắt gấp hai vạn lần, và "rẻ nhất" tính ra sai.
+ *
+ * KHÔNG bỏ hẳn các dòng đó: 25 mục sẽ mất sạch báo giá, đọc thành "NCC không chào" —
+ * cũng là nói sai. Giữ lại để người xem thấy, nhưng loại khỏi mọi phép TÍNH.
+ */
+export const NGUON_NGHI_NHAN = 'EXCEL_SCRAPE_NGHI_NHAN';
+
+/** Dòng này có được đưa vào phép so giá không. */
+export function soSanhDuoc(o: BidOfferRow | null | undefined): boolean {
+  return !!o && o.unitPrice > 0 && o.qualitySource !== NGUON_NGHI_NHAN;
+}
+
 /** Báo giá của đúng NCC này cho đúng mục này. Ghép bằng vendorId — khoá thật, luôn duy nhất. */
 export function offerOf(item: BidItemRow, vendorId: string): BidOfferRow | null {
   return item.offers?.find((o) => o.vendorId === vendorId) ?? null;
@@ -35,7 +54,7 @@ export function minPriceByCurrency(
   const viTri = new Map(vendors.map((v) => [v.id, currencyOf(v)]));
   const min = new Map<string, number>();
   for (const o of item.offers || []) {
-    if (!(o.unitPrice > 0)) continue;
+    if (!soSanhDuoc(o)) continue;
     const cur = viTri.get(o.vendorId) || 'VND';
     const hienTai = min.get(cur);
     if (hienTai === undefined || o.unitPrice < hienTai) min.set(cur, o.unitPrice);
@@ -50,8 +69,8 @@ export function isCheapest(
   vendors: BidVendorRow[]
 ): boolean {
   const offer = offerOf(item, vendor.id);
-  if (!offer || !(offer.unitPrice > 0)) return false;
-  return minPriceByCurrency(item, vendors).get(currencyOf(vendor)) === offer.unitPrice;
+  if (!soSanhDuoc(offer)) return false;
+  return minPriceByCurrency(item, vendors).get(currencyOf(vendor)) === offer!.unitPrice;
 }
 
 /**
@@ -64,18 +83,18 @@ export function deltaVsMin(
   vendors: BidVendorRow[]
 ): { amount: number; pct: number } | null {
   const offer = offerOf(item, vendor.id);
-  if (!offer || !(offer.unitPrice > 0)) return null;
+  if (!soSanhDuoc(offer)) return null;
   const min = minPriceByCurrency(item, vendors).get(currencyOf(vendor));
-  if (min === undefined || min <= 0 || offer.unitPrice === min) return null;
+  if (min === undefined || min <= 0 || offer!.unitPrice === min) return null;
   return {
-    amount: offer.unitPrice - min,
-    pct: ((offer.unitPrice - min) / min) * 100,
+    amount: offer!.unitPrice - min,
+    pct: ((offer!.unitPrice - min) / min) * 100,
   };
 }
 
 /** Số NCC thực sự có chào giá (đơn giá > 0) cho mục này. */
 export function countQuotes(item: BidItemRow): number {
-  return (item.offers || []).filter((o) => o.unitPrice > 0).length;
+  return (item.offers || []).filter((o) => soSanhDuoc(o)).length;
 }
 
 /** Mục có ít nhất 1 báo giá dùng được — dùng cho bộ lọc ẩn dòng rỗng. */

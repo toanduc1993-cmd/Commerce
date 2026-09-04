@@ -60,7 +60,7 @@ export function ClarificationLog() {
     <div className="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/10 flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="p-4 bg-primary text-white">
-        <h3 className="font-bold flex items-center gap-2 uppercase tracking-wider text-[10px]">
+        <h3 className="font-bold flex items-center gap-2 uppercase tracking-wider text-[11px]">
           <span className="material-symbols-outlined text-sm">history</span>
           Lịch sử Làm rõ Kỹ thuật
         </h3>
@@ -82,16 +82,16 @@ export function ClarificationLog() {
             />
             <div className="mb-1 flex justify-between items-center">
               <span
-                className={`text-[9px] font-black uppercase ${
+                className={`text-[11px] font-black uppercase ${
                   entry.role === 'kt' ? 'text-primary' : 'text-green-700'
                 }`}
               >
                 {entry.author}
               </span>
-              <span className="text-[9px] text-on-surface-variant">{entry.time}</span>
+              <span className="text-[11px] text-on-surface-variant">{entry.time}</span>
             </div>
             <div
-              className={`p-2.5 rounded-lg text-[10px] leading-relaxed italic ${
+              className={`p-2.5 rounded-lg text-[11px] leading-relaxed italic ${
                 entry.role === 'kt'
                   ? 'bg-surface-container-low text-on-surface-variant'
                   : 'bg-green-50 text-green-900'
@@ -106,7 +106,7 @@ export function ClarificationLog() {
       {/* Input area */}
       <div className="p-4 border-t border-surface-container">
         <textarea
-          className="w-full text-[10px] bg-surface-container-low border-0 rounded-lg p-2.5 h-20 focus:ring-1 focus:ring-primary outline-none resize-none"
+          className="w-full text-[11px] bg-surface-container-low border-0 rounded-lg p-2.5 h-20 focus:ring-1 focus:ring-primary outline-none resize-none"
           placeholder="Phản hồi kỹ thuật mới..."
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -115,14 +115,15 @@ export function ClarificationLog() {
           }}
         />
         <div className="mt-2 flex justify-between items-center">
-          <button className="flex items-center text-slate-500 hover:text-primary">
-            <span className="material-symbols-outlined text-xs mr-1">attach_file</span>
-            <span className="text-[9px] font-bold uppercase">Đính kèm</span>
-          </button>
+          {/* 26/08/2026 — GỠ nút "Đính kèm". Nó không có onClick, và hệ thống chưa có
+              chỗ lưu tệp đính kèm cho luồng làm rõ kỹ thuật, nên không có việc thật để
+              nối vào. Để một nút bấm không ra gì thì tệ hơn là không có nút.
+              Thay bằng khoảng trống giữ bố cục hai đầu của hàng. */}
+          <span />
           <button
             onClick={handleSend}
             disabled={!draft.trim()}
-            className="bg-primary text-white px-3 py-1 rounded text-[9px] font-black uppercase tracking-widest disabled:opacity-40 hover:bg-[#2a5298] transition-colors"
+            className="bg-primary text-white px-3 py-1 rounded text-[11px] font-black uppercase tracking-widest disabled:opacity-40 hover:bg-[#2a5298] transition-colors"
           >
             Gửi (Ctrl+Enter)
           </button>

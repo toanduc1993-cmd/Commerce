@@ -1,0 +1,523 @@
+<title>Quy Trình Mua Hàng IBSHI</title>
+<style>
+:root{
+  --nen:#EDF1F4; --the:#FFFFFF; --the-chim:#F4F7F9;
+  --muc:#12212E; --muc-nhat:#55697C; --vien:#D2DCE4; --vien-dam:#B3C3CF;
+  --lam:#0F5C8C; --lam-nhat:#E4EEF6; --lam-vien:#9EC4DE;
+  --gi:#A84A16; --gi-nhat:#FBEDE4; --gi-vien:#E3B896;
+  --luc:#1B6B49; --luc-nhat:#E4F1EB; --luc-vien:#A8D4BF;
+  --tim:#5B3E8E; --tim-nhat:#EEE9F7; --tim-vien:#C3B2E0;
+  --bong:0 1px 2px rgba(18,33,46,.06), 0 4px 14px rgba(18,33,46,.05);
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+  --bong:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+  --bong:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--nen); color:var(--muc);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace; font-size:.92em}
+.bao{max-width:1300px; margin:0 auto; padding:40px 24px 72px}
+
+header{margin-bottom:30px; padding-bottom:22px; border-bottom:2px solid var(--vien-dam)}
+.mac{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--lam); background:var(--lam-nhat);
+  border:1px solid var(--lam-vien); border-radius:999px; padding:4px 11px; margin-bottom:12px}
+h1{margin:0 0 8px; font-size:clamp(26px,4vw,38px); font-weight:800; letter-spacing:-.02em; text-wrap:balance}
+.phu{margin:0; color:var(--muc-nhat); max-width:70ch}
+.dan{margin-top:16px; display:flex; flex-wrap:wrap; gap:8px}
+.dan span{font-size:12px; padding:4px 10px; border-radius:999px;
+  border:1px solid var(--vien); background:var(--the); color:var(--muc-nhat)}
+.dan span.manh{border-color:var(--gi-vien); background:var(--gi-nhat); color:var(--gi); font-weight:600}
+
+.canh-bao{margin:22px 0 30px; border:1px solid var(--gi-vien); background:var(--gi-nhat);
+  border-radius:var(--r); padding:14px 16px; display:flex; gap:12px; align-items:flex-start}
+.canh-bao b{color:var(--gi)}
+.canh-bao .kihieu{font-size:20px; line-height:1}
+
+.chu{display:flex; flex-wrap:wrap; gap:16px; margin:0 0 24px; font-size:12.5px; color:var(--muc-nhat)}
+.chu i{display:inline-block; width:20px; height:0; border-top-width:2px; vertical-align:middle; margin-right:6px}
+.chu .n1{border-top-style:solid; border-top-color:var(--lam)}
+.chu .n2{border-top-style:dashed; border-top-color:var(--muc-nhat)}
+
+.so-do{position:relative}
+#day{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible}
+.luoi{display:grid; grid-template-columns:auto 1fr; gap:0 50px; align-items:center; position:relative; z-index:1}
+.goc{justify-self:start; align-self:center; max-width:198px; background:var(--lam); color:#fff;
+  border-radius:14px; padding:20px 18px; box-shadow:var(--bong)}
+.goc .t{font-size:11px; letter-spacing:.14em; text-transform:uppercase; opacity:.75; font-weight:700}
+.goc .n{font-size:19px; font-weight:800; line-height:1.25; margin-top:5px}
+.goc .s{font-size:12.5px; opacity:.85; margin-top:9px; line-height:1.45}
+.nhanh{display:flex; flex-direction:column; gap:14px}
+.buoc{display:grid; grid-template-columns:minmax(196px,222px) 1fr; gap:0 38px; align-items:center}
+
+.the-buoc{background:var(--the); border:1px solid var(--vien); border-left:4px solid var(--lam);
+  border-radius:var(--r); padding:12px 14px; box-shadow:var(--bong)}
+.the-buoc.pA{border-left-color:var(--lam)}
+.the-buoc.pB{border-left-color:var(--luc)}
+.the-buoc.pC{border-left-color:var(--gi)}
+.the-buoc.pD{border-left-color:var(--tim)}
+.the-buoc.phu{border-left-color:var(--muc-nhat); border-style:dashed; border-left-style:solid}
+.pha{font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--muc-nhat); display:block; margin-bottom:3px}
+.ten-buoc{font-weight:700; font-size:15.5px}
+.mo-ta{font-size:12.5px; color:var(--muc-nhat); margin-top:6px; line-height:1.45}
+
+.la{display:flex; flex-direction:column; gap:7px}
+.nut{background:var(--the-chim); border:1px solid var(--vien); border-radius:8px;
+  padding:8px 11px; font-size:13px; line-height:1.5}
+.nut .hang1{display:flex; gap:9px; align-items:baseline; flex-wrap:wrap}
+.nut .stt{display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:20px;
+  border-radius:5px; font-size:11.5px; font-weight:800; font-variant-numeric:tabular-nums;
+  background:var(--lam); color:#fff}
+.nut b{font-weight:650}
+.meta{font-size:11.5px; color:var(--muc-nhat); margin-top:4px; display:flex; flex-wrap:wrap; gap:4px 12px}
+.meta em{font-style:normal; color:var(--muc-nhat); opacity:.8}
+.ai{color:var(--luc); font-weight:600}
+.co{color:var(--lam); font-weight:600}
+.thieu{color:var(--gi); font-weight:700}
+.nut.chua-co{border-left:3px solid var(--gi); background:var(--gi-nhat)}
+.nut.quyet-dinh{border-left:3px solid var(--tim); background:var(--tim-nhat)}
+
+h2{margin:54px 0 6px; font-size:21px; font-weight:800; letter-spacing:-.01em;
+  padding-top:26px; border-top:2px solid var(--vien-dam)}
+h2 + p{margin:0 0 18px; color:var(--muc-nhat); max-width:74ch}
+h3{margin:28px 0 10px; font-size:16px; font-weight:750}
+.cuon{overflow-x:auto; border:1px solid var(--vien); border-radius:var(--r); background:var(--the)}
+table{border-collapse:collapse; width:100%; min-width:880px; font-size:13.5px}
+th,td{text-align:left; padding:10px 13px; border-bottom:1px solid var(--vien); vertical-align:top}
+thead th{background:var(--the-chim); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--muc-nhat); font-weight:800; position:sticky; top:0; white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+td.n{white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:700}
+tr.gap{background:var(--gi-nhat)}
+.canh{color:var(--gi); font-weight:600}
+.ket{color:var(--luc); font-weight:600}
+footer{margin-top:44px; padding-top:18px; border-top:1px solid var(--vien);
+  font-size:12.5px; color:var(--muc-nhat); line-height:1.7}
+
+@media (max-width:940px){
+  #day{display:none}
+  .luoi{grid-template-columns:1fr; gap:20px}
+  .goc{max-width:none}
+  .buoc{grid-template-columns:1fr; gap:10px}
+  .la{padding-left:16px; border-left:2px solid var(--vien-dam)}
+}
+@media print{body{background:#fff} .bao{padding:0} #day path{stroke:#8899a6!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="bao">
+<header>
+  <span class="mac">Phần mềm Vật tư · IBS Heavy Industry</span>
+  <h1>Quy trình mua hàng — 12 bước theo QT19-TM</h1>
+  <p class="phu">
+    Dựng lại từ <b>quy trình chính thức của công ty</b>, không phải từ thanh menu phần mềm.
+    Nguồn: <span class="mono">IBS HI-QT19-TM</span> (ban hành 04/7/2024, Giám đốc dự án Hoàng Ngọc Bằng
+    phê duyệt) và bản ISO 9001 <span class="mono">WIP-06-QS Rev 06</span>, đối chiếu thêm với
+    sơ đồ thời gian thực tế của anh Đức và bốn quy trình con QT25 · QT18 · QT26 · QT27.
+  </p>
+  <div class="dan">
+    <span>12 bước chuẩn</span><span>3 nhánh rẽ quyết định</span>
+    <span>15 mốc thời gian thực tế</span><span>10 biểu mẫu</span>
+    <span class="manh">5 bước phần mềm chưa có</span>
+  </div>
+</header>
+
+<div class="canh-bao">
+  <span class="kihieu">⚠</span>
+  <span>
+    <b>Bản trước tôi vẽ 6 bước là sai.</b> Sáu bước đó là cách <em>thanh menu phần mềm</em> bày
+    màn hình, không phải quy trình nghiệp vụ. Quy trình thật có <b>12 bước</b>, mỗi bước có
+    <b>bộ phận chịu trách nhiệm</b> và <b>biểu mẫu</b> riêng — hai thứ bản cũ thiếu hẳn.
+    Anh Hưng nhớ đúng.
+  </span>
+</div>
+
+<div class="chu">
+  <span><i class="n1"></i>Bước bắt buộc theo quy trình</span>
+  <span><i class="n2"></i>Nhánh rẽ — đi hướng nào tuỳ điều kiện</span>
+  <span><span class="thieu">▮</span> Phần mềm chưa có màn hình</span>
+</div>
+
+<div class="so-do">
+  <svg id="day" aria-hidden="true"></svg>
+  <div class="luoi">
+    <div class="goc" data-goc>
+      <div class="t">IBS HI-QT19-TM</div>
+      <div class="n">Quy trình mua hàng</div>
+      <div class="s">Phòng chủ trì: Phòng Thương mại · phiên bản 00 · 04/7/2024</div>
+    </div>
+
+    <div class="nhanh">
+
+      <div class="buoc">
+        <div class="the-buoc pA" data-nut="A">
+          <span class="pha">Pha A</span>
+          <div class="ten-buoc">Phát sinh nhu cầu</div>
+          <div class="mo-ta">Từ nhu cầu của phòng ban đến khi yêu cầu mua được duyệt.</div>
+        </div>
+        <div class="la">
+          <div class="nut chua-co" data-cha="A">
+            <div class="hang1"><span class="stt">1</span><b>Yêu cầu vật tư</b>
+              <span class="meta"><em>Phòng ban liên quan</em></span></div>
+            <div class="meta"><span class="mono">IBSHI-STO-F04 Rev 4</span>
+              <span class="thieu">phần mềm chưa có</span></div>
+            <div class="mo-ta">Kho <b>có sẵn</b> thì dừng ở đây — cấp phát nội bộ, không mua.</div>
+          </div>
+          <div class="nut" data-cha="A">
+            <div class="hang1"><span class="stt">2</span><b>Yêu cầu mua hàng (PR)</b>
+              <span class="meta"><em>Phòng ban liên quan</em></span></div>
+            <div class="meta"><span class="mono">IBSHI-PRC-F06 Rev 2</span>
+              <span class="co">/mua-hang</span></div>
+          </div>
+          <div class="nut chua-co" data-cha="A">
+            <div class="hang1"><span class="stt">3</span><b>Phê duyệt yêu cầu mua</b>
+              <span class="meta"><em>Trưởng phòng Thương mại / Giám đốc dự án</em></span></div>
+            <div class="meta"><span class="thieu">phần mềm chưa có màn duyệt PR</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="buoc">
+        <div class="the-buoc pB" data-nut="B">
+          <span class="pha">Pha B</span>
+          <div class="ten-buoc">Tìm nguồn &amp; chốt giá</div>
+          <div class="mo-ta">Chỗ Phòng Thương mại làm chính, và chỗ phần mềm đang mạnh nhất.</div>
+        </div>
+        <div class="la">
+          <div class="nut" data-cha="B">
+            <div class="hang1"><span class="stt">4</span><b>Tìm nguồn vật tư</b>
+              <span class="meta"><em>Phòng Thương mại</em></span></div>
+            <div class="meta"><span class="mono">PL.03 Thư mời chào giá</span>
+              <span class="co">/bao-gia · /bao-gia-du-an · /vendors</span></div>
+          </div>
+          <div class="nut" data-cha="B">
+            <div class="hang1"><span class="stt">5</span><b>Phê duyệt Phân tích giá thầu &amp; Đơn mua hàng</b>
+              <span class="meta"><em>Trưởng phòng TM / Giám đốc dự án</em></span></div>
+            <div class="meta"><span class="mono">IBSHI-PRC-F07 Rev 2 · IBSHI-PRC-F03 Rev 4</span>
+              <span class="co">/duyet · /don-hang</span></div>
+            <div class="mo-ta">Năm chế độ chọn thầu trong phần mềm: PER_BID · PER_ITEM ·
+              PER_GROUP · AUTO_MIN_PRICE · MANUAL_WEIGHTED.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="buoc">
+        <div class="the-buoc pC" data-nut="C">
+          <span class="pha">Pha C</span>
+          <div class="ten-buoc">Giao hàng &amp; nghiệm thu</div>
+          <div class="mo-ta">Bốn bước, hai bộ phận thay nhau: Thương mại theo hàng,
+            Quản lý chất lượng gác cổng.</div>
+        </div>
+        <div class="la">
+          <div class="nut chua-co" data-cha="C">
+            <div class="hang1"><span class="stt">6</span><b>Chấp nhận chứng nhận kiểm tra vật tư (MTC) &amp; ảnh</b>
+              <span class="meta"><em>Phòng Quản lý chất lượng</em></span></div>
+            <div class="meta"><span class="thieu">phần mềm chưa có — tra toàn bộ mã nguồn: 0 chỗ nhắc MTC</span></div>
+            <div class="mo-ta">Đạt thì mới cho NCC đóng gói và xuất hàng. Không đạt thì NCC nộp lại,
+              quay vòng cho tới khi đạt.</div>
+          </div>
+          <div class="nut" data-cha="C">
+            <div class="hang1"><span class="stt">7</span><b>Theo dõi giao hàng</b>
+              <span class="meta"><em>Phòng Thương mại</em></span></div>
+            <div class="meta"><span class="co">/theo-doi-mua-hang</span></div>
+          </div>
+          <div class="nut" data-cha="C">
+            <div class="hang1"><span class="stt">8</span><b>Nhận vật tư</b>
+              <span class="meta"><em>Phòng Thương mại · Kho</em></span></div>
+            <div class="meta"><span class="mono">IBSHI-LOG-F12 Phiếu nhận hàng</span>
+              <span class="co">/warehouse</span></div>
+            <div class="mo-ta">Chi tiết ở quy trình con <span class="mono">QT25-TM</span> — kiểm tra hàng đến, 6 bước.</div>
+          </div>
+          <div class="nut" data-cha="C">
+            <div class="hang1"><span class="stt">9</span><b>Nghiệm thu vật tư</b>
+              <span class="meta"><em>Phòng Quản lý chất lượng</em></span></div>
+            <div class="meta"><span class="co">/warehouse</span> · tham chiếu <span class="mono">WIP-07-QS</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="buoc">
+        <div class="the-buoc pD" data-nut="D">
+          <span class="pha">Pha D</span>
+          <div class="ten-buoc">Thanh toán</div>
+          <div class="mo-ta">Ba chữ ký: Quản lý dự án kiểm → Trưởng phòng TM / Kế toán trưởng soát
+            → Giám đốc dự án duyệt.</div>
+        </div>
+        <div class="la">
+          <div class="nut chua-co" data-cha="D">
+            <div class="hang1"><span class="stt">10</span><b>Yêu cầu thanh toán</b>
+              <span class="meta"><em>Phòng Thương mại</em></span></div>
+            <div class="meta"><span class="mono">IBSHI-FIN-F01</span>
+              <span class="thieu">phần mềm chưa có phiếu đề nghị thanh toán</span></div>
+            <div class="mo-ta">Bắt buộc kèm đủ <b>bốn</b> chứng từ: đơn hàng/hợp đồng/báo giá ·
+              hoá đơn · yêu cầu thanh toán của NCC · biên bản hoàn thành hoặc phiếu giao hàng
+              có chữ ký người IBSHI.</div>
+          </div>
+          <div class="nut chua-co" data-cha="D">
+            <div class="hang1"><span class="stt">11</span><b>Phê duyệt thanh toán</b>
+              <span class="meta"><em>Giám đốc dự án</em></span></div>
+            <div class="meta"><span class="thieu">phần mềm chưa có luồng duyệt</span></div>
+          </div>
+          <div class="nut" data-cha="D">
+            <div class="hang1"><span class="stt">12</span><b>Thanh toán cho nhà cung cấp</b>
+              <span class="meta"><em>Phòng Tài chính Kế toán</em></span></div>
+            <div class="meta"><span class="co">/thanh-toan</span> · quy trình con <span class="mono">QT18-KT</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="buoc">
+        <div class="the-buoc phu" data-nut="Q">
+          <span class="pha">Nhánh rẽ</span>
+          <div class="ten-buoc">Ba chỗ quy trình chia đường</div>
+          <div class="mo-ta">Không phải chuỗi thẳng. Ba câu hỏi này quyết định đi nhánh nào.</div>
+        </div>
+        <div class="la">
+          <div class="nut quyet-dinh" data-cha="Q">
+            <b>Kho có sẵn hàng không?</b>
+            <div class="mo-ta"><b>Có</b> → Yêu cầu cấp phát vật tư, xuất kho, <b>kết thúc — không mua</b>.
+              <b>Không</b> → lập PR, đi tiếp bước 2.</div>
+            <div class="meta"><span class="co">/kiem-tra-ton-kho</span> mới làm được nửa đầu câu hỏi này</div>
+          </div>
+          <div class="nut quyet-dinh" data-cha="Q">
+            <b>Nhà cung cấp có trong Danh sách được phê duyệt (ASL) không?</b>
+            <div class="mo-ta"><b>Có</b> → lập Phân tích giá thầu và Đơn hàng, trình Giám đốc dự án.
+              <b>Không</b> + hàng khẩn → xin Trưởng phòng Thương mại duyệt riêng; duyệt thì mua,
+              không duyệt thì <b>quay lại tìm NCC khác trong ASL</b>.</div>
+            <div class="meta"><span class="mono">IBSHI-PRC-F10 Danh sách NCC được phê duyệt</span>
+              <span class="thieu">phần mềm chưa có khái niệm ASL</span></div>
+          </div>
+          <div class="nut quyet-dinh" data-cha="Q">
+            <b>Chứng nhận kiểm tra vật tư có đạt không?</b>
+            <div class="mo-ta"><b>Đạt</b> → cho NCC đóng gói, xuất hàng, và được xuất hàng để thanh toán.
+              <b>Không đạt</b> → NCC nộp lại, QLCL soát lại — <b>vòng lặp</b>, không có giới hạn số lần.</div>
+            <div class="mo-ta">Ngoại lệ ghi trong quy trình: hàng khẩn mà <b>chỉ có một báo giá</b>
+              thì được xin thẳng Giám đốc dự án, không cần so ba giá.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="buoc">
+        <div class="the-buoc phu" data-nut="T">
+          <span class="pha">Thực tế</span>
+          <div class="ten-buoc">15 mốc thời gian</div>
+          <div class="mo-ta">Sơ đồ của anh Đức — quy trình chuẩn nói <em>làm gì</em>,
+            cái này nói <em>mất bao lâu và tắc ở đâu</em>.</div>
+        </div>
+        <div class="la">
+          <div class="nut" data-cha="T">
+            <b>Phòng Thương mại khống chế được — mỗi việc 1 ngày</b>
+            <div class="mo-ta">Tiếp nhận PR · tiếp nhận câu hỏi từ NCC · tổng hợp báo giá và lập bảng
+              giải trình · thống nhất hình thức thanh toán · chuyển hợp đồng sang Tài chính Kế toán.</div>
+          </div>
+          <div class="nut chua-co" data-cha="T">
+            <b>Phòng Thương mại KHÔNG khống chế được</b>
+            <div class="mo-ta">Thiết kế/Dự án trả lời câu hỏi làm rõ (<b>hai vòng</b>: một vòng khi
+              PTM soát dữ liệu PR, một vòng khi NCC hỏi ngược lại) · NCC phản hồi khả năng cấp hàng ·
+              NCC gửi báo giá · NCC lập hợp đồng · thời gian ký hợp đồng · Tài chính Kế toán soát hợp đồng.</div>
+            <div class="meta"><span class="thieu">đây là chỗ mất thời gian nhất, và quy trình chuẩn không ghi</span></div>
+          </div>
+          <div class="nut" data-cha="T">
+            <b>Triển khai hợp đồng — thời gian tuỳ chủng loại</b>
+            <div class="mo-ta">Thép tấm / hình / hộp có sẵn miền Bắc–Nam · vật tư cần gia công chế tạo
+              hoặc mạ sơn · vật tư phụ trong nước · vật tư phụ nhập khẩu · thép nhập khẩu.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="buoc">
+        <div class="the-buoc phu" data-nut="S">
+          <span class="pha">Liên quan</span>
+          <div class="ten-buoc">Quy trình con</div>
+          <div class="mo-ta">QT19 chỉ trỏ sang, không chép lại nội dung.</div>
+        </div>
+        <div class="la">
+          <div class="nut" data-cha="S"><span class="mono">QT25-TM</span> <b>Kiểm tra hàng đến</b>
+            <div class="mo-ta">6 bước: hàng đến → kho nhận → kiểm phiếu đóng gói và chứng từ →
+              kiểm số lượng và hư hỏng → đóng tem nhận hàng và tem nhận dạng →
+              báo Quản lý sản xuất/Dự án. Hư hỏng thì <b>giữ riêng</b> cho tới khi xử lý xong.</div>
+          </div>
+          <div class="nut" data-cha="S"><span class="mono">WIP-07-QS</span> <b>Nghiệm thu hàng đến (bản ISO)</b></div>
+          <div class="nut" data-cha="S"><span class="mono">QT18-KT</span> <b>Quy trình thanh toán</b></div>
+          <div class="nut" data-cha="S"><span class="mono">QT26-TM</span> <b>Xuất hàng</b> ·
+            <span class="mono">QT27-TM</span> <b>Bảo quản &amp; lưu giữ thiết bị</b></div>
+          <div class="nut chua-co" data-cha="S"><span class="mono">WIP-09-QS</span>
+            <b>Đánh giá &amp; theo dõi nhà cung cấp</b>
+            <div class="mo-ta">Vòng riêng nuôi ASL: phiếu đánh giá NCC (F08) · sổ theo dõi NCC vi phạm (F09) ·
+              danh sách NCC được phê duyệt (F10) · danh sách theo dõi NCC (F11).</div>
+            <div class="meta"><span class="thieu">phần mềm mới có Vendor.rating và Vendor.status, chưa có vòng đánh giá</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<h2>Bảng cấu trúc logic — 12 bước</h2>
+<p>Mỗi bước: ai làm, cần gì để bắt đầu, chặn ở đâu, giao ra cái gì, và phần mềm đã có màn nào chưa.</p>
+<div class="cuon">
+<table>
+  <thead><tr><th>#</th><th>Bước</th><th>Trách nhiệm</th><th>Biểu mẫu</th><th>Chốt chặn</th><th>Màn hình</th></tr></thead>
+  <tbody>
+    <tr class="gap"><td class="n">1</td><td>Yêu cầu vật tư</td><td>Phòng ban liên quan</td>
+      <td class="mono">STO-F04 Rev 4</td>
+      <td class="canh">Kho có sẵn thì dừng — cấp phát, không mua</td><td class="canh">chưa có</td></tr>
+    <tr><td class="n">2</td><td>Yêu cầu mua hàng (PR)</td><td>Phòng ban liên quan</td>
+      <td class="mono">PRC-F06 Rev 2</td>
+      <td class="canh">Phải nêu rõ yêu cầu kỹ thuật</td><td class="ket mono">/mua-hang</td></tr>
+    <tr class="gap"><td class="n">3</td><td>Phê duyệt yêu cầu mua</td><td>Trưởng phòng TM / GĐ dự án</td>
+      <td>—</td><td class="canh">Chưa duyệt thì không được đi tìm nguồn</td><td class="canh">chưa có</td></tr>
+    <tr><td class="n">4</td><td>Tìm nguồn vật tư</td><td>Phòng Thương mại</td>
+      <td class="mono">PL.03</td>
+      <td class="canh">Phải đối chiếu NCC với ASL trước</td><td class="ket mono">/bao-gia · /vendors</td></tr>
+    <tr><td class="n">5</td><td>Phê duyệt phân tích giá thầu &amp; đơn hàng</td><td>Trưởng phòng TM / GĐ dự án</td>
+      <td class="mono">PRC-F07 Rev 2 · PRC-F03 Rev 4</td>
+      <td class="canh">Dòng giá 0 · chưa chọn NCC · gói đã có đơn → chặn</td>
+      <td class="ket mono">/duyet · /don-hang</td></tr>
+    <tr class="gap"><td class="n">6</td><td>Chấp nhận chứng nhận kiểm tra vật tư &amp; ảnh</td><td>Phòng Quản lý chất lượng</td>
+      <td>MTC · chứng chỉ nhà máy · chứng chỉ hạng</td>
+      <td class="canh">Không đạt thì NCC nộp lại — vòng lặp, chưa đạt thì chưa xuất hàng</td>
+      <td class="canh">chưa có</td></tr>
+    <tr><td class="n">7</td><td>Theo dõi giao hàng</td><td>Phòng Thương mại</td><td>—</td>
+      <td class="canh">Không chặn — theo dõi và giục</td><td class="ket mono">/theo-doi-mua-hang</td></tr>
+    <tr><td class="n">8</td><td>Nhận vật tư</td><td>Phòng Thương mại · Kho</td>
+      <td class="mono">LOG-F12</td>
+      <td class="canh">Hư hỏng → giữ riêng, báo người mua hoặc QLDA</td><td class="ket mono">/warehouse</td></tr>
+    <tr><td class="n">9</td><td>Nghiệm thu vật tư</td><td>Phòng Quản lý chất lượng</td>
+      <td class="mono">WIP-07-QS</td>
+      <td class="canh">Chưa nghiệm thu đạt thì chưa được đề nghị thanh toán</td><td class="ket mono">/warehouse</td></tr>
+    <tr class="gap"><td class="n">10</td><td>Yêu cầu thanh toán</td><td>Phòng Thương mại</td>
+      <td class="mono">FIN-F01</td>
+      <td class="canh">Thiếu một trong bốn chứng từ bắt buộc → không trình được</td>
+      <td class="canh">chưa có</td></tr>
+    <tr class="gap"><td class="n">11</td><td>Phê duyệt thanh toán</td><td>Giám đốc dự án</td><td>—</td>
+      <td class="canh">QLDA kiểm → TP.TM / Kế toán trưởng soát → GĐ dự án duyệt</td>
+      <td class="canh">chưa có</td></tr>
+    <tr><td class="n">12</td><td>Thanh toán cho nhà cung cấp</td><td>Phòng Tài chính Kế toán</td>
+      <td class="mono">QT18-KT</td>
+      <td class="canh">Vật tư phải có mã kế toán, không thì không hạch toán được</td>
+      <td class="ket mono">/thanh-toan</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Năm chỗ phần mềm chưa với tới</h2>
+<p>Đo bằng cách tra thẳng mã nguồn, không suy đoán. Con số trong ngoặc là số chỗ tìm thấy trong
+   toàn bộ <span class="mono">backend/src</span>, <span class="mono">frontend/src</span> và lược đồ Prisma.</p>
+<div class="cuon">
+<table>
+  <thead><tr><th>Bước</th><th>Thiếu cái gì</th><th>Đo được</th><th>Hệ quả</th></tr></thead>
+  <tbody>
+    <tr><td class="n">1</td><td>Phiếu yêu cầu cấp phát vật tư</td>
+      <td class="mono canh">MaterialIssue / cap_phat: 0</td>
+      <td>Nhánh &ldquo;kho có sẵn thì không mua&rdquo; chưa khép được trong phần mềm</td></tr>
+    <tr><td class="n">3</td><td>Màn phê duyệt PR</td>
+      <td class="mono canh">prApproval / duyetPr: 0</td>
+      <td>PR đi thẳng sang báo giá, mất một chữ ký của quy trình</td></tr>
+    <tr><td class="n">4</td><td>Danh sách NCC được phê duyệt (ASL)</td>
+      <td class="mono canh">ASL / approvedSupplier: 0</td>
+      <td>Không tự chặn được việc mua của NCC ngoài danh sách</td></tr>
+    <tr><td class="n">6</td><td>Chứng nhận kiểm tra vật tư (MTC)</td>
+      <td class="mono canh">MTC / materialTest / millCert: 0</td>
+      <td>Cổng gác của Quản lý chất lượng trước khi xuất hàng chưa có trong hệ thống</td></tr>
+    <tr><td class="n">10</td><td>Phiếu đề nghị thanh toán</td>
+      <td class="mono canh">PaymentRequest: 0</td>
+      <td>Chưa ràng buộc được đủ bốn chứng từ bắt buộc</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Mười biểu mẫu</h2>
+<div class="cuon">
+<table>
+  <thead><tr><th>Mã</th><th>Tên</th><th>Bản</th><th>Dùng ở bước</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">IBSHI-STO-F04</td><td>Yêu cầu cấp phát vật tư</td><td class="n">Rev 4</td><td class="n">1</td></tr>
+    <tr><td class="mono">IBSHI-PRC-F06</td><td>Yêu cầu mua hàng</td><td class="n">Rev 2</td><td class="n">2</td></tr>
+    <tr><td class="mono">PL.03</td><td>Thư mời chào giá</td><td class="n">—</td><td class="n">4</td></tr>
+    <tr><td class="mono">IBSHI-PRC-F07</td><td>Phân tích giá thầu</td><td class="n">Rev 2</td><td class="n">5</td></tr>
+    <tr><td class="mono">IBSHI-PRC-F03</td><td>Đơn đặt hàng</td><td class="n">Rev 4</td><td class="n">5</td></tr>
+    <tr><td class="mono">PL.01 · PL.02</td><td>Hợp đồng mua/thuê hàng hoá dịch vụ · Thanh lý hợp đồng</td><td class="n">—</td><td class="n">5</td></tr>
+    <tr><td class="mono">IBSHI-LOG-F12</td><td>Phiếu nhận hàng</td><td class="n">—</td><td class="n">8</td></tr>
+    <tr><td class="mono">IBSHI-FIN-F01</td><td>Đề nghị thanh toán</td><td class="n">Rev 0</td><td class="n">10</td></tr>
+    <tr><td class="mono">IBSHI-PRC-F08 · F09</td><td>Phiếu đánh giá NCC · Sổ theo dõi NCC vi phạm</td><td class="n">—</td><td>vòng đánh giá NCC</td></tr>
+    <tr><td class="mono">IBSHI-PRC-F10 · F11</td><td>Danh sách NCC được phê duyệt (ASL) · Danh sách theo dõi NCC</td><td class="n">—</td><td>vòng đánh giá NCC</td></tr>
+  </tbody>
+</table>
+</div>
+
+<footer>
+  <b>Nguồn.</b> <span class="mono">IBS HI-QT19-TM Quy trình mua hàng V00, 17/7/2024</span> ·
+  <span class="mono">WIP-06-QS Purchasing Instruction Rev 06, 31/10/2023</span> ·
+  <span class="mono">IBS HI-QT25-TM Quy trình kiểm tra hàng đến V00</span> ·
+  <span class="mono">Sơ đồ mua sắm vật tư - ĐỨC.xlsx</span> ·
+  thư mục biểu mẫu <span class="mono">SOP 2025 / 1. IBS HI QT 19-TM -V01 Quy trình mua hàng 2025</span>.<br>
+  Cột &ldquo;Màn hình&rdquo; và bảng &ldquo;chưa với tới&rdquo; đo trực tiếp trên mã nguồn phần mềm Vật tư,
+  không lấy theo tài liệu. Bản trước dựng từ <span class="mono">Sidebar.tsx</span> nên ra 6 bước — đó là
+  cách bày menu, không phải quy trình.
+</footer>
+</div>
+
+<script>
+(function () {
+  var svg = document.getElementById('day'), soDo = document.querySelector('.so-do');
+  if (!svg || !soDo) return;
+  var cs = getComputedStyle(document.documentElement);
+  function cong(tu, den, mau, net) {
+    var g = soDo.getBoundingClientRect(),
+        a = tu.getBoundingClientRect(), b = den.getBoundingClientRect();
+    var x1 = a.right - g.left, y1 = a.top + a.height / 2 - g.top,
+        x2 = b.left - g.left,  y2 = b.top + b.height / 2 - g.top,
+        k = Math.max(18, (x2 - x1) * 0.5);
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + (x1 + k) + ',' + y1 +
+                        ' ' + (x2 - k) + ',' + y2 + ' ' + x2 + ',' + y2);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', mau);
+    p.setAttribute('stroke-width', net === 'manh' ? '2' : '1.5');
+    if (net === 'dut') p.setAttribute('stroke-dasharray', '5 4');
+    svg.appendChild(p);
+  }
+  function ve() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (window.innerWidth <= 940) return;
+    var g = soDo.getBoundingClientRect();
+    svg.setAttribute('viewBox', '0 0 ' + g.width + ' ' + g.height);
+    svg.setAttribute('width', g.width); svg.setAttribute('height', g.height);
+    var goc = document.querySelector('[data-goc]');
+    var mauChinh = (cs.getPropertyValue('--lam-vien') || '#9EC4DE').trim();
+    var mauPhu   = (cs.getPropertyValue('--vien-dam') || '#B3C3CF').trim();
+    document.querySelectorAll('[data-nut]').forEach(function (b) {
+      var phu = b.classList.contains('phu');
+      if (goc) cong(goc, b, phu ? mauPhu : mauChinh, phu ? 'dut' : 'manh');
+      var id = b.getAttribute('data-nut');
+      document.querySelectorAll('[data-cha="' + id + '"]').forEach(function (l) {
+        cong(b, l, mauPhu, phu ? 'dut' : '');
+      });
+    });
+  }
+  ve();
+  window.addEventListener('resize', ve);
+  if (window.ResizeObserver) new ResizeObserver(ve).observe(soDo);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ve);
+})();
+</script>

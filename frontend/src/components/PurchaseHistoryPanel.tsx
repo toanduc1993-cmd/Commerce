@@ -214,7 +214,7 @@ export function PurchaseHistoryPanel({ itemCode, itemName, onClose }: Props) {
                             {t.projectCode || '—'}
                           </td>
                           <td className="px-2 py-2">
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${STATUS_COLORS[t.status] || 'bg-slate-100 text-slate-600'}`}>
+                            <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${STATUS_COLORS[t.status] || 'bg-slate-100 text-slate-600'}`}>
                               {TYPE_LABELS[t.contractType] || t.contractType}
                             </span>
                           </td>

@@ -53,7 +53,7 @@ export function WorkflowProgress() {
               </div>
             )}
             <span
-              className={`text-[10px] font-bold uppercase tracking-tighter text-center max-w-[80px] ${
+              className={`text-[11px] font-bold uppercase tracking-tighter text-center max-w-[80px] ${
                 m.active
                   ? 'text-primary font-extrabold'
                   : m.done
@@ -64,7 +64,7 @@ export function WorkflowProgress() {
               {m.label}
             </span>
             <span
-              className={`text-[9px] mt-1 ${m.done || m.active ? 'text-on-surface-variant' : 'text-slate-300'}`}
+              className={`text-[11px] mt-1 ${m.done || m.active ? 'text-on-surface-variant' : 'text-slate-300'}`}
             >
               {m.date}
             </span>

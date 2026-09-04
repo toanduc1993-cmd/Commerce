@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { Suspense, useState, useCallback, useRef, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import {
   checkInventoryForPR,
@@ -11,7 +12,8 @@ import {
   type InventoryCheckResult,
   type StockImportRow,
 } from '@/lib/api';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
+import { OMaVatTu } from '@/components/OMaVatTu';
 import { PurchaseHistoryPanel } from '@/components/PurchaseHistoryPanel';
 
 type SubTab = 'import' | 'compare';
@@ -38,7 +40,7 @@ function StatusBadge({ status }: { status: 'HAS_STOCK' | 'PARTIAL' | 'NO_STOCK' 
     NO_STOCK: { label: 'Không có', cls: 'bg-slate-100 text-slate-500' },
   };
   const { label, cls } = map[status];
-  return <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${cls}`}>{label}</span>;
+  return <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${cls}`}>{label}</span>;
 }
 
 function StockBar({ reqQty, available }: { reqQty: number; available: number }) {
@@ -49,12 +51,12 @@ function StockBar({ reqQty, available }: { reqQty: number; available: number }) 
       <div className="w-20 h-2 bg-slate-100 rounded overflow-hidden">
         <div className={`h-full ${color} rounded transition-all`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-[10px] text-slate-500 tabular-nums">{pct}%</span>
+      <span className="text-[11px] text-slate-500 tabular-nums">{pct}%</span>
     </div>
   );
 }
 
-export default function KiemTraTonKhoPage() {
+function KiemTraTonKhoNoiDung() {
   const searchParams = useSearchParams();
   const prId = searchParams.get('prId') || '';
 
@@ -65,6 +67,10 @@ export default function KiemTraTonKhoPage() {
   const [saveLoading, setSaveLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // Lỗi riêng của lượt NẠP bảng đối chiếu. Không dùng chung với `error` vì `error`
+  // còn mang lỗi chọn sai định dạng file và lỗi các thao tác GHI (nhập tồn, lưu phân bổ);
+  // đưa `error` lên khung là chọn nhầm một file .pdf cũng xoá sạch màn hình.
+  const [loiNap, setLoiNap] = useState<string | null>(null);
 
   // Import sub-tab state
   const [dragOver, setDragOver] = useState(false);
@@ -79,6 +85,10 @@ export default function KiemTraTonKhoPage() {
   const [matchPreview, setMatchPreview] = useState<MatchPreviewRow[]>([]);
   const [importStatus, setImportStatus] = useState<'idle' | 'parsed' | 'confirmed'>('idle');
   const [importProgress, setImportProgress] = useState(0);
+  // 26/08/2026 — nút "Xác nhận & áp dụng" là nút GHI mà trước đây không khoá gì cả:
+  // bấm hai lần là hai lượt POST song song, kéo theo hai lượt loadCheck() đua nhau và
+  // người dùng không biết lượt nào đang chạy. Khoá trong lúc gửi.
+  const [dangNhap, setDangNhap] = useState(false);
   const [importResult, setImportResult] = useState<{ upserted: number; errors: number; matchSummary: { exact: number; partial: number; none: number; total: number } | null } | null>(null);
 
   // History panel
@@ -98,6 +108,7 @@ export default function KiemTraTonKhoPage() {
     if (!prId) return;
     setLoading(true);
     setError(null);
+    setLoiNap(null);
     try {
       const res = await checkInventoryForPR(prId);
       setCheckResult(res);
@@ -109,7 +120,9 @@ export default function KiemTraTonKhoPage() {
       setEditedRemain(init);
       setTab('compare');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi tải tồn kho');
+      const chiTiet = e instanceof Error ? e.message : 'Lỗi tải tồn kho';
+      setError(chiTiet);
+      setLoiNap(`Không tải được bảng đối chiếu tồn kho — /api/v1/inventory/check (${chiTiet})`);
     } finally {
       setLoading(false);
     }
@@ -188,7 +201,9 @@ export default function KiemTraTonKhoPage() {
   }, [importFile, codeColumn, qtyColumn, nameColumn, selectedSheet, checkResult]);
 
   const handleImportConfirm = useCallback(async () => {
-    if (parsedRows.length === 0) return;
+    if (parsedRows.length === 0 || dangNhap) return;
+    setDangNhap(true);
+    setError(null);
     setImportProgress(0);
     const timer = setInterval(() => setImportProgress((p) => Math.min(p + 10, 90)), 100);
     try {
@@ -207,9 +222,23 @@ export default function KiemTraTonKhoPage() {
       if (prId) await loadCheck();
     } catch (e) {
       clearInterval(timer);
-      setError(e instanceof Error ? e.message : 'Lỗi nhập tồn kho');
+      // 26/08/2026 — trước đây quên đưa thanh tiến trình về 0, nên nó đứng chết ở ~90%
+      // (điều kiện hiện là 0 < importProgress < 100) NGAY BÊN CẠNH dải báo lỗi: vừa
+      // báo hỏng vừa hiện đang-chạy.
+      setImportProgress(0);
+      // Máy chủ ghi tuần tự từng mã nên tệp vài trăm dòng có thể chạy lâu. Nếu trình
+      // duyệt tự huỷ vì quá hạn chờ thì MÁY CHỦ VẪN ĐANG GHI và sẽ ghi xong — nói rõ
+      // để người dùng đi kiểm tra chứ không nhập lại lần nữa.
+      const heo = e instanceof Error && (e.name === 'AbortError' || /abort/i.test(e.message));
+      setError(
+        heo
+          ? 'Quá hạn chờ phản hồi. Máy chủ có thể VẪN ĐANG ghi và sẽ ghi xong — hãy mở lại bảng đối chiếu để kiểm tra trước khi nhập lại.'
+          : e instanceof Error ? e.message : 'Lỗi nhập tồn kho',
+      );
+    } finally {
+      setDangNhap(false);
     }
-  }, [parsedRows, prId, loadCheck]);
+  }, [parsedRows, prId, loadCheck, dangNhap]);
 
   const handleSaveRemain = useCallback(async () => {
     if (!checkResult) return;
@@ -240,76 +269,80 @@ export default function KiemTraTonKhoPage() {
     //   · cột dọc h-screen overflow-hidden, đầu trang shrink-0, CHỈ vùng nội dung cuộn (M-05).
     //     Trước đây cả trang dài 23.349px nên cuộn tới dòng cần nhập là mất tiêu đề bảng,
     //     mất thẻ tổng kết và mất luôn nút Lưu phân bổ tồn (M-03).
-    <div className="flex min-h-screen bg-[#f4f6fb]">
-      <Sidebar />
-      <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-      {/* Header — đứng yên, không cuộn theo */}
-      <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-caption text-slate-400 mb-1">
-              <span>Bước 1</span>
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-              <span className="font-medium text-slate-600">1b. Kiểm tra tồn kho</span>
-            </div>
-            <h1 className="text-h1">Kiểm Tra Tồn Kho</h1>
-            {checkResult && (
-              <div className="flex items-center gap-4 mt-2">
-                {[
-                  { label: 'Tổng SKU', value: checkResult.summary.total, color: 'text-slate-800' },
-                  { label: 'Đủ tồn', value: checkResult.summary.hasStock, color: 'text-emerald-600' },
-                  { label: 'Một phần', value: checkResult.summary.partial, color: 'text-amber-600' },
-                  { label: 'Không có', value: checkResult.summary.noStock, color: 'text-slate-400' },
-                ].map((kpi) => (
-                  <div key={kpi.label} className="flex items-center gap-1.5">
-                    <span className={`text-title font-bold ${kpi.color}`}>{kpi.value}</span>
-                    <span className="text-caption text-slate-500">{kpi.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+    <AppShell
+      step="1b"
+      eyebrow={
+        checkResult?.project
+          ? `Yêu cầu mua (PR) · ${checkResult.project.code}` +
+            (checkResult.pr ? ` · phiếu ${checkResult.pr.prRef}` : '')
+          : 'Yêu cầu mua (PR)'
+      }
+      title="Kiểm Tra Tồn Kho"
+      subtitle="Đối chiếu nhu cầu trong PR với tồn kho thực tế, rồi chốt phần còn phải mua."
+      variant="fill"
+      /* 26/08/2026 — chốt thêm điều kiện tab. Trang có HAI thẻ độc lập; lỗi của lượt
+         gọi inventory/check không được xoá mất thẻ "Nhập file tồn kho" — đó chính là
+         đường thoát: nhập lại tệp rồi đối chiếu. Tab khởi tạo là "import". */
+      error={tab === 'compare' && !checkResult ? loiNap : null}
+      onRetry={() => void loadCheck()}
+      actions={
+        checkResult ? (
+          <button onClick={handleSaveRemain} disabled={saveLoading} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[16px]">save</span>
+            {saveLoading ? 'Đang lưu…' : 'Lưu phân bổ tồn'}
+          </button>
+        ) : undefined
+      }
+      toolbar={
+        <div className="flex items-center justify-between gap-6 flex-wrap">
+          <div className="flex gap-1" role="tablist">
+            {([
+              { id: 'import' as SubTab, label: 'Nhập file tồn kho', icon: 'upload_file' },
+              {
+                id: 'compare' as SubTab,
+                label: 'Bảng đối chiếu',
+                icon: 'table_view',
+                badge: checkResult?.summary.total,
+              },
+            ] as const).map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={`flex items-center gap-2 px-4 h-[var(--control-md)] text-body font-semibold border-b-2 -mb-2.5 transition ${
+                  tab === t.id
+                    ? 'border-[var(--color-brand)] text-[var(--color-brand)]'
+                    : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-brand)]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">{t.icon}</span>
+                {t.label}
+                {'badge' in t && t.badge !== undefined && (
+                  <span className="badge badge-brand">{t.badge}</span>
+                )}
+              </button>
+            ))}
           </div>
 
           {checkResult && (
-            <div className="flex gap-2">
-              <button
-                onClick={handleSaveRemain}
-                disabled={saveLoading}
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:opacity-90 disabled:opacity-50 transition-colors"
-              >
-                <span className="material-symbols-outlined text-[16px]">save</span>
-                {saveLoading ? 'Đang lưu...' : 'Lưu phân bổ tồn'}
-              </button>
+            <div className="flex items-center gap-4">
+              {[
+                { label: 'Tổng SKU', value: checkResult.summary.total, color: '' },
+                { label: 'Đủ tồn', value: checkResult.summary.hasStock, color: 'text-[var(--color-success)]' },
+                { label: 'Một phần', value: checkResult.summary.partial, color: 'text-[var(--color-warning)]' },
+                { label: 'Không có', value: checkResult.summary.noStock, color: 'text-[var(--color-muted)]' },
+              ].map((kpi) => (
+                <div key={kpi.label} className="flex items-baseline gap-1.5">
+                  <span className={`text-h3 font-bold tabular-nums ${kpi.color}`}>{kpi.value}</span>
+                  <span className="text-caption text-[var(--color-muted)]">{kpi.label}</span>
+                </div>
+              ))}
             </div>
           )}
         </div>
-
-        {/* Sub-tabs */}
-        <div className="flex gap-1 mt-4 border-b border-slate-200">
-          {([
-            { id: 'import' as SubTab, label: 'Nhập file tồn kho', icon: 'upload_file' },
-            { id: 'compare' as SubTab, label: 'Bảng đối chiếu', icon: 'table_view', badge: checkResult?.summary.total },
-          ] as const).map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-body font-medium border-b-2 -mb-px transition-colors ${
-                tab === t.id
-                  ? 'border-[var(--color-brand,#002046)] text-[var(--color-brand,#002046)]'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px]">{t.icon}</span>
-              {t.label}
-              {'badge' in t && t.badge !== undefined && (
-                <span className="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-medium">
-                  {t.badge}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
+      }
+    >
 
       {/* ── Vùng cuộn: chỉ phần này cuộn, đầu trang đứng yên ── */}
       <div className="flex-1 overflow-auto min-h-0">
@@ -459,9 +492,12 @@ export default function KiemTraTonKhoPage() {
 
                   <div className="px-5 py-3 border-t border-slate-100 flex gap-2">
                     <button onClick={handleImportConfirm}
-                      className="px-5 py-2 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:opacity-90 transition-colors">
-                      Xác nhận & áp dụng
+                      disabled={dangNhap}
+                      className="px-5 py-2 bg-[var(--color-brand,#002046)] text-white rounded-lg text-body font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                      {dangNhap ? 'Đang nhập…' : 'Xác nhận & áp dụng'}
                     </button>
+                    {/* Nút Huỷ chỉ dọn màn, không gọi máy chủ — KHÔNG khoá nó trong lúc
+                        nhập, đó là lối thoát duy nhất nếu lượt nhập treo lâu. */}
                     <button onClick={() => { setImportFile(null); setImportStatus('idle'); }}
                       className="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg text-body hover:bg-slate-200 transition-colors">
                       Huỷ
@@ -490,9 +526,23 @@ export default function KiemTraTonKhoPage() {
                   <div>Khớp với PR: {importResult.matchSummary.exact} đủ tồn · {importResult.matchSummary.partial} một phần · {importResult.matchSummary.none} không có</div>
                 )}
               </div>
-              <button onClick={() => setTab('compare')} className="text-body text-emerald-700 underline">
-                Xem bảng đối chiếu →
-              </button>
+              {/* 26/08/2026 — không có prId thì handleImportConfirm bỏ qua loadCheck(),
+                  checkResult vẫn rỗng, và tab đối chiếu chỉ là màn trống. Nhãn hứa một
+                  bảng mà tình huống đó chắc chắn không có, nên chỉ hiện nút khi thật sự
+                  có phiếu để đối chiếu; còn lại nói thẳng phải mở từ phiếu PR. */}
+              {/* 26/08/2026 (sửa lần 2) — rào bằng checkResult chứ KHÔNG phải prId. Có prId
+                  không có nghĩa là có bảng: loadCheck có thể vừa hỏng, hoặc chưa chạy xong.
+                  Rào bằng prId là vá đúng nhánh không bao giờ hỏng. */}
+              {checkResult ? (
+                <button onClick={() => setTab('compare')} className="text-body text-emerald-700 underline">
+                  Xem bảng đối chiếu →
+                </button>
+              ) : (
+                <div className="text-caption text-emerald-700">
+                  Tồn kho đã ghi vào kho chung. Mở lại trang này từ một phiếu PR để đối chiếu
+                  với nhu cầu của phiếu.
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -504,8 +554,10 @@ export default function KiemTraTonKhoPage() {
           {!prId && !checkResult && (
             <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
               <span className="material-symbols-outlined text-[48px]">link</span>
-              <div className="text-body">Mở trang này từ màn hình PR để xem bảng đối chiếu</div>
-              <div className="text-caption">(URL cần có tham số <code className="bg-slate-100 px-1 rounded">prId</code>)</div>
+              <Link href="/mua-hang" className="text-body text-[#1B365D] hover:underline">
+                Mở trang này từ màn hình PR để xem bảng đối chiếu
+              </Link>
+              <div className="text-caption">bấm biểu tượng thùng hàng (1b) ở dòng PR</div>
             </div>
           )}
 
@@ -542,7 +594,17 @@ export default function KiemTraTonKhoPage() {
                       const avail = row.inventory?.availableQty ?? 0;
                       return (
                         <tr key={row.prDetailId} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-2 py-2 font-medium text-slate-800">{row.itemCode}</td>
+                          <td className="px-2 py-2 font-medium text-slate-800">
+                            {row.itemCode}
+                            {/* 26/08/2026 — thêm mã kho dưới mã dòng PR: đối chiếu tồn mà
+                                không thấy mã kho thì phải mở màn khác để tra. */}
+                            <OMaVatTu
+                              matCode={row.matCode}
+                              matCodeMoi={row.matCodeMoi}
+                              matCodeSource={row.matCodeSource}
+                              className="mt-0.5"
+                            />
+                          </td>
                           <td className="px-2 py-2 text-slate-600 max-w-[150px] truncate" title={row.itemName}>{row.itemName}</td>
                           <td className="px-2 py-2 text-slate-500 max-w-[110px] truncate" title={row.profile || ''}>{row.profile || '—'}</td>
                           <td className="px-2 py-2 text-slate-500 max-w-[90px] truncate" title={row.grade || ''}>{row.grade || '—'}</td>
@@ -605,7 +667,17 @@ export default function KiemTraTonKhoPage() {
           onClose={() => setHistoryPanel(null)}
         />
       )}
-      </div>
-    </div>
+      
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function KiemTraTonKhoPage() {
+  return (
+    <Suspense fallback={<AppShell step="1b" eyebrow="Yêu cầu mua (PR)" title="Kiểm Tra Tồn Kho" variant="fill" loading>{null}</AppShell>}>
+      <KiemTraTonKhoNoiDung />
+    </Suspense>
   );
 }

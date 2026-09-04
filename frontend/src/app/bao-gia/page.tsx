@@ -12,7 +12,7 @@
 import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchBidAnalyses,
   uploadBidAnalysesFile,
@@ -29,21 +29,26 @@ import { EnterVendorQuoteModal } from '@/components/EnterVendorQuoteModal';
 import { BidKpiBar } from '@/components/bid/BidKpiBar';
 import { BidRowActions } from '@/components/bid/BidRowActions';
 import { VendorsPanel } from '@/components/bid/VendorsPanel';
+import { BangCanHoiGia } from '@/components/bao-gia/BangCanHoiGia';
 import { useBidFilters } from '@/hooks/useBidFilters';
 import { fmtDate, fmtMoney } from '@/lib/format';
 import { STATUS_CFG } from '@/lib/bid-status';
 import type { BidStatus } from '@/lib/bid-status';
 
-type Tab = 'requests' | 'received';
+// 18/08/2026 — thêm tab 'can-hoi-gia'. Đây là tab đi ĐÚNG CHIỀU (nhu cầu → hỏi giá);
+// hai tab cũ liệt kê đợt báo giá đã NHẬN VỀ. Mặc định mở tab mới vì đó là việc đầu quy trình.
+type Tab = 'can-hoi-gia' | 'requests' | 'received';
 
 function BaoGiaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialTab = (searchParams.get('tab') as Tab) || 'requests';
+  const initialTab = (searchParams.get('tab') as Tab) || 'can-hoi-gia';
 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [bids, setBids] = useState<BidAnalysisRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Lỗi của lượt NẠP danh sách đợt báo giá. Chỉ gán ở đây, không gán từ thao tác ghi.
+  const [loi, setLoi] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -55,11 +60,17 @@ function BaoGiaContent() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const reload = async () => {
+    setIsLoading(true);
+    setLoi(null);
     try {
       const data = await fetchBidAnalyses();
       setBids(data);
     } catch (err) {
-      toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
+      const m = err instanceof Error ? err.message : 'unknown';
+      setLoi(`Máy chủ không phản hồi — /api/v1/bid-analyses (${m})`);
+      toast.error(`Lỗi: ${m}`);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -73,7 +84,9 @@ function BaoGiaContent() {
         const data = await fetchBidAnalyses();
         setBids(data);
       } catch (err) {
-        toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
+        const m = err instanceof Error ? err.message : 'unknown';
+        setLoi(`Máy chủ không phản hồi — /api/v1/bid-analyses (${m})`);
+        toast.error(`Lỗi: ${m}`);
       } finally {
         setIsLoading(false);
       }
@@ -83,16 +96,21 @@ function BaoGiaContent() {
   // Sync tab from URL
   useEffect(() => {
     const t = searchParams.get('tab') as Tab | null;
-    if (t === 'requests' || t === 'received') setTab(t);
+    if (t === 'can-hoi-gia' || t === 'requests' || t === 'received') setTab(t);
   }, [searchParams]);
 
   const tableFilters = useBidFilters();
 
   // Tab-specific filtering
   const tabBids =
+    // Hai tab phải LOẠI TRỪ NHAU. Bộ lọc cũ là
+    //   requests: status OPEN|EVALUATING   ·   received: status !== 'OPEN' || vendors > 0
+    // nên đợt nào đang OPEN mà đã có NCC thì lọt CẢ HAI — đo được 63 đợt như vậy, cộng hai
+    // tab ra 314 trong khi chỉ có 251 đợt. Đây chính là "nhiều dữ liệu trùng" anh Hưng thấy.
+    // Nay chia theo MỘT tiêu chí duy nhất: đã có nhà cung cấp nào gửi giá hay chưa.
     tab === 'requests'
-      ? bids.filter((b) => b.status === 'OPEN' || b.status === 'EVALUATING')
-      : bids.filter((b) => b.status !== 'OPEN' || (b.vendors?.length || 0) > 0);
+      ? bids.filter((b) => (b.vendors?.length || 0) === 0)
+      : bids.filter((b) => (b.vendors?.length || 0) > 0);
 
   const filtered = tableFilters.apply(tabBids);
 
@@ -130,53 +148,43 @@ function BaoGiaContent() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      step="2"
+      eyebrow="Quy trình mua sắm"
+      title="Báo Giá Vật Tư"
+      subtitle="Tạo yêu cầu chào giá → theo dõi nhà cung cấp gửi về → tải lên và quản lý báo giá đã nhận."
+      // Màn lỗi chỉ treo khi KHÔNG có gì để bày, và KHÔNG treo ở tab 'Cần hỏi giá':
+      // tab đó lấy dữ liệu từ API khác (BangCanHoiGia) nên hỏng ở đây không liên quan.
+      /* 26/08/2026 — CỐ Ý không truyền error cho AppShell ở trang này. Thanh tab nằm
+         trong children, mà AppShell khi có error thì thay sạch children: người dùng mất
+         luôn ba nút tab và không quay lại được tab "Cần hỏi giá" vốn vẫn chạy tốt (nút
+         tab chỉ gọi setTab, không đẩy ?tab= lên URL). Lỗi dựng ngay trong thân bảng.
+         Vì thế cũng KHÔNG truyền onRetry: AppShell chỉ dựng nút "Thử lại" bên trong
+         ShellError, mà ShellError chỉ chạy khi có error — prop đó trước đây không đẻ ra
+         nút nào, chỉ khiến người đọc mã tưởng có hai đường thử lại. Nút thật nằm trong
+         thân bảng (dòng "Không tải được danh sách đợt báo giá"). */
+      actions={
+        tab === 'requests' ? (
+          <>
+            <button onClick={() => setShowImport(true)} className="btn btn-secondary">
+              <span className="material-symbols-outlined text-[18px]">upload_file</span>
+              Nạp hàng loạt
+            </button>
+            <button onClick={() => setShowCreate(true)} className="btn btn-primary">
+              <span className="material-symbols-outlined text-[18px]">add</span>
+              Tạo RFQ mới
+            </button>
+          </>
+        ) : (
+          <button onClick={() => setShowUpload(true)} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[18px]">upload</span>
+            Tải lên báo giá
+          </button>
+        )
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
-        {/* Header */}
-        <div className="flex items-end justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-caption text-slate-400">
-              <span>Quy trình mua sắm</span>
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-              <span className="font-semibold text-[var(--color-brand)]">Bước 2–3: Yêu cầu & Nhận báo giá</span>
-            </div>
-            <h1 className="text-h1 mt-1">Báo Giá Vật Tư</h1>
-            <p className="text-caption text-slate-500 mt-0.5">
-              Tạo RFQ → Theo dõi NCC gửi báo giá → Upload & quản lý báo giá nhận được
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {tab === 'requests' ? (
-              <>
-                <button
-                  onClick={() => setShowImport(true)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-md bg-white border border-[var(--color-brand)] text-[var(--color-brand)] text-body font-semibold hover:bg-[var(--color-brand-soft)] shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-[18px]">upload_file</span>
-                  Import batch
-                </button>
-                <button
-                  onClick={() => setShowCreate(true)}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-md bg-[var(--color-brand)] text-white text-body font-semibold hover:opacity-90 shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-[18px]">add</span>
-                  Tạo RFQ mới
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => setShowUpload(true)}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-md bg-[var(--color-brand)] text-white text-body font-semibold hover:opacity-90 shadow-sm"
-              >
-                <span className="material-symbols-outlined text-[18px]">upload</span>
-                Upload Báo Giá
-              </button>
-            )}
-          </div>
-        </div>
 
         {/* Modals */}
         {showCreate && (
@@ -204,14 +212,17 @@ function BaoGiaContent() {
         )}
 
         {/* KPI bar */}
-        <BidKpiBar bids={bids} variant={tab === 'requests' ? 'requests' : 'received'} />
+        {tab !== 'can-hoi-gia' && (
+          <BidKpiBar bids={bids} variant={tab === 'requests' ? 'requests' : 'received'} />
+        )}
 
         {/* Tabs */}
         <div className="flex gap-0 border-b border-slate-200">
           {(
             [
-              { key: 'requests', icon: 'forward_to_inbox', label: '📋 Yêu cầu báo giá', count: bids.filter((b) => b.status === 'OPEN' || b.status === 'EVALUATING').length },
-              { key: 'received', icon: 'request_quote', label: '📥 Đã nhận báo giá', count: bids.filter((b) => b.status !== 'OPEN' || (b.vendors?.length || 0) > 0).length },
+              { key: 'can-hoi-gia', icon: 'playlist_add', label: '🧾 Cần hỏi giá', count: null },
+              { key: 'requests', icon: 'forward_to_inbox', label: '📋 Đang hỏi giá', count: bids.filter((b) => (b.vendors?.length || 0) === 0).length },
+              { key: 'received', icon: 'request_quote', label: '📥 Đã nhận báo giá', count: bids.filter((b) => (b.vendors?.length || 0) > 0).length },
             ] as const
           ).map((t) => (
             <button
@@ -224,13 +235,19 @@ function BaoGiaContent() {
               }`}
             >
               {t.label}
-              <span className="ml-1.5 text-[10px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">
-                {t.count}
-              </span>
+              {t.count !== null && (
+                <span className="ml-1.5 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded font-mono">
+                  {t.count}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
+        {tab === 'can-hoi-gia' && <BangCanHoiGia />}
+
+        {tab !== 'can-hoi-gia' && (
+        <>
         {/* Toolbar */}
         <div className="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
@@ -283,7 +300,28 @@ function BaoGiaContent() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 && (
+                {loi && filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="text-center py-12">
+                      <span className="material-symbols-outlined text-[40px] block mx-auto text-[#A84A16]">
+                        error
+                      </span>
+                      <p className="text-body mt-2 font-semibold text-slate-700">
+                        Không tải được danh sách đợt báo giá
+                      </p>
+                      <p className="text-caption text-slate-500 mt-1">{loi}</p>
+                      <button
+                        type="button"
+                        onClick={() => void reload()}
+                        className="inline-flex items-center gap-1 mt-3 px-3 py-1.5 rounded-md border border-slate-300 text-body font-semibold hover:bg-slate-50"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">refresh</span>
+                        Thử lại
+                      </button>
+                    </td>
+                  </tr>
+                )}
+                {!loi && filtered.length === 0 && (
                   <tr>
                     <td colSpan={9} className="text-center py-12 text-slate-400">
                       <span className="material-symbols-outlined text-[40px] block mx-auto opacity-30">
@@ -387,7 +425,9 @@ function BaoGiaContent() {
             </table>
           </div>
         )}
-      </div>
+        </>
+        )}
+      
 
       {/* Upload Modal (tab received) */}
       {showUpload && (
@@ -398,8 +438,8 @@ function BaoGiaContent() {
               style={{ background: 'var(--color-brand)' }}
             >
               <div>
-                <div className="text-white font-black text-sm">Upload Báo Giá</div>
-                <div className="text-blue-200 text-[10px]">
+                <div className="text-white font-black text-sm">Tải lên báo giá</div>
+                <div className="text-blue-200 text-[11px]">
                   Excel "Theo dõi dự án" — sẽ parse tất cả sheets BID ANALYSIS
                 </div>
               </div>
@@ -473,7 +513,7 @@ function BaoGiaContent() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }
 

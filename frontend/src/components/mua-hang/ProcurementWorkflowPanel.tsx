@@ -82,7 +82,7 @@ function Step({ num, title, status, date, children }: StepProps) {
       {/* Step number circle */}
       <div className="flex flex-col items-center shrink-0">
         <div
-          className={`w-7 h-7 rounded-full ${cfg.dotBg} flex items-center justify-center text-white text-[10px] font-black shadow-sm`}
+          className={`w-7 h-7 rounded-full ${cfg.dotBg} flex items-center justify-center text-white text-[11px] font-black shadow-sm`}
         >
           {status === 'done' ? (
             <span className="material-symbols-outlined text-[14px]">check</span>
@@ -99,11 +99,11 @@ function Step({ num, title, status, date, children }: StepProps) {
       <div className="flex-1 pb-3">
         <div className="flex items-baseline gap-2">
           <div
-            className={`text-[10px] font-bold ${status === 'pending' ? 'text-slate-400' : 'text-[#1B365D]'}`}
+            className={`text-[11px] font-bold ${status === 'pending' ? 'text-slate-400' : 'text-[#1B365D]'}`}
           >
             {title}
           </div>
-          {date && <div className="text-[9px] text-slate-400">{fmtDate(date)}</div>}
+          {date && <div className="text-[11px] text-slate-400">{fmtDate(date)}</div>}
         </div>
         {children && <div className="mt-1">{children}</div>}
       </div>
@@ -141,14 +141,14 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
       <div className="flex items-center gap-2 mb-4">
         <span className="material-symbols-outlined text-[18px] text-[#1B365D]">timeline</span>
         <div className="text-xs font-black text-[#1B365D]">QUY TRÌNH MUA SẮM — {pr.itemCode}</div>
-        <div className="text-[9px] text-slate-400 ml-auto">{pr.itemName}</div>
+        <div className="text-[11px] text-slate-400 ml-auto">{pr.itemName}</div>
       </div>
 
       {/* ─── 11-step timeline ───────────────────────────────────── */}
       <div>
         {/* Step 1: Tiếp nhận PR */}
         <Step num={1} title="Tiếp nhận yêu cầu (PR)" status="done" date={pr.pr?.createdAt}>
-          <div className="text-[10px] text-slate-600">
+          <div className="text-[11px] text-slate-600">
             <span className="font-mono font-bold">{pr.itemCode}</span> · SL yêu cầu:{' '}
             <strong>
               {fmtNum(pr.reqQty)} {pr.uom}
@@ -161,7 +161,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
 
         {/* Step 2: Gửi báo giá (RFQ) */}
         <Step num={2} title="Gửi báo giá (RFQ)" status={stepStatus(hasContract)}>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[11px] text-slate-500">
             {hasContract
               ? 'Đã gửi yêu cầu báo giá đến nhà cung cấp'
               : 'Chưa gửi RFQ — nhấn "Phát RFQ" trong workflow'}
@@ -170,14 +170,14 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
 
         {/* Step 3: Tiếp nhận báo giá */}
         <Step num={3} title="Tiếp nhận báo giá" status={stepStatus(hasContract)}>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[11px] text-slate-500">
             {hasContract ? `${contracts.length} báo giá đã nhận` : 'Chưa có báo giá'}
           </div>
         </Step>
 
         {/* Step 4: So sánh báo giá */}
         <Step num={4} title="So sánh báo giá" status={stepStatus(hasContract)}>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[11px] text-slate-500">
             {hasContract ? 'Đã so sánh giá / vendor / điều khoản' : '—'}
           </div>
         </Step>
@@ -196,7 +196,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
           )}
         >
           {contracts.some((c) => c.actualProfile && c.actualProfile !== pr.profile) && (
-            <div className="text-[10px] text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200 inline-block">
+            <div className="text-[11px] text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200 inline-block">
               ⚠️ Spec thực tế khác PR — cần làm rõ
             </div>
           )}
@@ -209,7 +209,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
           status={stepStatus(!!pr.remarks?.includes('chuyển đổi'), hasContract)}
         >
           {pr.remarks && (
-            <div className="text-[10px] text-slate-600 italic">&ldquo;{pr.remarks}&rdquo;</div>
+            <div className="text-[11px] text-slate-600 italic">&ldquo;{pr.remarks}&rdquo;</div>
           )}
         </Step>
 
@@ -222,13 +222,13 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
           <div className="space-y-1.5">
             {domContracts.length > 0 && (
               <div className="bg-emerald-50 border border-emerald-200 rounded p-2">
-                <div className="text-[9px] font-black text-emerald-700 uppercase tracking-wider">
+                <div className="text-[11px] font-black text-emerald-700 uppercase tracking-wider">
                   Hợp đồng trong nước (DOM) — {domContracts.length}
                 </div>
                 {domContracts.map((c) => (
                   <div
                     key={c.id}
-                    className="text-[10px] text-slate-700 mt-1 grid grid-cols-2 gap-x-3"
+                    className="text-[11px] text-slate-700 mt-1 grid grid-cols-2 gap-x-3"
                   >
                     <div>
                       <span className="font-bold">📄 {c.contractNo || 'N/A'}</span>
@@ -268,13 +268,13 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
             )}
             {impContracts.length > 0 && (
               <div className="bg-indigo-50 border border-indigo-200 rounded p-2">
-                <div className="text-[9px] font-black text-indigo-700 uppercase tracking-wider">
+                <div className="text-[11px] font-black text-indigo-700 uppercase tracking-wider">
                   Hợp đồng nhập khẩu (IMP) — {impContracts.length}
                 </div>
                 {impContracts.map((c) => (
                   <div
                     key={c.id}
-                    className="text-[10px] text-slate-700 mt-1 grid grid-cols-2 gap-x-3"
+                    className="text-[11px] text-slate-700 mt-1 grid grid-cols-2 gap-x-3"
                   >
                     <div>
                       <span className="font-bold">📄 {c.contractNo || 'N/A'}</span>
@@ -310,7 +310,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
         <Step num={8} title="Giao hàng / Vận chuyển" status={stepStatus(hasDelivery, hasContract)}>
           <div className="space-y-1">
             {contracts.map((c) => (
-              <div key={`delivery-${c.id}`} className="text-[10px] text-slate-600">
+              <div key={`delivery-${c.id}`} className="text-[11px] text-slate-600">
                 {c.contractType === 'IMPORT' && (
                   <div className="grid grid-cols-3 gap-x-2 gap-y-0.5 bg-white px-2 py-1 rounded border border-slate-100">
                     {c.importLCDate && (
@@ -367,12 +367,12 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
           status={hasInspectionPass ? 'done' : stepStatus(hasInspection, hasDelivery)}
         >
           {allInspections.length === 0 && (
-            <div className="text-[10px] text-slate-400">Chưa có biên bản nghiệm thu</div>
+            <div className="text-[11px] text-slate-400">Chưa có biên bản nghiệm thu</div>
           )}
           {allInspections.map((ins) => (
             <div
               key={ins.id}
-              className="text-[10px] text-slate-700 grid grid-cols-2 gap-x-3 bg-white px-2 py-1 rounded border border-slate-100 mt-1"
+              className="text-[11px] text-slate-700 grid grid-cols-2 gap-x-3 bg-white px-2 py-1 rounded border border-slate-100 mt-1"
             >
               <div>
                 <span className="font-bold">📋 {ins.reportNo || '—'}</span>
@@ -392,7 +392,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
                 <div className="col-span-2">
                   <span className="text-slate-400">Kết quả:</span>{' '}
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${
                       /pass|đạt|ok/i.test(ins.result)
                         ? 'bg-emerald-100 text-emerald-700'
                         : /fail|không đạt/i.test(ins.result)
@@ -416,7 +416,7 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
           date={contracts.find((c) => c.handoverToProductDate)?.handoverToProductDate}
         >
           {hasHandoverProd && (
-            <div className="text-[10px] text-emerald-700">✓ Đã bàn giao vật tư cho sản xuất</div>
+            <div className="text-[11px] text-emerald-700">✓ Đã bàn giao vật tư cho sản xuất</div>
           )}
         </Step>
 
@@ -428,11 +428,11 @@ export function ProcurementWorkflowPanel({ pr }: ProcurementWorkflowPanelProps) 
           date={contracts.find((c) => c.paymentDate)?.paymentDate}
         >
           {hasPayment ? (
-            <div className="text-[10px] text-emerald-700">
+            <div className="text-[11px] text-emerald-700">
               ✓ Đã thanh toán {fmtMoney(contracts.reduce((s, c) => s + (c.totalNoVAT || 0), 0))}
             </div>
           ) : (
-            <div className="text-[10px] text-slate-500">
+            <div className="text-[11px] text-slate-500">
               Tổng giá trị:{' '}
               <strong>{fmtMoney(contracts.reduce((s, c) => s + (c.totalNoVAT || 0), 0))}</strong>{' '}
               (chưa thanh toán)

@@ -1,0 +1,719 @@
+<title>Audit Giao Diện Vật Tư</title>
+<style>
+:root{
+  --nen:#EDF1F4; --the:#FFFFFF; --the-chim:#F4F7F9;
+  --muc:#12212E; --muc-nhat:#55697C; --vien:#D2DCE4; --vien-dam:#B3C3CF;
+  --lam:#0F5C8C; --lam-nhat:#E4EEF6; --lam-vien:#9EC4DE;
+  --gi:#A84A16; --gi-nhat:#FBEDE4; --gi-vien:#E3B896;
+  --luc:#1B6B49; --luc-nhat:#E4F1EB; --luc-vien:#A8D4BF;
+  --tim:#5B3E8E; --tim-nhat:#EEE9F7; --tim-vien:#C3B2E0;
+  --bong:0 1px 2px rgba(18,33,46,.06), 0 4px 14px rgba(18,33,46,.05);
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+  --bong:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  --nen:#0D1620; --the:#15222F; --the-chim:#1B2A38;
+  --muc:#DDE7EF; --muc-nhat:#8CA3B6; --vien:#2A3D4E; --vien-dam:#3B5468;
+  --lam:#5BA8DB; --lam-nhat:#16303F; --lam-vien:#2E5670;
+  --gi:#E4925B; --gi-nhat:#33231A; --gi-vien:#6B4429;
+  --luc:#57BC8E; --luc-nhat:#16302A; --luc-vien:#2C5A47;
+  --tim:#AE95E0; --tim-nhat:#241E36; --tim-vien:#463A63;
+  --bong:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--nen); color:var(--muc);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+.bao{max-width:1180px; margin:0 auto; padding:0 24px 96px}
+code,.ma{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace; font-size:.88em}
+.num{font-variant-numeric:tabular-nums}
+
+/* ── đầu trang ── */
+header.dau{padding:56px 0 32px; border-bottom:3px solid var(--muc); margin-bottom:8px}
+.kicker{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--gi); font-weight:700}
+h1{font-size:clamp(30px,4.4vw,46px); line-height:1.08; margin:12px 0 14px; letter-spacing:-.022em; text-wrap:balance; font-weight:760}
+.chapo{font-size:17px; color:var(--muc-nhat); max-width:74ch; margin:0}
+.meta{display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:22px; font-size:12.5px; color:var(--muc-nhat)}
+.meta b{color:var(--muc); font-weight:650}
+
+/* ── tiêu đề mục ── */
+h2{font-size:12px; letter-spacing:.15em; text-transform:uppercase; color:var(--muc-nhat);
+   font-weight:750; margin:56px 0 4px; padding-bottom:9px; border-bottom:1px solid var(--vien-dam);
+   display:flex; align-items:baseline; gap:12px}
+h2 .stt{color:var(--gi); font-variant-numeric:tabular-nums}
+h2 + .dan{margin:14px 0 20px; color:var(--muc-nhat); max-width:78ch; font-size:14.5px}
+h3{font-size:16px; margin:30px 0 10px; font-weight:680; letter-spacing:-.01em}
+
+/* ── thẻ ── */
+.the{background:var(--the); border:1px solid var(--vien); border-radius:var(--r); box-shadow:var(--bong)}
+.p20{padding:18px 20px}
+
+/* ── ba việc đầu ── */
+.ba{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-top:18px}
+.viec{background:var(--the); border:1px solid var(--vien); border-left:4px solid var(--gi);
+      border-radius:var(--r); padding:17px 19px; box-shadow:var(--bong); display:flex; flex-direction:column; gap:7px}
+.viec .no{font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--gi); font-weight:750}
+.viec .ten{font-size:16.5px; font-weight:680; line-height:1.3; letter-spacing:-.012em}
+.viec .vi{font-size:13.5px; color:var(--muc-nhat); flex:1}
+.viec .do{display:flex; gap:7px; flex-wrap:wrap; margin-top:3px}
+
+/* ── nhãn ── */
+.n{display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:670;
+   padding:2.5px 8px; border-radius:999px; border:1px solid; white-space:nowrap; line-height:1.5}
+.n-lam{background:var(--lam-nhat); color:var(--lam); border-color:var(--lam-vien)}
+.n-gi{background:var(--gi-nhat); color:var(--gi); border-color:var(--gi-vien)}
+.n-luc{background:var(--luc-nhat); color:var(--luc); border-color:var(--luc-vien)}
+.n-tim{background:var(--tim-nhat); color:var(--tim); border-color:var(--tim-vien)}
+.n-xam{background:var(--the-chim); color:var(--muc-nhat); border-color:var(--vien-dam)}
+
+/* ── bảng ── */
+.cuon{overflow-x:auto; border:1px solid var(--vien); border-radius:var(--r); background:var(--the); box-shadow:var(--bong)}
+table{border-collapse:collapse; width:100%; font-size:13.2px}
+th{text-align:left; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--muc-nhat);
+   font-weight:730; padding:10px 12px; background:var(--the-chim); border-bottom:1px solid var(--vien-dam);
+   position:sticky; top:0; z-index:2; white-space:nowrap}
+td{padding:9px 12px; border-bottom:1px solid var(--vien); vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--the-chim)}
+td.c{text-align:center} td.r{text-align:right; font-variant-numeric:tabular-nums}
+.trang{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.4px; font-weight:620; white-space:nowrap}
+.nho{font-size:12px; color:var(--muc-nhat)}
+.ok{color:var(--luc); font-weight:700}
+.xau{color:var(--gi); font-weight:700}
+.trong{color:var(--vien-dam)}
+
+/* ── mock trước/sau ── */
+.doi{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0 8px}
+@media(max-width:820px){.doi{grid-template-columns:1fr}}
+.khung{border:1px solid var(--vien); border-radius:var(--r); overflow:hidden; background:var(--the); box-shadow:var(--bong)}
+.khung > .nhan{font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; font-weight:750;
+   padding:7px 13px; border-bottom:1px solid var(--vien)}
+.nhan-truoc{background:var(--gi-nhat); color:var(--gi)}
+.nhan-sau{background:var(--luc-nhat); color:var(--luc)}
+.man{padding:20px 18px; min-height:172px; display:flex; flex-direction:column; gap:11px; background:var(--the)}
+.man-dau{display:flex; align-items:baseline; gap:9px; padding-bottom:9px; border-bottom:1px solid var(--vien)}
+.man-dau .b{font-size:10px; font-weight:750; color:var(--nen); background:var(--lam); padding:1.5px 6px; border-radius:4px}
+.man-dau .t{font-size:15px; font-weight:670}
+.giua{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:7px; text-align:center; padding:14px 8px}
+.giua .ic{font-size:26px; line-height:1}
+.giua .tt{font-size:14px; font-weight:660}
+.giua .hh{font-size:12.5px; color:var(--muc-nhat); max-width:34ch}
+.nut{display:inline-block; font-size:12.5px; font-weight:640; padding:5px 13px; border-radius:7px;
+     border:1px solid var(--lam-vien); background:var(--lam-nhat); color:var(--lam); margin-top:4px}
+.hop{display:flex; align-items:center; gap:8px; font-size:12.5px; border:1px solid var(--vien-dam);
+     border-radius:7px; padding:6px 11px; background:var(--the-chim)}
+.hop .mui{margin-left:auto; color:var(--muc-nhat); font-size:10px}
+.mini{width:100%; border-collapse:collapse; font-size:12px}
+.mini th{position:static; font-size:9.5px; padding:5px 8px}
+.mini td{padding:5px 8px; font-variant-numeric:tabular-nums}
+
+/* ── ghi chú ── */
+.chu{border-left:3px solid var(--lam); background:var(--lam-nhat); padding:13px 17px;
+     border-radius:0 var(--r) var(--r) 0; margin:18px 0; font-size:14px}
+.chu.canh{border-left-color:var(--gi); background:var(--gi-nhat)}
+.chu.dat{border-left-color:var(--luc); background:var(--luc-nhat)}
+.chu b{font-weight:700}
+.chu p{margin:0 0 7px} .chu p:last-child{margin:0}
+
+/* ── danh sách ── */
+ul.ds{margin:12px 0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+ul.ds > li{padding-left:20px; position:relative; font-size:14.3px}
+ul.ds > li::before{content:''; position:absolute; left:4px; top:.62em; width:6px; height:6px;
+   border-radius:50%; background:var(--vien-dam)}
+ol.qd{margin:12px 0; padding-left:0; list-style:none; counter-reset:q; display:flex; flex-direction:column; gap:13px}
+ol.qd > li{counter-increment:q; padding-left:38px; position:relative; font-size:14.5px}
+ol.qd > li::before{content:counter(q); position:absolute; left:0; top:0; width:25px; height:25px;
+   border-radius:50%; background:var(--tim-nhat); color:var(--tim); border:1px solid var(--tim-vien);
+   display:grid; place-items:center; font-size:12px; font-weight:750; font-variant-numeric:tabular-nums}
+ol.qd b{display:block; font-weight:670; margin-bottom:2px}
+ol.qd .gt{font-size:13.4px; color:var(--muc-nhat)}
+
+footer{margin-top:64px; padding-top:22px; border-top:1px solid var(--vien-dam);
+   font-size:12.5px; color:var(--muc-nhat); display:flex; flex-wrap:wrap; gap:6px 26px}
+</style>
+
+<div class="bao">
+
+<header class="dau">
+  <div class="kicker">Phần mềm Vật tư · IBSHI · 25 / 08 / 2026</div>
+  <h1>Audit giao diện 24 trang</h1>
+  <p class="chapo">Khảo sát toàn bộ giao diện hiển thị, không sửa mã nguồn. Mỗi phát hiện dưới đây
+  đều kèm số đo lấy trực tiếp từ mã nguồn, từ cơ sở dữ liệu, hoặc từ phản hồi thật của máy chủ đang chạy.</p>
+  <div class="meta">
+    <span><b>24</b> trang</span>
+    <span><b>35</b> thành phần dùng chung</span>
+    <span><b>12</b> bước quy trình IBS HI-QT19-TM</span>
+    <span>máy chủ <b>5005</b> và <b>3000</b> đang sống lúc đo</span>
+    <span>CSDL <b>vpi_procurement</b></span>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">00</span> Ba việc nên làm trước</h2>
+<p class="dan">Xếp theo tỉ lệ lợi trên công. Cả ba đều nhỏ, đều sửa một vấn đề đo được, và không
+đụng vào logic nghiệp vụ.</p>
+
+<div class="ba">
+  <div class="viec">
+    <div class="no">Việc 1</div>
+    <div class="ten">Phân biệt “chưa có dữ liệu” với “tải hỏng”</div>
+    <div class="vi"><b>10 trang</b> khi gọi máy chủ thất bại chỉ hiện một thông báo nổi rồi tắt,
+    sau đó rơi về đúng dòng chữ của trạng thái rỗng: <i>“Chưa có hợp đồng nào”</i>. Anh không có
+    cách nào biết là chưa có hàng hay là hỏng.</div>
+    <div class="do"><span class="n n-gi">10 trang</span><span class="n n-luc">công thấp</span><span class="n n-lam">rủi ro ~0</span></div>
+  </div>
+  <div class="viec">
+    <div class="no">Việc 2</div>
+    <div class="ten">“Tất cả dự án” đang giấu mất dự án 090</div>
+    <div class="vi">Chọn <i>Tất cả dự án</i> ở thanh menu thì 3 trang vẫn chỉ hỏi dữ liệu của 095.
+    Riêng trang Cấp mã, việc này giấu <b>425 / 876 dòng</b> — gần một nửa.</div>
+    <div class="do"><span class="n n-gi">3 trang</span><span class="n n-luc">công thấp</span><span class="n n-tim">cần anh chốt nghĩa</span></div>
+  </div>
+  <div class="viec">
+    <div class="no">Việc 3</div>
+    <div class="ten">Sáu bản định dạng tiền cho ra sáu con số khác nhau</div>
+    <div class="vi">Đã có <span class="ma">lib/format.ts</span> chuẩn nhưng chỉ <b>2 / 24</b> trang dùng.
+    <b>13 trang</b> tự viết lại. Hậu quả nặng nhất: <span class="ma">5.500.000</span> hiện thành
+    <b>“6 tr”</b> ở trang Đơn hàng và Hợp đồng.</div>
+    <div class="do"><span class="n n-gi">13 trang</span><span class="n n-xam">công trung bình</span><span class="n n-tim">số trên màn hình sẽ đổi</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">01</span> Bảng 24 trang × 4 câu hỏi</h2>
+<p class="dan"><b>TRÙNG</b> — tự viết lại thứ đã có sẵn dùng chung. <b>THIẾU</b> — thiếu trạng thái
+hoặc thiếu hành động mà logic đòi phải có. <b>LỆCH</b> — cùng khái niệm mà bày một kiểu khác nơi khác.
+<b>THỪA</b> — bày ra mà không dùng để ra quyết định. Ô để trống nghĩa là em không đo được gì đáng nói,
+không phải là đã kiểm và thấy sạch.</p>
+
+<div class="cuon">
+<table>
+<thead><tr>
+  <th style="min-width:150px">Trang</th><th class="c">Dòng</th><th>Trùng</th><th>Thiếu</th><th>Lệch</th><th>Thừa</th>
+</tr></thead>
+<tbody>
+
+<tr><td class="trang">/dashboard</td><td class="r">363</td>
+  <td>3 hàm định dạng tự viết</td>
+  <td class="trong">—</td>
+  <td><span class="xau">tiền 1 số lẻ</span>, 4 trang khác 2 số lẻ</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/projects</td><td class="r">279</td>
+  <td><span class="ma">fmtNum</span> tự viết</td>
+  <td>lỗi rơi về trạng thái rỗng</td><td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/mua-hang <span class="n n-lam">1a</span></td><td class="r">12</td>
+  <td class="trong">—</td><td class="trong">—</td><td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/hang-muc-che-tao</td><td class="r">425</td>
+  <td class="trong">—</td>
+  <td>lỗi rơi về trạng thái rỗng</td>
+  <td>đeo phù hiệu <b>1a</b> nhưng menu không đánh số trang này</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/phan-bo-che-tao</td><td class="r">797</td>
+  <td><span class="ma">soVN</span> tự viết · 1 chip lọc tự viết</td>
+  <td>lỗi rơi về trạng thái rỗng</td>
+  <td>đeo phù hiệu <b>1a</b>, menu không đánh số</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/kiem-tra-ton-kho <span class="n n-lam">1b</span></td><td class="r">615</td>
+  <td>4 chỗ định dạng số tại chỗ</td>
+  <td>không nối <span class="ma">loading</span> / <span class="ma">error</span> vào khung</td>
+  <td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/lam-ro-ky-thuat <span class="n n-lam">1c</span></td><td class="r">791</td>
+  <td><span class="ma">fmtDate</span> tự viết · 1 chip lọc · 4 ô tìm</td>
+  <td>không nối <span class="ma">loading</span> / <span class="ma">error</span></td>
+  <td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/bao-gia <span class="n n-lam">2</span></td><td class="r">485</td>
+  <td class="ok">dùng đủ bộ bảng chung</td>
+  <td><span class="xau">API trả 0 dòng</span> · lỗi rơi về rỗng</td>
+  <td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/bao-gia-du-an <span class="n n-lam">2b</span></td><td class="r">1052</td>
+  <td><span class="ma">soVN</span> tự viết · 3 chip lọc tự viết</td>
+  <td>không nối <span class="ma">error</span></td>
+  <td>“Tất cả dự án” chỉ hỏi 095</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/duyet <span class="n n-lam">3</span></td><td class="r">1325</td>
+  <td>5 bảng viết thô</td>
+  <td><span class="xau">API trả 0 dòng</span> · không nối lỗi · không đeo phù hiệu bước 3</td>
+  <td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/don-hang <span class="n n-lam">3b</span></td><td class="r">297</td>
+  <td>3 hàm định dạng · bộ chọn dự án tự viết</td>
+  <td><span class="xau">API trả 0 dòng</span></td>
+  <td><span class="xau">5.500.000 → “6 tr”</span> · số 0 hiện thành “—”</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/hop-dong <span class="n n-lam">4</span></td><td class="r">458</td>
+  <td>2 hàm định dạng · bộ chọn dự án tự viết</td>
+  <td><span class="xau">API trả 0 dòng</span> · lỗi rơi về “Chưa có hợp đồng nào”</td>
+  <td><span class="xau">5.500.000 → “6 tr”</span> · số 0 hiện thành “—”</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/warehouse <span class="n n-lam">5</span></td><td class="r">712</td>
+  <td>3 hàm định dạng · 7 ô tìm tự viết</td>
+  <td><span class="xau">API trả 0 dòng</span> · lỗi rơi về rỗng</td>
+  <td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/thanh-toan <span class="n n-lam">6</span></td><td class="r">561</td>
+  <td>2 hàm định dạng · bộ chọn dự án tự viết</td>
+  <td><span class="xau">API trả 0 dòng</span> · lỗi rơi về rỗng</td>
+  <td><span class="ma">fmtMoney</span> mặc định <b>USD</b> — bẫy ngầm, hiện chưa nổ</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/theo-doi-mua-hang</td><td class="r">10</td>
+  <td class="trong">—</td><td class="trong">—</td><td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/anh-xa-ncc</td><td class="r">457</td>
+  <td>2 chip lọc tự viết</td>
+  <td>không nối <span class="ma">error</span></td>
+  <td>“Tất cả dự án” giấu 19/76 dòng</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/cap-ma</td><td class="r">408</td>
+  <td>1 chip lọc tự viết</td>
+  <td>không nối <span class="ma">error</span></td>
+  <td><span class="xau">“Tất cả dự án” giấu 425/876 dòng</span></td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/check-ma</td><td class="r">711</td>
+  <td>10 chỗ định dạng · 4 chip lọc · phân trang tự viết</td>
+  <td>không nối <span class="ma">loading</span> / <span class="ma">error</span></td>
+  <td><span class="xau">đeo phù hiệu bước “5”</span> — trùng với /warehouse, mà trang này không thuộc quy trình</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/vendors</td><td class="r">866</td>
+  <td><span class="ma">fmtMoney</span> tự viết</td>
+  <td>lỗi rơi về rỗng</td>
+  <td>chữ báo rỗng ghi “Chưa có hợp đồng nào” trong trang Nhà cung cấp</td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/inventory</td><td class="r">270</td>
+  <td><span class="ma">fmtNum</span> tự viết</td>
+  <td>lỗi rơi về rỗng</td>
+  <td><span class="xau">tên “Danh Mục Vật Tư” nhưng đọc bảng PrDetail — 995 dòng, trong khi sổ mã có 10.357</span></td>
+  <td class="trong">—</td></tr>
+
+<tr><td class="trang">/lich-su-mua-hang</td><td class="r">400</td>
+  <td>2 hàm định dạng · bộ chọn dự án tự viết</td>
+  <td>không nối <span class="ma">loading</span> / <span class="ma">error</span></td>
+  <td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/settings</td><td class="r">249</td>
+  <td class="trong">—</td><td class="trong">—</td><td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/alerts</td><td class="r">131</td>
+  <td class="trong">—</td>
+  <td><span class="xau">không có trong menu — 79 cảnh báo không ai vào xem được</span></td>
+  <td class="trong">—</td><td class="trong">—</td></tr>
+
+<tr><td class="trang">/login</td><td class="r">125</td>
+  <td class="trong">—</td><td class="trong">—</td><td class="trong">—</td><td class="trong">—</td></tr>
+
+</tbody>
+</table>
+</div>
+
+<div class="chu dat">
+<p><b>Một chỗ em tưởng thiếu mà hoá ra không thiếu.</b> Cả <b>18/18</b> trang có bảng đều đã xử lý
+trường hợp 0 dòng, đều có chữ báo rỗng tử tế. Trạng thái rỗng <i>không</i> phải vấn đề của phần mềm này
+— vấn đề là trạng thái <i>lỗi</i> bị đổ chung vào đó.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">02</span> Sáu màn hình quy trình không có dữ liệu</h2>
+<p class="dan">Đây là gốc của câu “anh chưa thấy hiện”. Em gọi thẳng vào máy chủ đang chạy, đăng nhập
+bằng tài khoản thật, và ghi lại số dòng trả về.</p>
+
+<div class="cuon">
+<table>
+<thead><tr><th>Bước</th><th>Màn hình</th><th>Đường API</th><th class="c">Trả về</th><th>Dữ liệu thật đang nằm ở đâu</th></tr></thead>
+<tbody>
+<tr><td><span class="n n-lam">2</span></td><td class="trang">/bao-gia</td><td class="ma nho">/bid-analyses</td>
+    <td class="c xau">0 dòng</td><td class="nho"><span class="ma">da_bao_gia</span> 908 · <span class="ma">da_bao_gia_chi_tiet</span> 1.287</td></tr>
+<tr><td><span class="n n-luc">2b</span></td><td class="trang">/bao-gia-du-an</td><td class="ma nho">/bao-gia-du-an</td>
+    <td class="c ok">382 mục</td><td class="nho">đọc thẳng bảng <span class="ma">da_*</span> — nên trang này chạy</td></tr>
+<tr><td><span class="n n-lam">3</span></td><td class="trang">/duyet</td><td class="ma nho">/bid-analyses</td>
+    <td class="c xau">0 dòng</td><td class="nho">bảng <span class="ma">BidAnalysis</span> rỗng</td></tr>
+<tr><td><span class="n n-lam">3b</span></td><td class="trang">/don-hang</td><td class="ma nho">/pos</td>
+    <td class="c xau">0 dòng</td><td class="nho">bảng <span class="ma">PurchaseOrder</span> rỗng</td></tr>
+<tr><td><span class="n n-lam">4</span></td><td class="trang">/hop-dong</td><td class="ma nho">/contracts</td>
+    <td class="c xau">0 dòng</td><td class="nho"><span class="ma">da_ho_so_scan</span> 1.039 bản scan</td></tr>
+<tr><td><span class="n n-lam">5</span></td><td class="trang">/warehouse</td><td class="ma nho">/arrivals</td>
+    <td class="c xau">0 dòng</td><td class="nho"><span class="ma">GoodsReceivedNote</span>, <span class="ma">InspectionRecord</span> rỗng</td></tr>
+<tr><td><span class="n n-lam">6</span></td><td class="trang">/thanh-toan</td><td class="ma nho">/payment-schedules</td>
+    <td class="c xau">0 dòng</td><td class="nho"><span class="ma">PaymentSchedule</span> rỗng</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="chu canh">
+<p><b>Đây không phải lỗi giao diện.</b> Sáu màn hình này dựng đúng, lọc đúng, bày đúng — chỉ là bảng
+phía sau chưa có gì. Việc chuyển dữ liệu từ nhóm bảng tạm <span class="ma">da_*</span> sang bảng ERP
+chính thức là việc của phần dữ liệu, không nằm trong đợt audit này. Em nêu ra để anh không mất công
+đi sửa giao diện những trang thực ra không hỏng.</p>
+<p>Điều đợt audit này <i>có</i> sửa được: làm cho sáu màn hình đó nói rõ <b>“chưa nạp dữ liệu”</b>
+thay vì im lặng hiện một bảng trắng trông y hệt lúc máy chủ chết.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">03</span> Đối chiếu với quy trình 12 bước</h2>
+<p class="dan">Nguồn: <span class="ma">IBS HI-QT19-TM</span> V00 04/7/2024, đã dựng thành sơ đồ ở
+<span class="ma">~/Desktop/QUY-TRINH-MUA-HANG/</span>. Menu đang đánh 10 mục có số; quy trình có 12 bước
+cộng một vòng chạy song song.</p>
+
+<div class="cuon">
+<table>
+<thead><tr><th class="c">Bước</th><th>Tên bước trong quy trình</th><th>Ai làm</th><th>Màn hình</th></tr></thead>
+<tbody>
+<tr><td class="c">1</td><td>Yêu cầu vật tư — kiểm tồn, có sẵn thì cấp phát</td><td class="nho">Phòng ban liên quan</td><td><span class="n n-gi">chưa có</span> <span class="nho">(/kiem-tra-ton-kho làm một phần)</span></td></tr>
+<tr><td class="c">2</td><td>Yêu cầu mua hàng (PR)</td><td class="nho">Phòng ban liên quan</td><td class="trang">/mua-hang</td></tr>
+<tr><td class="c">3</td><td>Phê duyệt yêu cầu mua</td><td class="nho">TP Thương mại / GĐ dự án</td><td><span class="n n-gi">chưa có</span></td></tr>
+<tr><td class="c">4</td><td>Tìm nguồn vật tư — 8 mốc thời gian</td><td class="nho">Phòng Thương mại</td><td class="trang">/bao-gia · /bao-gia-du-an · /vendors</td></tr>
+<tr><td class="c">5</td><td>Phê duyệt phân tích giá thầu &amp; đơn hàng — 7 mốc</td><td class="nho">TP Thương mại / GĐ dự án</td><td class="trang">/duyet · /don-hang · /hop-dong</td></tr>
+<tr><td class="c">6</td><td>Chấp nhận MTC &amp; ảnh</td><td class="nho">Quản lý chất lượng</td><td><span class="n n-gi">chưa có</span> <span class="nho">— mã nguồn 0 chỗ nhắc MTC</span></td></tr>
+<tr><td class="c">7</td><td>Theo dõi giao hàng</td><td class="nho">Phòng Thương mại</td><td class="trang">/theo-doi-mua-hang</td></tr>
+<tr><td class="c">8</td><td>Nhận vật tư</td><td class="nho">Phòng Thương mại · Kho</td><td class="trang">/warehouse</td></tr>
+<tr><td class="c">9</td><td>Nghiệm thu vật tư</td><td class="nho">Quản lý chất lượng</td><td class="trang">/warehouse</td></tr>
+<tr><td class="c">10</td><td>Yêu cầu thanh toán</td><td class="nho">Phòng Thương mại</td><td><span class="n n-gi">chưa có</span></td></tr>
+<tr><td class="c">11</td><td>Phê duyệt thanh toán</td><td class="nho">Giám đốc dự án</td><td><span class="n n-gi">chưa có</span></td></tr>
+<tr><td class="c">12</td><td>Thanh toán cho nhà cung cấp</td><td class="nho">Tài chính Kế toán</td><td class="trang">/thanh-toan</td></tr>
+<tr><td class="c">∥</td><td>Vòng song song — đánh giá nhà cung cấp <span class="ma nho">WIP-09-QS Rev 05</span></td><td class="nho">Phòng Thương mại</td><td><span class="n n-gi">chưa có</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Màn hình không thuộc bước nào</h3>
+<ul class="ds">
+  <li><span class="trang">/hang-muc-che-tao</span> và <span class="trang">/phan-bo-che-tao</span> —
+      hai trang này tự đeo phù hiệu <b>1a</b> nhưng quy trình gốc không có bước nào tương ứng.
+      Chúng là công cụ nội bộ của phòng Thương mại để chia vật tư theo hạng mục chế tạo.
+      <b>Không phải lỗi</b> — chỉ là phù hiệu đang nói sai.</li>
+  <li><span class="trang">/check-ma</span>, <span class="trang">/cap-ma</span>,
+      <span class="trang">/anh-xa-ncc</span> — nhóm dọn dữ liệu, đứng ngoài quy trình. Đúng như vậy.
+      Nhưng <span class="trang">/check-ma</span> lại đeo phù hiệu <b>“5”</b>, trùng đúng với bước 5
+      của <span class="trang">/warehouse</span>.</li>
+  <li><span class="trang">/alerts</span> — <b>không có trong menu</b>. Máy chủ trả về 79 cảnh báo.
+      Không có đường nào bấm tới trang này.</li>
+  <li><span class="ma">/support</span> — menu có mục <b>“Hỗ Trợ”</b> trỏ tới đây, nhưng
+      <span class="ma">app/support/page.tsx</span> không tồn tại. Bấm vào là 404.</li>
+</ul>
+
+<div class="chu">
+<p><b>Một chỗ hai nguồn nói khác nhau, em không tự chọn.</b> Sơ đồ quy trình đánh dấu bước 1
+“Yêu cầu vật tư — kiểm tồn kho” là <i>phần mềm chưa có</i>. Nhưng trang
+<span class="trang">/kiem-tra-ton-kho</span> tồn tại thật và menu đánh nó là bước <b>1b</b>.
+Hoặc sơ đồ đã cũ, hoặc trang đó làm việc khác với bước 1. Cần anh hoặc phòng Thương mại xác nhận.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">04</span> Ba đề xuất đầu — trước và sau</h2>
+
+<h3>Đ1 · Lỗi phải nói là lỗi &nbsp;<span class="n n-gi">10 trang</span> <span class="n n-luc">công thấp</span></h3>
+<p class="dan">Khung chung <span class="ma">AppShell</span> <b>đã có sẵn</b> ba tham số
+<span class="ma">loading</span>, <span class="ma">error</span>, <span class="ma">onRetry</span>, đã vẽ
+sẵn nút “Thử lại”. Nhưng <b>0 / 21</b> trang truyền <span class="ma">onRetry</span>, chỉ <b>2 / 21</b>
+truyền <span class="ma">error</span>. Nút Thử lại đó chưa từng hiện ra một lần nào.</p>
+
+<div class="doi">
+  <div class="khung">
+    <div class="nhan nhan-truoc">Trước — /hop-dong khi máy chủ hỏng</div>
+    <div class="man">
+      <div class="man-dau"><span class="b">4</span><span class="t">Quản Lý Hợp Đồng</span></div>
+      <div class="giua">
+        <div class="ic">📄</div>
+        <div class="tt">Chưa có hợp đồng nào</div>
+        <div class="hh">Đúng dòng chữ này cũng hiện khi thật sự chưa có hợp đồng. Hai tình huống, một màn hình.</div>
+      </div>
+    </div>
+  </div>
+  <div class="khung">
+    <div class="nhan nhan-sau">Sau</div>
+    <div class="man">
+      <div class="man-dau"><span class="b">4</span><span class="t">Quản Lý Hợp Đồng</span></div>
+      <div class="giua">
+        <div class="ic" style="color:var(--gi)">⚠</div>
+        <div class="tt">Không tải được dữ liệu</div>
+        <div class="hh">Máy chủ không phản hồi — <span class="ma">/api/v1/contracts</span></div>
+        <span class="nut">↻ Thử lại</span>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="nho">Cách sửa: mỗi trang thêm một biến <span class="ma">loi</span>, gán trong khối
+<span class="ma">catch</span>, rồi truyền <span class="ma">error={loi}</span> và
+<span class="ma">onRetry={nap}</span> vào <span class="ma">AppShell</span>. Không đụng logic, không
+đụng truy vấn.</p>
+
+<h3>Đ2 · “Tất cả dự án” phải ra tất cả &nbsp;<span class="n n-gi">3 trang</span> <span class="n n-luc">công thấp</span></h3>
+<p class="dan">Hàm <span class="ma">maNganDuAn()</span> trong <span class="ma">lib/duAnHienTai.ts</span>
+trả về hằng số <span class="ma">'095'</span> khi chưa chọn dự án nào. Nhãn trên màn hình ghi
+<i>“Tất cả dự án”</i>, dữ liệu ra là một dự án.</p>
+
+<div class="doi">
+  <div class="khung">
+    <div class="nhan nhan-truoc">Trước — /cap-ma, chọn “Tất cả dự án”</div>
+    <div class="man">
+      <div class="man-dau"><span class="t">Cấp mã vật tư</span></div>
+      <div class="hop">🏢 <b>Tất cả dự án</b><span class="mui">▾</span></div>
+      <table class="mini">
+        <tr><th>Dự án</th><th style="text-align:right">Dòng hiện ra</th></tr>
+        <tr><td>25-VPI-I-095</td><td style="text-align:right">451</td></tr>
+        <tr><td style="color:var(--gi)">25-BRA-I-090</td><td style="text-align:right; color:var(--gi)"><b>0</b> &nbsp;<span style="font-size:10.5px">(có 425)</span></td></tr>
+        <tr><td><b>Tổng</b></td><td style="text-align:right"><b>451 / 876</b></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="khung">
+    <div class="nhan nhan-sau">Sau</div>
+    <div class="man">
+      <div class="man-dau"><span class="t">Cấp mã vật tư</span></div>
+      <div class="hop">🏢 <b>Tất cả dự án</b><span class="mui">▾</span></div>
+      <table class="mini">
+        <tr><th>Dự án</th><th style="text-align:right">Dòng hiện ra</th></tr>
+        <tr><td>25-VPI-I-095</td><td style="text-align:right">451</td></tr>
+        <tr><td>25-BRA-I-090</td><td style="text-align:right">425</td></tr>
+        <tr><td><b>Tổng</b></td><td style="text-align:right; color:var(--luc)"><b>876 / 876</b></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+<p class="nho">Ảnh hưởng đo được: <span class="trang">/cap-ma</span> giấu 425/876 dòng ·
+<span class="trang">/anh-xa-ncc</span> giấu 19/76 · <span class="trang">/bao-gia-du-an</span> hôm nay
+chưa giấu gì vì dự án 090 chưa có báo giá, nhưng sẽ giấu ngay khi có.</p>
+
+<h3>Đ3 · Một số tiền, một cách hiện &nbsp;<span class="n n-gi">13 trang</span> <span class="n n-xam">công trung bình</span></h3>
+<p class="dan">Cùng một con số, sáu bản mã cho ra sáu kết quả. Bảng dưới là kết quả chạy thật của
+sáu hàm đó, không phải suy đoán.</p>
+
+<div class="cuon" style="margin-bottom:14px">
+<table>
+<thead><tr><th>Giá trị</th><th class="ma">lib/format.ts</th><th>/don-hang · /hop-dong</th><th>/dashboard</th><th>/vendors</th><th>/thanh-toan gọi thiếu tiền tệ</th></tr></thead>
+<tbody>
+<tr><td class="r">0</td><td class="r">0 ₫</td><td class="r xau">—</td><td class="r">0</td><td class="r">0</td><td class="r xau">—</td></tr>
+<tr><td class="r">5.500.000</td><td class="r">5.500.000 ₫</td><td class="r xau">6 tr</td><td class="r">5,5 tr</td><td class="r">5,5 tr</td><td class="r xau">$5,500,000</td></tr>
+<tr><td class="r">5.490.000</td><td class="r">5.490.000 ₫</td><td class="r xau">5 tr</td><td class="r">5,5 tr</td><td class="r">5,5 tr</td><td class="r xau">$5,490,000</td></tr>
+<tr><td class="r">999.999.999</td><td class="r">999.999.999 ₫</td><td class="r">1.000 tr</td><td class="r">1.000 tr</td><td class="r">1.000 tr</td><td class="r xau">$999,999,999</td></tr>
+<tr><td class="r">1.234.567.890</td><td class="r">1.234.567.890 ₫</td><td class="r">1,23 tỷ</td><td class="r">1,2 tỷ</td><td class="r">1,23 tỷ</td><td class="r xau">$2,557,532,786</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="doi">
+  <div class="khung">
+    <div class="nhan nhan-truoc">Trước — cùng một hợp đồng, hai trang</div>
+    <div class="man">
+      <table class="mini">
+        <tr><th>Trang</th><th>Hiện ra</th></tr>
+        <tr><td class="trang">/hop-dong</td><td><b>6 tr</b></td></tr>
+        <tr><td class="trang">/dashboard</td><td><b>5,5 tr</b></td></tr>
+        <tr><td class="trang">/vendors</td><td><b>5,5 tr</b></td></tr>
+      </table>
+      <div class="hh" style="font-size:12.5px;color:var(--gi)">Giá trị thật: 5.500.000 ₫.
+      Trang Hợp đồng làm tròn mất 500.000 đ.</div>
+    </div>
+  </div>
+  <div class="khung">
+    <div class="nhan nhan-sau">Sau</div>
+    <div class="man">
+      <table class="mini">
+        <tr><th>Trang</th><th>Hiện ra</th></tr>
+        <tr><td class="trang">/hop-dong</td><td><b>5.500.000 ₫</b></td></tr>
+        <tr><td class="trang">/dashboard</td><td><b>5,5 tr</b> <span class="nho">(thẻ tổng quan)</span></td></tr>
+        <tr><td class="trang">/vendors</td><td><b>5,5 tr</b> <span class="nho">(thẻ tổng quan)</span></td></tr>
+      </table>
+      <div class="hh" style="font-size:12.5px;color:var(--luc)">Nơi ký kết và thanh toán thì đủ số.
+      Thẻ tổng quan thì rút gọn — nhưng chỉ một hàm rút gọn, không phải bốn.</div>
+    </div>
+  </div>
+</div>
+
+<div class="chu canh">
+<p><b>Hai điều anh cần biết trước khi đồng ý.</b></p>
+<p>Thứ nhất, <b>các con số trên màn hình sẽ thay đổi</b> sau khi sửa. Đó là mục đích, nhưng nếu anh
+đã quen đọc “6 tr” ở trang Hợp đồng thì hôm sửa xong nó sẽ khác đi.</p>
+<p>Thứ hai, <span class="ma">fmtMoney</span> ở <span class="trang">/thanh-toan</span> mặc định là
+<b>USD</b>. Hiện tại cả 3 chỗ gọi đều truyền tiền tệ rõ ràng nên <b>chưa nổ</b>. Nhưng bất kỳ ai
+thêm một dòng gọi mà quên tham số thì tiền Việt sẽ hiện ra dấu đô la. Em xếp đây là bẫy ngầm,
+không phải lỗi đang xảy ra.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">05</span> Toàn bộ đề xuất, xếp theo lợi trên công</h2>
+
+<div class="cuon">
+<table>
+<thead><tr><th class="c">#</th><th>Sửa gì</th><th class="c">Trang</th><th>Rủi ro</th><th>Vì sao đáng làm</th><th class="c">Ai làm</th></tr></thead>
+<tbody>
+<tr><td class="c"><b>1</b></td><td>Nối <span class="ma">error</span> + <span class="ma">onRetry</span> vào khung chung</td>
+  <td class="c r">10</td><td class="nho">gần như không — chỉ thêm tham số</td>
+  <td>Anh phân biệt được “chưa có hàng” với “máy hỏng”. Đúng câu hỏi anh hay hỏi nhất.</td>
+  <td class="c"><span class="n n-luc">em</span></td></tr>
+
+<tr><td class="c"><b>2</b></td><td>Đưa <span class="trang">/alerts</span> vào menu</td>
+  <td class="c r">1</td><td class="nho">không</td>
+  <td>79 cảnh báo đang có thật mà không có đường vào.</td>
+  <td class="c"><span class="n n-luc">em</span></td></tr>
+
+<tr><td class="c"><b>3</b></td><td>Gỡ hoặc dựng mục “Hỗ Trợ” <span class="ma">/support</span></td>
+  <td class="c r">1</td><td class="nho">không</td>
+  <td>Menu đang có một nút bấm vào là 404.</td>
+  <td class="c"><span class="n n-tim">anh chốt</span></td></tr>
+
+<tr><td class="c"><b>4</b></td><td>Sửa phù hiệu bước: bỏ “5” ở <span class="trang">/check-ma</span>,
+  bỏ “1a” ở 2 trang chế tạo, thêm “3” cho <span class="trang">/duyet</span></td>
+  <td class="c r">4</td><td class="nho">không</td>
+  <td>Hai trang khác nhau đang đeo cùng phù hiệu “5”.</td>
+  <td class="c"><span class="n n-luc">em</span></td></tr>
+
+<tr><td class="c"><b>5</b></td><td>“Tất cả dự án” hỏi cả hai dự án</td>
+  <td class="c r">3</td><td class="nho">phải sửa cả API để nhận nhiều dự án</td>
+  <td>Đang giấu 425/876 dòng ở trang Cấp mã mà không báo gì.</td>
+  <td class="c"><span class="n n-tim">anh chốt nghĩa</span></td></tr>
+
+<tr><td class="c"><b>6</b></td><td>Sáu màn hình 0 dòng phải nói rõ “chưa nạp dữ liệu”</td>
+  <td class="c r">6</td><td class="nho">không</td>
+  <td>Bảng trắng hiện giờ trông y hệt lúc hỏng.</td>
+  <td class="c"><span class="n n-luc">em</span></td></tr>
+
+<tr><td class="c"><b>7</b></td><td>Gộp 6 bản định dạng tiền về <span class="ma">lib/format.ts</span></td>
+  <td class="c r">13</td><td class="nho">số trên màn hình sẽ đổi — cần anh xem lại một lượt</td>
+  <td>5.500.000 đang hiện “6 tr” ở trang Hợp đồng và Đơn hàng.</td>
+  <td class="c"><span class="n n-tim">anh chốt kiểu</span></td></tr>
+
+<tr><td class="c"><b>8</b></td><td>Sửa tên hoặc sửa nguồn của <span class="trang">/inventory</span></td>
+  <td class="c r">1</td><td class="nho">nếu đổi nguồn sang sổ mã thì phải thêm phân trang cho 10.357 dòng</td>
+  <td>Mục “Danh Mục Vật Tư” đang chỉ ra 995 dòng PR. Ai tra mã sẽ kết luận nhầm là 9.362 mã kia không tồn tại.</td>
+  <td class="c"><span class="n n-tim">anh chốt</span></td></tr>
+
+<tr><td class="c"><b>9</b></td><td>Bộ chọn dự án: 4 trang tự viết → dùng bộ ở thanh menu</td>
+  <td class="c r">4</td><td class="nho">trung bình — đổi cách truyền tham số</td>
+  <td>Anh chọn dự án ở menu rồi mà 4 trang vẫn bắt chọn lại.</td>
+  <td class="c"><span class="n n-luc">em</span></td></tr>
+
+<tr><td class="c"><b>10</b></td><td>Chuyển dần 15 trang còn lại sang bộ bảng chung
+  <span class="ma">TableSearch / ColumnFilter / ActiveFilterChips</span></td>
+  <td class="c r">15</td><td class="nho"><b>cao</b> — đụng vào bảng đang chạy được</td>
+  <td>Hiện có hai lối làm bảng song song. Nên làm dần từng trang khi có việc khác đụng tới, <b>không làm một lượt</b>.</td>
+  <td class="c"><span class="n n-tim">để sau</span></td></tr>
+
+<tr><td class="c"><b>11</b></td><td>5 bước quy trình chưa có màn hình + vòng đánh giá NCC</td>
+  <td class="c r">—</td><td class="nho">rất cao — là làm mới, không phải sửa</td>
+  <td>Bước 1, 3, 6, 10, 11 hiện làm ngoài phần mềm.</td>
+  <td class="c"><span class="n n-tim">anh quyết</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">06</span> Không nên đụng</h2>
+<p class="dan">Những chỗ đang chạy tốt. Sửa chúng chỉ để cho đồng bộ là lỗ vốn.</p>
+
+<ul class="ds">
+  <li><b><span class="trang">/duyet</span> — 1.325 dòng, 5 chế độ chọn thầu.</b> Vừa nghiệm thu bằng
+  mắt hồi 14/08 với đủ bằng chứng từng bước. Logic chọn nhà cung cấp, chặn dòng 0 đồng, so giá trong
+  cùng loại tiền — tất cả đều tinh và đều đang đúng. Chỉ nên thêm phù hiệu bước “3” và nối trạng thái
+  lỗi. Không tái cấu trúc.</li>
+
+  <li><b><span class="trang">/bao-gia</span>, <span class="trang">/hop-dong</span>,
+  <span class="trang">/thanh-toan</span>, <span class="ma">TrangVatTu</span>.</b> Bốn màn hình này
+  đã dùng đủ bộ bảng chung. Chúng chính là hình mẫu để 15 trang kia noi theo, không phải đối tượng cần sửa.</li>
+
+  <li><b><span class="trang">/login</span> không có thanh menu — đúng.</b> Trang đăng nhập mà bày menu
+  điều hướng là sai. Đây không phải chỗ thiếu khung.</li>
+
+  <li><b><span class="trang">/mua-hang</span> 12 dòng và <span class="trang">/theo-doi-mua-hang</span>
+  10 dòng.</b> Trông như trang rỗng nhưng thật ra là vỏ mỏng, thân chung nằm ở
+  <span class="ma">components/mua-hang/TrangVatTu.tsx</span> và trang đó có dùng khung
+  <span class="ma">AppFrame</span>. Đây là cách tách đúng, giữ nguyên.</li>
+
+  <li><b><span class="trang">/bao-gia-du-an</span> — cột Mác vật tư và lọc theo mác vừa làm xong.</b>
+  Đang chạy đúng với 382 mục. Chỉ nối trạng thái lỗi, không đụng phần lọc.</li>
+
+  <li><b>Trạng thái rỗng của cả 18 trang có bảng.</b> Em đã kiểm từng trang: đều có xử lý, đều có chữ
+  báo tử tế. Không có việc gì ở đây.</li>
+</ul>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">07</span> Năm chỗ cần anh quyết</h2>
+
+<ol class="qd">
+  <li><b>“Tất cả dự án” nghĩa là gì?</b>
+    <span class="gt">Hiện cả 090 và 095 gộp chung trong một bảng, hay bỏ hẳn lựa chọn đó và bắt
+    phải chọn một dự án? Gộp chung thì bảng Cấp mã sẽ nhảy từ 451 lên 876 dòng.</span></li>
+
+  <li><b>Tiền hiện đủ số hay rút gọn?</b>
+    <span class="gt">Em đề nghị: thẻ tổng quan rút gọn “1,23 tỷ”, còn bảng chi tiết — hợp đồng, đơn hàng,
+    thanh toán — thì đủ số “1.234.567.890 ₫”. Nhưng đây là thói quen đọc của anh, anh chốt.</span></li>
+
+  <li><b>“Danh Mục Vật Tư” nên là gì?</b>
+    <span class="gt">Trỏ vào sổ mã thật 10.357 mã và thêm phân trang, hay giữ 995 dòng PR rồi đổi tên
+    thành “Vật tư trong dự án”? Hai việc khác nhau hoàn toàn về công.</span></li>
+
+  <li><b>Năm bước chưa có màn hình — làm hay để ngoài?</b>
+    <span class="gt">Bước 1 yêu cầu vật tư · 3 phê duyệt PR · 6 chấp nhận MTC · 10 yêu cầu thanh toán ·
+    11 phê duyệt thanh toán, cộng vòng đánh giá nhà cung cấp. Nếu vẫn làm trên giấy thì em ghi rõ vào
+    sơ đồ là “ngoài phần mềm” cho khỏi ai đi tìm.</span></li>
+
+  <li><b>Đánh số ở menu: 10 mục hay 12 bước?</b>
+    <span class="gt">Menu đang đánh 1a·1b·1c·2·2b·3·3b·4·5·6. Quy trình đánh 1→12. Đánh lại cho khớp
+    thì anh em phòng Thương mại phải học lại cách gọi; giữ nguyên thì hai hệ số song song mãi.
+    Em nghiêng về giữ nguyên và ghi số quy trình vào chú thích nhỏ, nhưng anh quyết.</span></li>
+</ol>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<h2><span class="stt">08</span> Đo bằng cách nào — và chỗ nào em chưa đo</h2>
+
+<h3>Đã đo</h3>
+<ul class="ds">
+  <li>Đếm dòng, đếm thành phần, đối chiếu <span class="ma">import</span> — chạy trực tiếp trên
+  <span class="ma">frontend/src</span>, 24 tệp <span class="ma">page.tsx</span> và 35 thành phần.</li>
+  <li>Sáu hàm định dạng tiền: em <b>chạy thật</b> cả sáu bản trên cùng một bộ số rồi ghi kết quả —
+  bảng ở mục 04 là đầu ra thật, không phải đọc mã rồi suy.</li>
+  <li>Số dòng trả về của từng màn hình: đăng nhập bằng tài khoản thật rồi gọi từng đường API trên
+  máy chủ đang chạy ở cổng 5005.</li>
+  <li>Số dòng trong CSDL: đếm trực tiếp trên <span class="ma">vpi_procurement</span>.</li>
+  <li>Liên kết chết: duyệt mọi <span class="ma">path</span> trong thanh menu, đối chiếu với thư mục
+  <span class="ma">app/</span>.</li>
+</ul>
+
+<h3>Chưa đo — nói rõ để anh khỏi tưởng đã kiểm</h3>
+<ul class="ds">
+  <li><b>Chưa mở trình duyệt xem bằng mắt trang nào.</b> Toàn bộ báo cáo này đọc từ mã nguồn, CSDL
+  và phản hồi API. Những lỗi chỉ hiện ra khi nhìn — chữ tràn, cột chồng, màu khó đọc, bảng vỡ trên
+  màn hình hẹp — em <b>chưa</b> kiểm.</li>
+  <li><b>Cột “THỪA” gần như để trống.</b> Muốn biết một cột có thừa không thì phải xem người dùng
+  thật có nhìn vào nó khi ra quyết định không. Em không đo được điều đó từ mã nguồn, nên để trống
+  chứ không đoán.</li>
+  <li><b>Chưa kiểm bàn phím và trình đọc màn hình.</b></li>
+  <li><b>Chưa đo tốc độ tải.</b> Có trang gọi 4 API cùng lúc lúc mở (<span class="trang">/duyet</span>),
+  nhưng em chưa bấm giờ.</li>
+  <li><b>Nhãn cột chưa soát hết.</b> Nhiều bảng dựng tiêu đề bằng mảng chứ không viết thẳng
+  <span class="ma">&lt;th&gt;</span>, nên phép đếm của em bỏ sót. Chỗ đã thấy: “SL” · “Đơn vị” · “ĐVT”
+  dùng lẫn nhau. Chưa đủ để kết luận.</li>
+</ul>
+
+<footer>
+  <span>Audit giao diện phần mềm Vật tư</span>
+  <span>IBSHI · 25/08/2026</span>
+  <span>Không sửa mã nguồn trong đợt này</span>
+</footer>
+
+</div>

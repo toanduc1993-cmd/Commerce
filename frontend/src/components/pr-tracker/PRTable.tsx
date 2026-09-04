@@ -114,18 +114,18 @@ function GroupHeader({
       <td colSpan={totalCols} className="border border-slate-400 px-0 py-0 text-[#1B365D]">
         <div className="flex items-center gap-3 px-3 py-1.5">
           <div
-            className={`w-5 h-5 rounded flex items-center justify-center text-white text-[9px] font-black flex-shrink-0 ${GROUP_COLORS[group.code] || 'bg-[#1B365D]'}`}
+            className={`w-5 h-5 rounded flex items-center justify-center text-white text-[11px] font-black flex-shrink-0 ${GROUP_COLORS[group.code] || 'bg-[#1B365D]'}`}
           >
             {group.letter}
           </div>
           <div className="flex items-baseline gap-2 flex-1">
-            <span className="font-black text-[10px] text-[#1B365D] uppercase tracking-wide">
+            <span className="font-black text-[11px] text-[#1B365D] uppercase tracking-wide">
               {group.code}
             </span>
             <span className="text-[9.5px] font-black text-[#1B365D]">— {group.name}</span>
-            <span className="text-[9px] text-[#1B365D]/60">/ {group.nameEn}</span>
+            <span className="text-[11px] text-[#1B365D]/60">/ {group.nameEn}</span>
           </div>
-          <div className="flex items-center gap-3 text-[9px] text-[#1B365D]">
+          <div className="flex items-center gap-3 text-[11px] text-[#1B365D]">
             <span>
               <strong>{items.length}</strong> mã
             </span>
@@ -211,9 +211,9 @@ function ItemRow({
 
   // Format PR-090: unified slate-300 borders, compact cells, 9px numeric text
   const CELL_NUM =
-    'border border-slate-300 text-right text-[9px] font-mono px-1 py-1 whitespace-nowrap';
-  const CELL_TEXT = 'border border-slate-300 text-left text-[9px] px-1 py-1';
-  const CELL_CENTER = 'border border-slate-300 text-center text-[9px] px-1 py-1';
+    'border border-slate-300 text-right text-[11px] font-mono px-1 py-1 whitespace-nowrap';
+  const CELL_TEXT = 'border border-slate-300 text-left text-[11px] px-1 py-1';
+  const CELL_CENTER = 'border border-slate-300 text-center text-[11px] px-1 py-1';
 
   return (
     <>
@@ -247,7 +247,7 @@ function ItemRow({
         {/* 4. Profile/Vật tư */}
         <td className={`${CELL_TEXT} min-w-[90px]`}>
           <div
-            className="text-[9px] font-mono text-slate-600 truncate max-w-[150px]"
+            className="text-[11px] font-mono text-slate-600 truncate max-w-[150px]"
             title={pr.profile}
           >
             {pr.profile || '—'}
@@ -436,7 +436,7 @@ export function PRTable({
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
         <span className="material-symbols-outlined text-5xl text-slate-200">assignment</span>
-        <p className="text-slate-400 mt-3">Chưa có vật tư. Import file CSV/XLSX để bắt đầu.</p>
+        <p className="text-slate-400 mt-3">Chưa có vật tư. Nạp tệp CSV/XLSX để bắt đầu.</p>
       </div>
     );
 
@@ -472,7 +472,7 @@ export function PRTable({
         {/* Scrollable table area — both horizontal and vertical */}
         <div className="flex-1 overflow-auto min-h-0">
           <table
-            className="w-full text-[9px] border-collapse"
+            className="w-full text-[11px] border-collapse"
             style={{ minWidth: `${1200 + fabCats.length * 75}px` }}
           >
             <thead className="sticky top-0 z-30">

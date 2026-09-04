@@ -24,6 +24,13 @@ async function checkInventoryForPR(req, res, next) {
     const { prId } = req.query;
     if (!prId) return res.status(400).json({ error: 'prId required' });
 
+    // Đầu trang 1b cần biết đang đối chiếu phiếu nào của dự án nào — trước đây chỉ có
+    // chữ chung chung "Yêu cầu mua (PR)". Lấy y như màn 1c: mã phiếu + mã/tên dự án.
+    const phieu = await prisma.purchaseRequisition.findUnique({
+      where: { id: prId },
+      select: { prRef: true, project: { select: { code: true, name: true } } },
+    });
+
     const details = await prisma.prDetail.findMany({
       where: { prId },
       select: {
@@ -31,6 +38,11 @@ async function checkInventoryForPR(req, res, next) {
         itemCode: true,
         matCode: true,
         matCodeSource: true,
+        // 26/08/2026 — hai hệ mã chạy song song và VĨNH VIỄN không hợp nhất:
+        // matCode dấu chấm là khoá kế toán, matCodeMoi gạch nối là khoá hiển thị.
+        // KHÔNG suy matCodeMoi bằng replace(".","-"): đo trên MatCodeMap 10.357 cặp thì
+        // 115 cặp ra sai — Ð (ETH) khác Đ, dấu * đổi thành X, khoảng trắng bị bỏ.
+        matCodeMoi: true,
         itemName: true,
         profile: true,
         grade: true,
@@ -76,6 +88,7 @@ async function checkInventoryForPR(req, res, next) {
         itemCode: d.itemCode,
         matCode: d.matCode,
         matCodeSource: d.matCodeSource,
+        matCodeMoi: d.matCodeMoi,
         itemName: d.itemName,
         profile: d.profile,
         grade: d.grade,
@@ -105,7 +118,13 @@ async function checkInventoryForPR(req, res, next) {
       noStock: rows.filter((r) => r.stockStatus === 'NO_STOCK').length,
     };
 
-    return res.json({ prId, summary, rows });
+    return res.json({
+      prId,
+      pr: phieu ? { prRef: phieu.prRef } : null,
+      project: phieu?.project ?? null,
+      summary,
+      rows,
+    });
   } catch (err) {
     next(err);
   }

@@ -98,7 +98,7 @@ export default function SelectionModeTestPage() {
                 >
                   <div className="font-mono font-bold">{b.bidCode || b.id.slice(0, 8)}</div>
                   <div className="text-slate-500 truncate">{b.subject || '(no subject)'}</div>
-                  <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-2">
+                  <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2">
                     <span>Mode:</span>
                     <span className="font-mono font-bold text-blue-700">
                       {b.selectionMode || 'PER_ITEM'}
@@ -158,7 +158,7 @@ export default function SelectionModeTestPage() {
                           </span>
                           <span className="text-[11px] font-bold">{m.label.split(' ')[0]}...</span>
                         </div>
-                        <p className="text-[10px] text-slate-500 mt-1 leading-tight">
+                        <p className="text-[11px] text-slate-500 mt-1 leading-tight">
                           {m.description}
                         </p>
                       </div>

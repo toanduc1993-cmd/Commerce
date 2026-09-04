@@ -53,9 +53,9 @@ export function StatusBadge({ status, onClick }: StatusBadgeProps) {
     <button
       onClick={onClick}
       title={onClick ? 'Nhấn để chuyển bước tiếp theo' : status}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-tight whitespace-nowrap transition-all ${config.className} ${onClick ? 'cursor-pointer hover:opacity-80 active:scale-95' : 'cursor-default'}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-tight whitespace-nowrap transition-all ${config.className} ${onClick ? 'cursor-pointer hover:opacity-80 active:scale-95' : 'cursor-default'}`}
     >
-      <span className="material-symbols-outlined text-[10px]">{config.icon}</span>
+      <span className="material-symbols-outlined text-[11px]">{config.icon}</span>
       {status}
     </button>
   );

@@ -7,9 +7,9 @@
 
 'use client';
 
-import { useEffect, useState, useCallback, Fragment } from 'react';
+import { Suspense, useEffect, useState, useCallback, Fragment } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchArrivals,
   fetchArrivalStats,
@@ -20,6 +20,7 @@ import {
   type ArrivalStats,
 } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const QC_CFG: Record<string, { label: string; cls: string; icon: string }> = {
   PENDING: {
@@ -49,7 +50,33 @@ const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('vi-V
 const fmtWeight = (kg: number) =>
   kg >= 1000 ? `${(kg / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}t` : `${fmtNum(kg)}kg`;
 
-export default function WarehousePage() {
+// Người dùng gõ tay ngày trong hộp prompt nên phải kiểm trước khi gọi API:
+// đúng khuôn YYYY-MM-DD và phải là ngày có thật (loại 2026-02-31, 2026-13-01).
+const laNgayHopLe = (s: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+
+// 26/08/2026 — inspForm là state DÙNG CHUNG cho mọi dòng vật tư, mà form chỉ
+// hiện ở dòng đang mở. Trước đây chỉ lượt lưu thành công mới trả nó về mặc định,
+// nên gõ dở biên bản ở lô A rồi mở form ở lô B là số liệu lô A còn nguyên trong ô —
+// bấm "Lưu QC" là ghi nhầm số của lô A sang lô B. Gom giá trị mặc định vào một chỗ
+// để mọi lối mở và đóng form đều xoá sạch được.
+const mauQCTrong = () => ({
+  reportNo: '',
+  inspectionDate: new Date().toISOString().slice(0, 10),
+  inspectedQty: '',
+  inspectedWeight: '',
+  acceptedQty: '',
+  acceptedWeight: '',
+  result: 'Pass',
+  remarks: '',
+});
+
+function WarehouseNoiDung() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon({ bamChon: false });
   const router = useRouter();
   const [arrivals, setArrivals] = useState<ArrivalRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
@@ -57,6 +84,8 @@ export default function WarehousePage() {
   const [loHopDong, setLoHopDong] = useState(searchParams.get('contractNo') ?? '');
   const [stats, setStats] = useState<ArrivalStats | null>(null);
   const [loading, setLoading] = useState(true);
+  // Lỗi của lượt NẠP dữ liệu (load). Không gán từ catch của các thao tác ghi.
+  const [loi, setLoi] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filterQC, setFilterQC] = useState<string>('all');
   const [filterType, setFilterType] = useState<'all' | 'DOMESTIC' | 'IMPORT'>('all');
@@ -64,25 +93,21 @@ export default function WarehousePage() {
 
   // Inspection form
   const [showInspForm, setShowInspForm] = useState<string | null>(null);
-  const [inspForm, setInspForm] = useState({
-    reportNo: '',
-    inspectionDate: new Date().toISOString().slice(0, 10),
-    inspectedQty: '',
-    inspectedWeight: '',
-    acceptedQty: '',
-    acceptedWeight: '',
-    result: 'Pass',
-    remarks: '',
-  });
+  const [inspForm, setInspForm] = useState(mauQCTrong());
+  // Đang gửi biên bản QC lên máy chủ — dùng để khoá nút "Lưu QC".
+  const [dangLuuQC, setDangLuuQC] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoi(null);
     try {
       const [list, st] = await Promise.all([fetchArrivals(), fetchArrivalStats()]);
       setArrivals(list);
       setStats(st);
     } catch (err) {
-      toast.error(`Lỗi tải dữ liệu: ${err instanceof Error ? err.message : 'unknown'}`);
+      const m = err instanceof Error ? err.message : 'unknown';
+      setLoi(`Máy chủ không phản hồi — /api/v1/arrivals (${m})`);
+      toast.error(`Lỗi tải dữ liệu: ${m}`);
     } finally {
       setLoading(false);
     }
@@ -113,25 +138,32 @@ export default function WarehousePage() {
     ? filtered.filter((a) => (a.contractNo ?? '') === loHopDong)
     : filtered;
 
+  // 26/08/2026 — bọc try/catch cho CẢ HAI nhánh. updateArrival NÉM khi máy chủ
+  // không trả 2xx (apiRequest ở lib/api.ts throw), nó không bao giờ trả về
+  // { success: false }; nhánh `else { toast.error(r.error) }` cũ vì thế là mã chết,
+  // còn lượt hỏng thật (500, mất mạng, quá 8 giây) rơi thành unhandled rejection —
+  // im lặng tuyệt đối. Bỏ luôn `if (r.success)` vì tới được dòng đó thì nó luôn true.
   const handleHandover = async (a: ArrivalRow) => {
-    if (a.isHandedOver) {
-      if (!confirm('Huỷ trạng thái bàn giao sản xuất?')) return;
-      const r = await updateArrival(a.id, { handoverToProductDate: null });
-      if (r.success) {
+    try {
+      if (a.isHandedOver) {
+        if (!confirm('Huỷ trạng thái bàn giao sản xuất?')) return;
+        await updateArrival(a.id, { handoverToProductDate: null });
         toast.success('Đã huỷ bàn giao');
         load();
-      }
-    } else {
-      const today = new Date().toISOString().slice(0, 10);
-      const date = prompt('Ngày bàn giao sản xuất (YYYY-MM-DD):', today);
-      if (!date) return;
-      const r = await updateArrival(a.id, { handoverToProductDate: date });
-      if (r.success) {
+      } else {
+        const today = new Date().toISOString().slice(0, 10);
+        const date = prompt('Ngày bàn giao sản xuất (YYYY-MM-DD):', today);
+        if (!date) return;
+        if (!laNgayHopLe(date.trim())) {
+          toast.error('Ngày không hợp lệ. Nhập đúng dạng YYYY-MM-DD, ví dụ 2026-08-24.');
+          return;
+        }
+        await updateArrival(a.id, { handoverToProductDate: date.trim() });
         toast.success('Đã đánh dấu bàn giao SX');
         load();
-      } else {
-        toast.error(r.error || 'Lỗi cập nhật');
       }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật bàn giao sản xuất');
     }
   };
 
@@ -139,58 +171,95 @@ export default function WarehousePage() {
     const today = new Date().toISOString().slice(0, 10);
     const date = prompt('Ngày hàng về kho (YYYY-MM-DD):', a.arrivedDate?.slice(0, 10) || today);
     if (!date) return;
-    const r = await updateArrival(a.id, { arrivedDate: date });
-    if (r.success) {
+    if (!laNgayHopLe(date.trim())) {
+      toast.error('Ngày không hợp lệ. Nhập đúng dạng YYYY-MM-DD, ví dụ 2026-08-24.');
+      return;
+    }
+    // 26/08/2026 — updateArrival NÉM khi máy chủ hỏng, không trả { success: false }.
+    // Không bắt ở đây thì lượt hỏng im lặng hoàn toàn: hộp prompt đã đóng, ngày trên
+    // bảng không đổi, người dùng tưởng mình gõ nhầm chỗ và gõ lại mãi.
+    try {
+      await updateArrival(a.id, { arrivedDate: date.trim() });
       toast.success('Đã cập nhật');
       load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật ngày hàng về');
     }
   };
 
   const submitInspection = async (cdId: string) => {
-    const r = await addInspection(cdId, {
-      reportNo: inspForm.reportNo || null,
-      inspectionDate: inspForm.inspectionDate || null,
-      inspectedQty: Number(inspForm.inspectedQty) || 0,
-      inspectedWeight: Number(inspForm.inspectedWeight) || 0,
-      acceptedQty: Number(inspForm.acceptedQty) || 0,
-      acceptedWeight: Number(inspForm.acceptedWeight) || 0,
-      result: inspForm.result,
-      remarks: inspForm.remarks || null,
-    });
-    if (r.success) {
+    // 26/08/2026 — chặn ghi biên bản rỗng: trước đây bấm "Lưu QC" ngay khi vừa mở
+    // form vẫn tạo được một biên bản không số báo cáo, SL kiểm 0, kết quả Đạt.
+    if (!inspForm.reportNo.trim()) {
+      toast.error('Chưa nhập số báo cáo QC.');
+      return;
+    }
+    if (!(Number(inspForm.inspectedQty) > 0)) {
+      toast.error('Số lượng kiểm phải lớn hơn 0.');
+      return;
+    }
+    // 26/08/2026 — đây là lượt POST TẠO MỚI bản ghi. Mạng chậm mà bấm hai lần là
+    // hai biên bản QC cho cùng một lô hàng, không có cách nào gộp lại.
+    if (dangLuuQC) return;
+    setDangLuuQC(true);
+    try {
+      await addInspection(cdId, {
+        reportNo: inspForm.reportNo.trim(),
+        inspectionDate: inspForm.inspectionDate || null,
+        inspectedQty: Number(inspForm.inspectedQty) || 0,
+        inspectedWeight: Number(inspForm.inspectedWeight) || 0,
+        acceptedQty: Number(inspForm.acceptedQty) || 0,
+        acceptedWeight: Number(inspForm.acceptedWeight) || 0,
+        result: inspForm.result,
+        remarks: inspForm.remarks || null,
+      });
       toast.success('Đã ghi nhận QC');
       setShowInspForm(null);
-      setInspForm({
-        reportNo: '',
-        inspectionDate: new Date().toISOString().slice(0, 10),
-        inspectedQty: '',
-        inspectedWeight: '',
-        acceptedQty: '',
-        acceptedWeight: '',
-        result: 'Pass',
-        remarks: '',
-      });
+      setInspForm(mauQCTrong());
       load();
-    } else {
-      toast.error(r.error || 'Lỗi');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi ghi biên bản QC');
+    } finally {
+      setDangLuuQC(false);
     }
   };
 
   const removeInspection = async (id: string) => {
     if (!confirm('Xoá biên bản QC này?')) return;
-    const r = await deleteInspectionRecord(id);
-    if (r.success) {
+    // 26/08/2026 — deleteInspectionRecord NÉM khi xoá hỏng (bản ghi đã bị người khác
+    // xoá, mất mạng, máy chủ lỗi). Không bắt thì dòng biên bản vẫn nằm nguyên trên
+    // bảng sau load() mà không một lời báo, người dùng bấm lại lần nữa rồi lần nữa.
+    try {
+      await deleteInspectionRecord(id);
       toast.success('Đã xoá');
       load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không xoá được biên bản QC');
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      step="5"
+      eyebrow="Quy trình mua sắm"
+      title="Tồn Kho — Hàng Về & QC"
+      subtitle="Theo mốc: hàng về → mời QC → kết quả → bàn giao sản xuất."
+      // Chỉ treo màn lỗi khi không còn dữ liệu cũ để bày.
+      error={arrivals.length === 0 ? loi : null}
+      onRetry={load}
+      actions={
+        <input
+          type="search"
+          placeholder="Tìm HĐ, nhà cung cấp, mã vật tư…"
+          aria-label="Tìm lô hàng"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="input w-72"
+        />
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
 
         {/* ── Lọc theo hợp đồng đến từ module Theo dõi mua hàng ─────────────────
             15/08/2026 (đợt 3) — trước đây trang này không nhận tham số nào, nên nút
@@ -211,22 +280,6 @@ export default function WarehousePage() {
             </button>
           </div>
         )}
-        {/* Header */}
-        <div className="flex items-end justify-between">
-          <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Tồn Kho — Hàng Về & QC</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Track milestone: hàng về → mời QC → kết quả → bàn giao sản xuất
-            </p>
-          </div>
-          <input
-            type="search"
-            placeholder="Tìm HĐ, vendor, mã vật tư..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs w-72 focus:outline-none focus:border-[#1B365D]"
-          />
-        </div>
 
         {/* KPI cards */}
         <div className="grid grid-cols-5 gap-4">
@@ -241,14 +294,14 @@ export default function WarehousePage() {
             {
               label: 'QC Đạt',
               value: stats?.passed || 0,
-              sub: 'Đã nghiệm thu OK',
+              sub: 'đã nghiệm thu đạt',
               icon: 'verified',
               color: '#198754',
             },
             {
               label: 'QC Không đạt',
               value: stats?.failed || 0,
-              sub: 'Cần xử lý',
+              sub: 'cần xử lý',
               icon: 'cancel',
               color: '#dc3545',
             },
@@ -279,13 +332,13 @@ export default function WarehousePage() {
                 {k.icon}
               </span>
               <div className="min-w-0">
-                <div className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
                   {k.label}
                 </div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">
                   {k.value}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5 truncate">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -325,7 +378,7 @@ export default function WarehousePage() {
               <button
                 key={t.k}
                 onClick={() => setFilterType(t.k)}
-                className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
                   filterType === t.k
                     ? 'bg-slate-700 text-white border-slate-700'
                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-700'
@@ -339,36 +392,41 @@ export default function WarehousePage() {
 
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[11px] border-collapse">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            data-soi-re=""
+            className={`w-full text-[11px] border-collapse bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
                 <th className="w-8 px-2 py-2"></th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
-                  HĐ / Vendor
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
+                  HĐ / Nhà cung cấp
                 </th>
-                <th className="px-3 py-2 text-left text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-left text-[11px] font-black uppercase tracking-wider">
                   Vật tư
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Loại
                 </th>
-                <th className="px-3 py-2 text-right text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-right text-[11px] font-black uppercase tracking-wider">
                   SL / Trọng lượng
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Hàng về
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Mời QC
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   KQ QC
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider">
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider">
                   Bàn giao SX
                 </th>
-                <th className="px-3 py-2 text-center text-[9px] font-black uppercase tracking-wider w-20">
-                  Actions
+                <th className="px-3 py-2 text-center text-[11px] font-black uppercase tracking-wider w-20">
+                  Thao tác
                 </th>
               </tr>
             </thead>
@@ -383,13 +441,15 @@ export default function WarehousePage() {
                   </td>
                 </tr>
               )}
+              {/* Không còn dòng spinner tự dựng ở đây: khi loading, AppShell đã thay
+                  toàn bộ thân trang bằng màn "Đang tải dữ liệu…" nên nó không bao giờ hiện. */}
               {!loading && hienThi.length === 0 && (
                 <tr>
                   <td colSpan={10} className="text-center py-12 text-slate-400 text-xs">
                     <span className="material-symbols-outlined text-[40px] block mx-auto opacity-30">
                       garage_home
                     </span>
-                    Không có hàng nào về kho phù hợp filter
+                    Không có hàng nào về kho khớp bộ lọc
                   </td>
                 </tr>
               )}
@@ -399,6 +459,7 @@ export default function WarehousePage() {
                 return (
                   <Fragment key={a.id}>
                     <tr
+                      data-d={a.id}
                       className={`border-t border-slate-100 hover:bg-slate-50 cursor-pointer ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                       onClick={() => setExpandedId(isExp ? null : a.id)}
                     >
@@ -411,21 +472,30 @@ export default function WarehousePage() {
                         <div className="font-mono font-bold text-[#1B365D]">
                           {a.contractNo || '—'}
                         </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-slate-500 mt-0.5">
                           {a.vendorName || '—'}
                         </div>
                       </td>
                       <td className="px-3 py-2">
-                        <div className="font-mono text-[10px] text-[#1B365D] font-bold">
+                        <div className="font-mono text-[11px] text-[#1B365D] font-bold">
                           {a.item.itemCode || '—'}
                         </div>
-                        <div className="text-[10px] text-slate-500 truncate max-w-[200px]">
+                        <div
+                          className="text-[11px] text-slate-500 truncate max-w-[200px]"
+                          title={a.item.itemName || ''}
+                        >
                           {a.item.itemName || ''}
                         </div>
+                        {/* Mác vật tư: ưu tiên mác trên yêu cầu, thiếu thì lấy mác thực nhận */}
+                        {(a.item.grade || a.actualGrade) && (
+                          <div className="text-[10px] text-slate-400 truncate max-w-[200px]">
+                            Mác: {a.item.grade || a.actualGrade}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                             a.contractType === 'IMPORT'
                               ? 'bg-indigo-50 text-indigo-700 border border-indigo-300'
                               : 'bg-emerald-50 text-emerald-700 border border-emerald-300'
@@ -434,19 +504,19 @@ export default function WarehousePage() {
                           {a.contractType === 'IMPORT' ? 'NK' : 'TN'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-[10px]">
+                      <td className="px-3 py-2 text-right font-mono text-[11px]">
                         <div className="font-semibold text-slate-700">{fmtNum(a.contractQty)}</div>
                         <div className="text-slate-400">{fmtWeight(a.contractWeight)}</div>
                       </td>
-                      <td className="px-3 py-2 text-center text-[10px] text-slate-500">
+                      <td className="px-3 py-2 text-center text-[11px] text-slate-500">
                         {fmtDate(a.arrivedDate)}
                       </td>
-                      <td className="px-3 py-2 text-center text-[10px] text-slate-500">
+                      <td className="px-3 py-2 text-center text-[11px] text-slate-500">
                         {fmtDate(a.qcInvitationDate)}
                       </td>
                       <td className="px-3 py-2 text-center">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.cls}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${status.cls}`}
                         >
                           <span className="material-symbols-outlined text-[11px]">
                             {status.icon}
@@ -454,7 +524,7 @@ export default function WarehousePage() {
                           {status.label}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-center text-[10px]">
+                      <td className="px-3 py-2 text-center text-[11px]">
                         {a.isHandedOver ? (
                           <span className="text-emerald-700 font-bold">
                             {fmtDate(a.handoverToProductDate)}
@@ -484,7 +554,13 @@ export default function WarehousePage() {
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : 'hover:bg-emerald-100 text-emerald-600'
                             }`}
-                            title={a.isHandedOver ? 'Đã bàn giao' : 'Bàn giao SX'}
+                            // 26/08/2026 — tooltip cũ ghi "Đã bàn giao" là TRẠNG THÁI,
+                            // không phải việc nút làm: bấm vào là XOÁ mốc bàn giao.
+                            title={
+                              a.isHandedOver
+                                ? `Huỷ bàn giao SX (đã bàn giao ${fmtDate(a.handoverToProductDate)})`
+                                : 'Bàn giao SX'
+                            }
                           >
                             <span className="material-symbols-outlined text-[14px]">
                               engineering
@@ -500,7 +576,7 @@ export default function WarehousePage() {
                           <div className="space-y-3">
                             {/* Project info */}
                             {a.project && (
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[11px] text-slate-500">
                                 <span className="font-bold">Dự án:</span>{' '}
                                 <span className="text-[#1B365D] font-bold">
                                   {a.project.code}
@@ -517,12 +593,19 @@ export default function WarehousePage() {
                             {/* Inspections list */}
                             <div>
                               <div className="flex items-center justify-between mb-1.5">
-                                <div className="text-[10px] font-black uppercase text-slate-500">
+                                <div className="text-[11px] font-black uppercase text-slate-500">
                                   Biên bản QC ({a.inspections.length})
                                 </div>
                                 <button
-                                  onClick={() => setShowInspForm(a.id)}
-                                  className="text-[10px] font-bold text-[#1B365D] hover:underline flex items-center gap-1"
+                                  // 26/08/2026 — xoá sạch form TRƯỚC khi mở. expandedId chỉ
+                                  // giữ một dòng nên mở lô B là lô A tự thu lại, form biến mất
+                                  // mà inspForm vẫn giữ số liệu lô A: không xoá ở đây thì form
+                                  // lô B hiện lên đã điền sẵn số của lô A.
+                                  onClick={() => {
+                                    setInspForm(mauQCTrong());
+                                    setShowInspForm(a.id);
+                                  }}
+                                  className="text-[11px] font-bold text-[#1B365D] hover:underline flex items-center gap-1"
                                 >
                                   <span className="material-symbols-outlined text-[12px]">
                                     add_circle
@@ -531,11 +614,11 @@ export default function WarehousePage() {
                                 </button>
                               </div>
                               {a.inspections.length === 0 ? (
-                                <div className="text-[10px] text-slate-400 italic">
+                                <div className="text-[11px] text-slate-400 italic">
                                   Chưa có biên bản QC
                                 </div>
                               ) : (
-                                <table className="w-full text-[10px] bg-white rounded">
+                                <table className="w-full text-[11px] bg-white rounded">
                                   <thead className="bg-slate-100 text-slate-600">
                                     <tr>
                                       <th className="px-2 py-1 text-left font-black">Báo cáo</th>
@@ -596,7 +679,7 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, reportNo: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px] focus:outline-none focus:border-[#1B365D]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px] focus:outline-none focus:border-[#1B365D]"
                                   />
                                   <input
                                     type="date"
@@ -607,7 +690,7 @@ export default function WarehousePage() {
                                         inspectionDate: e.target.value,
                                       })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -616,7 +699,7 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, inspectedQty: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -625,7 +708,7 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, acceptedQty: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -637,7 +720,7 @@ export default function WarehousePage() {
                                         inspectedWeight: e.target.value,
                                       })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <input
                                     type="number"
@@ -649,19 +732,19 @@ export default function WarehousePage() {
                                         acceptedWeight: e.target.value,
                                       })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                   <select
                                     value={inspForm.result}
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, result: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   >
                                     <option value="Pass">Đạt</option>
                                     <option value="Fail">Không đạt</option>
                                     <option value="Partial">Đạt một phần</option>
-                                    <option value="Pending">Pending</option>
+                                    <option value="Pending">Chờ QC</option>
                                   </select>
                                   <input
                                     type="text"
@@ -670,21 +753,27 @@ export default function WarehousePage() {
                                     onChange={(e) =>
                                       setInspForm({ ...inspForm, remarks: e.target.value })
                                     }
-                                    className="px-2 py-1 border border-slate-200 rounded text-[10px]"
+                                    className="px-2 py-1 border border-slate-200 rounded text-[11px]"
                                   />
                                 </div>
                                 <div className="flex justify-end gap-2">
                                   <button
-                                    onClick={() => setShowInspForm(null)}
-                                    className="px-3 py-1 border border-slate-200 rounded text-[10px] font-bold text-slate-600"
+                                    // 26/08/2026 — đóng form thì phải trả inspForm về mặc định,
+                                    // nếu không số liệu gõ dở còn lại cho lô kế tiếp.
+                                    onClick={() => {
+                                      setShowInspForm(null);
+                                      setInspForm(mauQCTrong());
+                                    }}
+                                    className="px-3 py-1 border border-slate-200 rounded text-[11px] font-bold text-slate-600"
                                   >
                                     Huỷ
                                   </button>
                                   <button
                                     onClick={() => submitInspection(a.id)}
-                                    className="px-3 py-1 bg-[#1B365D] text-white rounded text-[10px] font-bold"
+                                    disabled={dangLuuQC}
+                                    className="px-3 py-1 bg-[#1B365D] text-white rounded text-[11px] font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
-                                    Lưu QC
+                                    {dangLuuQC ? 'Đang lưu…' : 'Lưu QC'}
                                   </button>
                                 </div>
                               </div>
@@ -699,7 +788,17 @@ export default function WarehousePage() {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function WarehousePage() {
+  return (
+    <Suspense fallback={<AppShell step="5" eyebrow="Quy trình mua sắm" title="Tồn Kho — Hàng Về & QC" loading>{null}</AppShell>}>
+      <WarehouseNoiDung />
+    </Suspense>
   );
 }

@@ -8,19 +8,22 @@
  * Upload Excel để parse + import.
  */
 
-import { useEffect, useState, useRef } from 'react';
+import { Suspense, useEffect, useState, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   fetchPaymentSchedules,
   uploadPaymentSchedulesFile,
   updatePaymentScheduleStatus,
   type PaymentScheduleRow,
 } from '@/lib/api';
-import { PROJECTS } from '@/context/ProjectContext';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
+import { tomTatTheoTien } from '@/lib/format';
 import { TableSearch, ColumnFilter, ActiveFilterChips } from '@/components/data-table';
 import { useTableFilters } from '@/hooks/useTableFilters';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : '—';
@@ -32,6 +35,17 @@ const fmtMoney = (v: number, currency = 'USD') => {
   return v.toLocaleString('vi-VN');
 };
 
+/* 26/08/2026 — cột giá trị chứa cả USD lẫn VND, nên tiêu đề cột không được ghi
+   cứng "(USD)". Mã tiền chuyển xuống in ngay trong ô, cạnh con số.
+   Hàm này CHỈ dán mã tiền, không đụng tới cách hiện con số. */
+const fmtMoneyCoMaTien = (v: number, currency = 'USD') => {
+  const so = fmtMoney(v, currency);
+  if (so === '—') return so;
+  if (currency === 'USD') return so; // đã có dấu $ ở đầu
+  if (currency === 'VND') return `${so} ₫`;
+  return `${so} ${currency}`;
+};
+
 const STATUS_CFG: Record<string, { label: string; cls: string }> = {
   PLANNED: { label: 'Kế hoạch', cls: 'bg-blue-100 text-blue-700 border-blue-300' },
   DUE: { label: 'Sắp đến hạn', cls: 'bg-amber-100 text-amber-700 border-amber-300' },
@@ -39,19 +53,33 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
   OVERDUE: { label: 'Quá hạn', cls: 'bg-red-100 text-red-700 border-red-300' },
 };
 
-export default function ThanhToanPage() {
+function ThanhToanNoiDung() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const router = useRouter();
   const [schedules, setSchedules] = useState<PaymentScheduleRow[]>([]);
   // Tham số ?contractNo= do màn Theo dõi mua hàng truyền sang (đợt 3, 15/08/2026)
   const searchParams = useSearchParams();
   const [loHopDong, setLoHopDong] = useState(searchParams.get('contractNo') ?? '');
   const [summary, setSummary] = useState<
-    Array<{ month: string; count: number; totalValue: number }>
+    Array<{
+      month: string;
+      count: number;
+      totalValue: number;
+      theoTien?: Record<string, number>;
+      nhieuLoaiTien?: boolean;
+    }>
   >([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loi, setLoi] = useState<string | null>(null);
   const [filterMonth, setFilterMonth] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  /* 26/08/2026 — nguồn dự án lấy từ WorkspaceContext, đúng cái thanh menu đang dùng. */
+  const { project: duAnMenu, allProjects } = useWorkspace();
   const [filterProject, setFilterProject] = useState<string>('all');
+  useEffect(() => {
+    setFilterProject(duAnMenu?.code ?? 'all');
+  }, [duAnMenu]);
   const [search, setSearch] = useState('');
   const [showUpload, setShowUpload] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -61,12 +89,18 @@ export default function ThanhToanPage() {
 
   const reload = async () => {
     setIsLoading(true);
+    setLoi(null);
     try {
       const r = await fetchPaymentSchedules();
       setSchedules(r.data);
       setSummary(r.summary);
     } catch (err) {
       toast.error(`Lỗi: ${err instanceof Error ? err.message : 'unknown'}`);
+      setLoi(
+        `Máy chủ không phản hồi — /api/v1/payment-schedules (${
+          err instanceof Error ? err.message : 'không rõ nguyên nhân'
+        })`
+      );
     } finally {
       setIsLoading(false);
     }
@@ -85,11 +119,11 @@ export default function ThanhToanPage() {
     searchFields: ['supplier', 'saleContract'],
     columns: {
       supplier: { type: 'text', label: 'NCC' },
-      saleContract: { type: 'text', label: 'Sale Contract' },
+      saleContract: { type: 'text', label: 'Hợp đồng bán' },
       projectCode: {
         type: 'select',
         label: 'Dự án',
-        options: PROJECTS.map((p) => ({ value: p.code, label: p.code })),
+        options: allProjects.map((p) => ({ value: p.code, label: p.code })),
       },
       paymentMonth: { type: 'text', label: 'Tháng TT' },
       status: {
@@ -135,6 +169,15 @@ export default function ThanhToanPage() {
     ? filtered.filter((p) => ((p.contractDetail?.contractNo ?? p.saleContract) ?? '') === loHopDong)
     : filtered;
 
+  // 26/08/2026 — đóng hộp thoại tải lên phải dọn luôn tệp và dự án đã chọn.
+  // Vì sao: nếu chỉ tắt hộp thoại, lần mở sau vẫn thấy "✓ tên-tệp-cũ.xlsx" với nút
+  // Upload đang sáng — bấm một cái là nạp đúng cái tệp người dùng vừa từ chối.
+  const dongHopThoaiTaiLen = () => {
+    setShowUpload(false);
+    setUploadFile(null);
+    setUploadProject('');
+  };
+
   const handleUpload = async () => {
     if (!uploadFile) return;
     setIsUploading(true);
@@ -172,15 +215,51 @@ export default function ThanhToanPage() {
     }
   };
 
-  const totalValue = filtered.reduce((s, x) => s + (x.value || 0), 0);
-  const paidCount = filtered.filter((s) => s.status === 'PAID').length;
+  /* 26/08/2026 — trước đây cộng thẳng value của MỌI dòng rồi dán nhãn "(USD)" và
+     in bằng fmtMoney(_, 'USD'), trong khi dữ liệu có cả VND. Con số đó SAI.
+     Nay cộng theo từng loại tiền; nhãn thẻ bỏ chữ (USD) ghi cứng. */
+  /* 26/08/2026 — bốn thẻ số phía trên trước đây đếm trên ba tập khác nhau
+     (schedules / filtered / summary của máy chủ), nên bốn con số không nói về
+     cùng một tập dòng. Nay cả bốn đều đếm trên `hienThi` — đúng tập dòng đang
+     bày trong bảng bên dưới và đúng con số TableSearch đang báo. */
+  const tongTheoTien = tomTatTheoTien(
+    hienThi.map((x) => ({ value: x.value, currency: x.currency })),
+    fmtMoney // giữ cách hiện số của chính trang này
+  );
+  const paidCount = hienThi.filter((s) => s.status === 'PAID').length;
+  const soThangCanTT = new Set(hienThi.map((s) => s.paymentMonth).filter(Boolean)).size;
+  const soNccCanTT = new Set(hienThi.map((s) => s.supplier).filter(Boolean)).size;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      step="6"
+      eyebrow="Quy trình mua sắm"
+      title="Kế Hoạch Thanh Toán"
+      subtitle="Lịch thanh toán theo tháng · phương thức T/T, LC, DP · theo dõi hạn L/C."
+      // Chỉ thế cả trang bằng màn lỗi khi CHƯA có dòng nào để bày; đang có bảng
+      // mà lượt làm mới hỏng thì toast là đủ, không nuốt mất dữ liệu cũ.
+      error={schedules.length === 0 ? loi : null}
+      onRetry={reload}
+      actions={
+        <>
+          <div className="w-72">
+            <TableSearch
+              value={search}
+              onChange={setSearch}
+              placeholder="Tìm NCC, hợp đồng bán…"
+              resultCount={hienThi.length}
+              totalCount={schedules.length}
+            />
+          </div>
+          <button onClick={() => setShowUpload(true)} className="btn btn-success">
+            <span className="material-symbols-outlined text-[16px]">upload</span>
+            Tải lên
+          </button>
+        </>
+      }
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6">
 
         {/* ── Lọc theo hợp đồng đến từ module Theo dõi mua hàng ─────────────────
             15/08/2026 (đợt 3) — trước đây trang này không nhận tham số nào, nên nút
@@ -201,61 +280,35 @@ export default function ThanhToanPage() {
             </button>
           </div>
         )}
-        <div className="flex items-end justify-between">
-          <div>
-            <h1 className="text-xl font-black text-[#1B365D]">Kế Hoạch Thanh Toán</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Lịch thanh toán theo tháng · Phương thức T/T, LC, DP · Quản lý L/C deadline
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-72">
-              <TableSearch
-                value={search}
-                onChange={setSearch}
-                placeholder="Tìm NCC, sale contract..."
-                resultCount={hienThi.length}
-                totalCount={schedules.length}
-              />
-            </div>
-            <button
-              onClick={() => setShowUpload(true)}
-              className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow"
-            >
-              <span className="material-symbols-outlined text-[14px]">upload</span>
-              Upload
-            </button>
-          </div>
-        </div>
 
         {/* Summary by month */}
         <div className="grid grid-cols-4 gap-4">
           {[
             {
-              l: 'Tổng entries',
-              v: schedules.length,
-              sub: `${paidCount} đã thanh toán`,
+              l: 'Số dòng thanh toán',
+              v: hienThi.length,
+              sub: `${paidCount} đã thanh toán · theo bộ lọc đang bật`,
               i: 'payments',
               c: '#1B365D',
             },
             {
-              l: 'Tổng giá trị (USD)',
-              v: fmtMoney(totalValue, 'USD'),
-              sub: 'Lọc hiện tại',
+              l: 'Tổng giá trị',
+              v: tongTheoTien.chinh,
+              sub: `${tongTheoTien.phu} · theo bộ lọc đang bật`,
               i: 'attach_money',
               c: '#198754',
             },
             {
               l: 'Tháng cần TT',
-              v: summary.length,
-              sub: 'Period khác nhau',
+              v: soThangCanTT,
+              sub: 'kỳ khác nhau · theo bộ lọc đang bật',
               i: 'calendar_month',
               c: '#0d6efd',
             },
             {
               l: 'NCC cần TT',
-              v: new Set(schedules.map((s) => s.supplier)).size,
-              sub: 'Vendors',
+              v: soNccCanTT,
+              sub: 'nhà cung cấp · theo bộ lọc đang bật',
               i: 'domain',
               c: '#fd7e14',
             },
@@ -269,9 +322,9 @@ export default function ThanhToanPage() {
                 {k.i}
               </span>
               <div>
-                <div className="text-[10px] font-black uppercase text-slate-400">{k.l}</div>
+                <div className="text-[11px] font-black uppercase text-slate-400">{k.l}</div>
                 <div className="text-2xl font-black text-[#1B365D] leading-tight mt-0.5">{k.v}</div>
-                <div className="text-[10px] text-slate-400">{k.sub}</div>
+                <div className="text-[11px] text-slate-400">{k.sub}</div>
               </div>
             </div>
           ))}
@@ -290,7 +343,7 @@ export default function ThanhToanPage() {
                     : 'bg-slate-50 border-slate-200 hover:border-[#1B365D]'
                 }`}
               >
-                <div className="text-[10px] font-bold uppercase">Tất cả</div>
+                <div className="text-[11px] font-bold uppercase">Tất cả</div>
                 <div className="text-sm font-black">{schedules.length} mục</div>
               </button>
               {summary.map((s) => (
@@ -303,9 +356,16 @@ export default function ThanhToanPage() {
                       : 'bg-slate-50 border-slate-200 hover:border-[#1B365D]'
                   }`}
                 >
-                  <div className="text-[10px] font-bold uppercase">{s.month}</div>
+                  <div className="text-[11px] font-bold uppercase">{s.month}</div>
                   <div className="text-sm font-black">{s.count} mục</div>
-                  <div className="text-[9px] opacity-70">{fmtMoney(s.totalValue, 'USD')}</div>
+                  <div className="text-[11px] opacity-70">
+                    {s.theoTien
+                      ? Object.entries(s.theoTien)
+                          .sort((a, b) => b[1] - a[1])
+                          .map(([loai, v]) => `${fmtMoney(v, loai)} ${loai}`)
+                          .join(' · ')
+                      : fmtMoney(s.totalValue, 'USD')}
+                  </div>
                 </button>
               ))}
             </div>
@@ -320,7 +380,7 @@ export default function ThanhToanPage() {
               <button
                 key={s}
                 onClick={() => setFilterStatus(s)}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all ${
+                className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-all ${
                   filterStatus === s
                     ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)]'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-[var(--color-brand)]'
@@ -330,20 +390,15 @@ export default function ThanhToanPage() {
               </button>
             ))}
             <span className="label ml-3">Dự án</span>
-            <select
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
-              className="px-2 py-1 text-body border border-slate-300 rounded bg-white"
-            >
-              <option value="all">Tất cả</option>
-              {PROJECTS.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.code}
-                </option>
-              ))}
-              <option value="DA 095">DA 095</option>
-              <option value="DA 090">DA 090</option>
-            </select>
+            {/* 26/08/2026 — GỠ ô chọn dự án riêng. Hai mục thêm tay "DA 095" và "DA 090"
+                cũng gỡ: chúng không phải mã dự án (mã thật là 25-VPI-I-095 / 25-BRA-I-090),
+                chọn vào chỉ ra bảng rỗng. Nay chỉ còn bộ chọn ở thanh menu. */}
+            {filterProject !== 'all' && (
+              <span className="label text-slate-500">
+                Dự án: <b className="font-mono text-slate-700">{filterProject}</b>
+                <span className="ml-1 text-slate-400">(đổi ở thanh menu)</span>
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1 flex-wrap">
@@ -370,30 +425,34 @@ export default function ThanhToanPage() {
 
         {/* Table — y format Excel "Kế hoạch thanh toán" */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table className="w-full text-[10px]">
+          <table
+            ref={gtSoi}
+            data-soi={maSoi}
+            className={`w-full text-[11px] bang-ghim ${lopSoi}`}
+          >
             <thead className="bg-[#1B365D] text-white">
               <tr>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">STT</th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">SUPPLIER</th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">
-                  Sale Contract
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">STT</th>
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Nhà cung cấp</th>
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">
+                  Hợp đồng bán
                 </th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Dự án</th>
-                <th className="px-2 py-2 text-right text-[9px] font-black uppercase">
-                  Value (USD)
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Dự án</th>
+                <th className="px-2 py-2 text-right text-[11px] font-black uppercase">
+                  Giá trị
                 </th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Payment</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Sign Date</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">L/C</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">ETD</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">ETA</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">Doc</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">KH TT</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">
-                  L/C deadline
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Phương thức</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Ngày ký</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">L/C</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">ETD</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">ETA</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">Chứng từ</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">KH TT</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">
+                  Hạn L/C
                 </th>
-                <th className="px-2 py-2 text-left text-[9px] font-black uppercase">Note</th>
-                <th className="px-2 py-2 text-center text-[9px] font-black uppercase">
+                <th className="px-2 py-2 text-left text-[11px] font-black uppercase">Ghi chú</th>
+                <th className="px-2 py-2 text-center text-[11px] font-black uppercase">
                   Trạng thái
                 </th>
                 <th className="px-2 py-2"></th>
@@ -409,10 +468,19 @@ export default function ThanhToanPage() {
                   </td>
                 </tr>
               )}
+              {/* 26/08/2026 — chép mẫu báo rỗng của /duyet. Câu cũ "Chưa có kế hoạch
+                  thanh toán" trùng đúng chữ hiện ra khi máy chủ hỏng. */}
               {!isLoading && hienThi.length === 0 && (
                 <tr>
-                  <td colSpan={16} className="text-center py-12 text-slate-400 text-xs">
-                    Chưa có kế hoạch thanh toán
+                  <td colSpan={16} className="py-10 px-6 text-slate-500 text-xs">
+                    <p className="font-semibold text-slate-700 text-body">
+                      Chưa nạp kế hoạch thanh toán
+                    </p>
+                    <p className="mt-1.5 max-w-[68ch]">
+                      Bảng <code>PaymentSchedule</code> đang trống. Kế hoạch thanh toán nạp vào
+                      bằng tệp Excel — dùng nút <b>Tải lên</b> ở đầu trang. Kho scan cũng đang
+                      giữ <b>76 tệp</b> ở mục <code>10-THANH-TOAN</code> (100&nbsp;MB) chưa bóc.
+                    </p>
                   </td>
                 </tr>
               )}
@@ -421,43 +489,55 @@ export default function ThanhToanPage() {
                 return (
                   <tr
                     key={s.id}
+                    data-d={s.id}
                     className={`border-t border-slate-100 hover:bg-slate-50 ${idx % 2 ? 'bg-slate-50/30' : ''}`}
                   >
                     <td className="px-2 py-1.5 text-center font-mono text-slate-400">{idx + 1}</td>
                     <td className="px-2 py-1.5 font-bold text-[#1B365D]">{s.supplier}</td>
-                    <td className="px-2 py-1.5 font-mono text-[9px] text-slate-600">
-                      {s.saleContract || '—'}
+                    <td className="px-2 py-1.5 font-mono text-[11px] text-slate-600">
+                      {/* 26/08/2026 — bấm số hợp đồng bán là mở đúng hợp đồng. */}
+                      {s.saleContract ? (
+                        <Link
+                          href={`/hop-dong?contractNo=${encodeURIComponent(s.saleContract)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="hover:underline"
+                        >
+                          {s.saleContract}
+                        </Link>
+                      ) : (
+                        '—'
+                      )}
                     </td>
-                    <td className="px-2 py-1.5 font-mono text-[9px]">{s.projectCode || '—'}</td>
+                    <td className="px-2 py-1.5 font-mono text-[11px]">{s.projectCode || '—'}</td>
                     <td className="px-2 py-1.5 text-right font-mono font-bold text-emerald-700">
-                      {fmtMoney(s.value, s.currency)}
+                      {fmtMoneyCoMaTien(s.value, s.currency)}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">
+                    <td className="px-2 py-1.5 text-center text-[11px]">
                       <span className="px-1.5 py-0.5 bg-slate-100 rounded font-bold">
                         {s.paymentMethod || '—'}
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">{fmtDate(s.signDate)}</td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">{fmtDate(s.lcDate)}</td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">{fmtDate(s.etd)}</td>
-                    <td className="px-2 py-1.5 text-center text-[9px] font-bold">
+                    <td className="px-2 py-1.5 text-center text-[11px]">{fmtDate(s.signDate)}</td>
+                    <td className="px-2 py-1.5 text-center text-[11px]">{fmtDate(s.lcDate)}</td>
+                    <td className="px-2 py-1.5 text-center text-[11px]">{fmtDate(s.etd)}</td>
+                    <td className="px-2 py-1.5 text-center text-[11px] font-bold">
                       {fmtDate(s.eta)}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px]">
+                    <td className="px-2 py-1.5 text-center text-[11px]">
                       {fmtDate(s.documentDate)}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px] font-bold text-[#0d6efd]">
+                    <td className="px-2 py-1.5 text-center text-[11px] font-bold text-[#0d6efd]">
                       {s.paymentMonth || '—'}
                     </td>
-                    <td className="px-2 py-1.5 text-center text-[9px] text-red-600">
+                    <td className="px-2 py-1.5 text-center text-[11px] text-red-600">
                       {fmtDate(s.lcDeadline)}
                     </td>
-                    <td className="px-2 py-1.5 text-[9px] text-slate-500 max-w-[180px] truncate">
+                    <td className="px-2 py-1.5 text-[11px] text-slate-500 max-w-[180px] truncate">
                       {s.notes || ''}
                     </td>
                     <td className="px-2 py-1.5 text-center">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.cls}`}
+                        className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${status.cls}`}
                       >
                         {status.label}
                       </span>
@@ -479,7 +559,7 @@ export default function ThanhToanPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      
 
       {/* Upload Modal */}
       {showUpload && (
@@ -487,13 +567,14 @@ export default function ThanhToanPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
             <div className="bg-[#1B365D] px-6 py-4 flex items-center justify-between">
               <div>
-                <div className="text-white font-black text-sm">Upload Kế Hoạch Thanh Toán</div>
-                <div className="text-blue-200 text-[10px]">
+                <div className="text-white font-black text-sm">Tải lên kế hoạch thanh toán</div>
+                <div className="text-blue-200 text-[11px]">
                   Excel có sheet &ldquo;Kế hoạch thanh toán&rdquo;
                 </div>
               </div>
               <button
-                onClick={() => setShowUpload(false)}
+                onClick={dongHopThoaiTaiLen}
+                aria-label="Đóng"
                 className="text-white/60 hover:text-white"
               >
                 <span className="material-symbols-outlined">close</span>
@@ -506,7 +587,8 @@ export default function ThanhToanPage() {
                 className="w-full px-3 py-2 border border-slate-200 rounded text-xs"
               >
                 <option value="">— Tự động detect —</option>
-                {PROJECTS.map((p) => (
+                {/* Danh sách dự án THẬT từ máy chủ, không phải hằng số ghi cứng. */}
+                {allProjects.map((p) => (
                   <option key={p.id} value={p.code}>
                     {p.code}
                   </option>
@@ -535,7 +617,7 @@ export default function ThanhToanPage() {
               </div>
               <div className="flex gap-3 pt-2">
                 <button
-                  onClick={() => setShowUpload(false)}
+                  onClick={dongHopThoaiTaiLen}
                   className="flex-1 px-4 py-2 text-xs font-bold border border-slate-200 rounded-lg"
                 >
                   Hủy
@@ -552,6 +634,16 @@ export default function ThanhToanPage() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
+  );
+}
+
+// Next 16: useSearchParams() phải nằm trong ranh giới Suspense, nếu không thì
+// bước dựng trang tĩnh của `next build` ném lỗi và dừng cả build.
+export default function ThanhToanPage() {
+  return (
+    <Suspense fallback={<AppShell step="6" eyebrow="Quy trình mua sắm" title="Kế Hoạch Thanh Toán" loading>{null}</AppShell>}>
+      <ThanhToanNoiDung />
+    </Suspense>
   );
 }

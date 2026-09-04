@@ -138,7 +138,7 @@ export function ImportRfqBatchModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] flex flex-col overflow-hidden">
         <div className="bg-[var(--color-brand)] text-white px-6 py-4 flex items-center justify-between">
           <div>
-            <div className="text-h3 text-white">📥 Import RFQ batch từ Excel</div>
+            <div className="text-h3 text-white">Nạp hàng loạt RFQ từ Excel</div>
             <div className="text-caption text-blue-200 mt-0.5">
               Tải mẫu · điền cột <code>targetRfqKey</code> · upload lại → tạo N RFQ trong 1 phát
             </div>
@@ -219,7 +219,15 @@ export function ImportRfqBatchModal({
                 type="file"
                 accept=".xlsx"
                 className="hidden"
-                onChange={(e) => handleFile(e.target.files?.[0] || null)}
+                /* 26/08/2026 — xoá value ngay sau khi đọc tệp. Trình duyệt không bắn
+                   sự kiện change khi người dùng chọn LẠI đúng đường dẫn cũ, nên vòng
+                   "sửa file trong Excel → lưu đè → chọn lại" bị kẹt: handleFile không
+                   chạy, kết quả import cũ vẫn treo, nút Import vẫn ẩn — bấm như không
+                   bấm. Đặt value về rỗng thì lần chọn sau luôn được coi là thay đổi. */
+                onChange={(e) => {
+                  handleFile(e.target.files?.[0] || null);
+                  e.target.value = '';
+                }}
               />
               {file ? (
                 <div>

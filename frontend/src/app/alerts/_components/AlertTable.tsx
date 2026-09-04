@@ -2,6 +2,7 @@
 
 import { MarkResolvedButton } from './MarkResolvedButton';
 import type { AlertRecord, Severity } from './types';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 interface Props {
   data: AlertRecord[];
@@ -28,7 +29,20 @@ function fmtMoney(v: number): string {
   return v.toLocaleString('vi-VN');
 }
 
+// Gộp mã gốc của ba nguồn thành một chuỗi để rê chuột đọc được từng nguồn.
+function moTaMaGoc(r: AlertRecord): string {
+  const dong = (ten: string, ma: string[]) =>
+    `${ten}: ${ma.length > 0 ? ma.join(', ') : '(không có)'}`;
+  return [
+    dong('BID', r.raw_codes_bid),
+    dong('PQLDA', r.raw_codes_pqlda),
+    dong('Hoá đơn', r.raw_codes_invoice),
+  ].join('\n');
+}
+
 export function AlertTable({ data, loading, onChanged }: Props) {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   if (loading) {
     return <div className="bg-white border rounded-lg p-6 text-center text-slate-500">Đang tải…</div>;
   }
@@ -47,26 +61,33 @@ export function AlertTable({ data, loading, onChanged }: Props) {
     <div className="bg-white border rounded-lg overflow-hidden">
       {/* Desktop table */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-meta">
+        <table
+          ref={gtSoi}
+          data-soi={maSoi}
+          className={`w-full text-meta bang-ghim ${lopSoi}`}
+        >
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              <th className="px-3 py-2 text-left">Canonical key</th>
+              <th className="px-3 py-2 text-left">Khoá chuẩn</th>
               <th className="px-3 py-2 text-left">Mức</th>
-              <th className="px-3 py-2 text-left">Flag</th>
-              <th className="px-3 py-2 text-right">BID dự toán</th>
-              <th className="px-3 py-2 text-right">PQLDA</th>
-              <th className="px-3 py-2 text-right">Invoice (n)</th>
-              <th className="px-3 py-2 text-right">Δ PQLDA−Inv</th>
-              <th className="px-3 py-2 text-center">Action</th>
+              <th className="px-3 py-2 text-left">Cờ</th>
+              <th className="px-3 py-2 text-right">BID dự toán (₫)</th>
+              <th className="px-3 py-2 text-right">PQLDA (₫)</th>
+              <th className="px-3 py-2 text-right">Hoá đơn (₫, n)</th>
+              <th className="px-3 py-2 text-right">Δ PQLDA−Inv (₫)</th>
+              <th className="px-3 py-2 text-center">Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {data.map((r) => (
               <tr
                 key={r.canonical_key}
+                data-d={r.canonical_key}
                 className={`border-t ${r.resolved ? 'bg-slate-50/60 text-slate-500' : ''}`}
               >
-                <td className="px-3 py-1.5 font-mono text-body">{r.canonical_key}</td>
+                <td className="px-3 py-1.5 font-mono text-body" title={moTaMaGoc(r)}>
+                  {r.canonical_key}
+                </td>
                 <td className="px-3 py-1.5">
                   <span className={`badge ${SEVERITY_BADGE[r.severity]}`}>{r.severity}</span>
                 </td>

@@ -16,7 +16,8 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
 import {
   fetchLuoiPhanBo,
@@ -25,6 +26,7 @@ import {
   type CotHangMuc,
   type DongPhanBo,
   type OGuiLen,
+  type KetQuaLuuPhanBo,
 } from '@/lib/api';
 
 // ─── Kích thước cột ghim ─────────────────────────────────────────────────────
@@ -35,6 +37,28 @@ const W_MA = 156;
 const W_O = 132;
 
 const BUOC_DONG = 100; // vẽ dần từng 100 dòng, tránh dựng 500 dòng × 14 ô cùng lúc
+
+/**
+ * Ba câu báo lỗi khi lưu lưới: câu chung, danh sách vật tư vượt trần, ô sai
+ * định dạng. Dùng chung cho cả nhánh máy chủ trả `error` lẫn nhánh ném lỗi.
+ */
+function hienChiTietLoiLuu(r: KetQuaLuuPhanBo): void {
+  if (r.error) toast.error(r.error, { duration: 6000 });
+  if (r.vuot?.length) {
+    toast.error(
+      r.vuot
+        .slice(0, 3)
+        .map((v) => `${v.itemCode}: ${v.tongPhanBo} > ${v.reqQty} ${v.uom}`)
+        .join(' · '),
+      { duration: 8000 }
+    );
+  }
+  if (r.loi?.length) {
+    toast.error(r.loi.slice(0, 3).map((l) => `Ô ${l.o}: ${l.ly_do}`).join(' · '), {
+      duration: 8000,
+    });
+  }
+}
 
 interface DuAn {
   id: string;
@@ -102,12 +126,18 @@ function tinhTienDo(
 }
 
 export default function TrangPhanBoCheTao() {
+  // Dự án đang chọn ở thanh menu — dùng để mồi ô chọn dự án của màn này.
+  const { project: duAnMenu } = useWorkspace();
   const [duAns, setDuAns] = useState<DuAn[]>([]);
   const [duAnId, setDuAnId] = useState('');
   const [hangMucs, setHangMucs] = useState<CotHangMuc[]>([]);
   const [dongs, setDongs] = useState<DongPhanBo[]>([]);
   const [dangTai, setDangTai] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
+  // Chỉ gán trong catch của hai lượt NẠP (danh sách dự án, lưới phân bổ).
+  // TUYỆT ĐỐI không gán từ catch của luu() — ghi hỏng thì toast là đủ, không
+  // được xoá trắng lưới đang có dữ liệu.
+  const [loi, setLoi] = useState<string | null>(null);
 
   const [sua, setSua] = useState<Map<string, OSua>>(new Map());
   const [dangChonO, setDangChonO] = useState<{ dong: DongPhanBo; cot: CotHangMuc } | null>(null);
@@ -131,27 +161,52 @@ export default function TrangPhanBoCheTao() {
   const duAnDangChon = useMemo(() => duAns.find((d) => d.id === duAnId), [duAns, duAnId]);
 
   // ── Nạp danh sách dự án ──
+  /* 26/08/2026 — giữ dự án của thanh menu bằng ref, KHÔNG đưa vào mảng phụ thuộc.
+     Để duAnMenu trong deps thì napDuAn đổi định danh mỗi lần anh đổi dự án ở menu,
+     kéo useEffect([napDuAn]) chạy lại và gọi lại /api/v1/projects không cần thiết.
+     Mồi chỉ có nghĩa ở LƯỢT NẠP ĐẦU nên đọc qua ref là đủ. */
+  const duAnMenuRef = useRef(duAnMenu);
   useEffect(() => {
-    (async () => {
-      try {
-        const r = await fetchProjects();
-        const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
-        setDuAns(ds);
-        if (ds.length) setDuAnId((cu) => cu || ds[0].id);
-      } catch {
-        toast.error('Không nạp được danh sách dự án');
+    duAnMenuRef.current = duAnMenu;
+  }, [duAnMenu]);
+
+  const napDuAn = useCallback(async () => {
+    setLoi(null);
+    try {
+      const r = await fetchProjects();
+      const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
+      setDuAns(ds);
+      // 26/08/2026 — mồi theo dự án đang chọn ở thanh menu trước. Chỉ khi thanh
+      // menu để "Tất cả dự án" (hoặc dự án đó không có trong danh sách này) mới
+      // rơi về dự án đầu bảng.
+      if (ds.length) {
+        const menu = duAnMenuRef.current;
+      const theoMenu = menu ? ds.find((d) => d.id === menu.id)?.id : undefined;
+        setDuAnId((cu) => cu || theoMenu || ds[0].id);
       }
-    })();
+    } catch (e) {
+      toast.error('Không nạp được danh sách dự án');
+      setLoi(
+        `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/projects`
+      );
+    }
+    // duAnMenu đọc qua duAnMenuRef nên KHÔNG cần nằm ở đây — xem chú thích trên.
   }, []);
+
+  useEffect(() => {
+    void napDuAn();
+  }, [napDuAn]);
 
   // ── Nạp lưới ──
   const napLuoi = useCallback(async (pid: string) => {
     if (!pid) return;
     setDangTai(true);
+    setLoi(null);
     try {
       const r = await fetchLuoiPhanBo(pid);
       if (r.error) {
         toast.error(r.error);
+        setLoi(`${r.error} — /api/v1/projects/${pid}/fab-allocations`);
         setHangMucs([]);
         setDongs([]);
         return;
@@ -170,8 +225,11 @@ export default function TrangPhanBoCheTao() {
           ),
         }))
       );
-    } catch {
+    } catch (e) {
       toast.error('Không nạp được lưới phân bổ');
+      setLoi(
+        `${e instanceof Error ? e.message : 'Máy chủ không phản hồi'} — /api/v1/projects/${pid}/fab-allocations`
+      );
       setHangMucs([]);
       setDongs([]);
     } finally {
@@ -350,21 +408,7 @@ export default function TrangPhanBoCheTao() {
     try {
       const r = await luuLuoiPhanBo(duAnId, cells);
       if (r.error) {
-        toast.error(r.error, { duration: 6000 });
-        if (r.vuot?.length) {
-          toast.error(
-            r.vuot
-              .slice(0, 3)
-              .map((v) => `${v.itemCode}: ${v.tongPhanBo} > ${v.reqQty} ${v.uom}`)
-              .join(' · '),
-            { duration: 8000 }
-          );
-        }
-        if (r.loi?.length) {
-          toast.error(r.loi.slice(0, 3).map((l) => `Ô ${l.o}: ${l.ly_do}`).join(' · '), {
-            duration: 8000,
-          });
-        }
+        hienChiTietLoiLuu(r);
         return;
       }
       toast.success(r.message ?? 'Đã lưu');
@@ -376,14 +420,26 @@ export default function TrangPhanBoCheTao() {
       }
       setSua(new Map());
       await napLuoi(duAnId);
-    } catch {
-      toast.error('Không lưu được — kiểm tra kết nối rồi thử lại');
+    } catch (e) {
+      // Máy chủ trả 4xx thì apiRequest đã gắn sẵn thân lỗi vào `body` — đọc ra để
+      // báo đúng vật tư vượt trần / ô sai định dạng, thay vì nuốt hết thành một
+      // câu "mất kết nối" chung chung.
+      const than = (e as { body?: KetQuaLuuPhanBo }).body;
+      if (than && (than.error || than.vuot?.length || than.loi?.length)) {
+        hienChiTietLoiLuu(than);
+      } else {
+        toast.error('Không lưu được — kiểm tra kết nối rồi thử lại');
+      }
     } finally {
       setDangLuu(false);
     }
   };
 
   const boSua = () => {
+    // 26/08/2026 — nút này huỷ dữ liệu người dùng vừa gõ, không có đường lùi. Chính
+    // trang này đã coi bản nháp là quý: đổi dự án thì hỏi lại, rời trang thì chặn bằng
+    // beforeunload. Bấm nhầm ở đây mà không hỏi là mất công gõ hàng chục ô.
+    if (sua.size > 0 && !window.confirm(`Bỏ ${sua.size} ô chưa lưu? Không lấy lại được.`)) return;
     setSua(new Map());
     setDangChonO(null);
     toast('Đã bỏ các thay đổi chưa lưu');
@@ -410,123 +466,106 @@ export default function TrangPhanBoCheTao() {
   const TH = 'px-2 py-2 text-left font-medium text-slate-500 bg-slate-50 border-b border-slate-200';
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      <Toaster position="top-right" />
-      <Sidebar />
-
-      <main className="flex-1 ml-64 flex flex-col min-w-0">
-        {/* ── Đầu trang — đứng yên ── */}
-        <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0">
-          <div className="flex items-center gap-2 text-caption text-slate-400 mb-1">
-            <span>Bước 1</span>
-            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span>1a. Yêu cầu mua (PR)</span>
-            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span className="font-medium text-slate-600">Phân bổ chế tạo</span>
+    <AppShell
+      eyebrow="Yêu cầu mua (PR)"
+      title="Phân Bổ Chế Tạo"
+      subtitle={
+        <>
+          Chia vật tư trong yêu cầu mua theo hạng mục chế tạo của dự án. Mỗi ô ghi{' '}
+          <b>số lượng</b>, <b>khối lượng</b> và <b>ngày cần vật tư tại công trường</b> — mốc ngày
+          này là căn cứ đo tiến độ.
+        </>
+      }
+      variant="fill"
+      error={dongs.length === 0 ? loi : null}
+      onRetry={() => (duAnId ? void napLuoi(duAnId) : void napDuAn())}
+      actions={
+        <>
+          <select
+            value={duAnId}
+            aria-label="Chọn dự án"
+            onChange={(e) => {
+              if (sua.size > 0 && !window.confirm('Còn thay đổi chưa lưu. Đổi dự án sẽ bỏ hết. Tiếp tục?')) return;
+              setDuAnId(e.target.value);
+            }}
+            className="select w-72"
+          >
+            {duAns.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.code} — {d.name}
+              </option>
+            ))}
+          </select>
+          {sua.size > 0 && (
+            <button onClick={boSua} disabled={dangLuu} className="btn btn-secondary">
+              Bỏ thay đổi
+            </button>
+          )}
+          <button onClick={luu} disabled={sua.size === 0 || dangLuu} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[16px]">
+              {dangLuu ? 'progress_activity' : 'save'}
+            </span>
+            {dangLuu ? 'Đang lưu…' : sua.size > 0 ? `Lưu ${sua.size} ô` : 'Lưu'}
+          </button>
+        </>
+      }
+      toolbar={
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="relative">
+            <span className="material-symbols-outlined text-[16px] absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)] pointer-events-none">
+              search
+            </span>
+            <input
+              value={tim}
+              onChange={(e) => setTim(e.target.value)}
+              aria-label="Tìm vật tư"
+              placeholder="Tìm mã vật tư, quy cách, số phiếu…"
+              className="input w-72 pl-9"
+            />
           </div>
-
-          <div className="flex items-end justify-between gap-6 flex-wrap">
-            <div>
-              <h1 className="text-h1">Phân Bổ Chế Tạo</h1>
-              <p className="text-caption text-slate-500 mt-1 max-w-2xl">
-                Chia vật tư trong yêu cầu mua theo hạng mục chế tạo của dự án. Mỗi ô ghi{' '}
-                <b>số lượng</b>, <b>khối lượng</b> và <b>ngày cần vật tư tại công trường</b> —
-                mốc ngày này là căn cứ đo tiến độ.
-              </p>
-            </div>
-
-            <div className="flex items-end gap-3 flex-wrap">
-              <label className="text-caption text-slate-500">
-                Dự án
-                <select
-                  value={duAnId}
-                  onChange={(e) => {
-                    if (sua.size > 0 && !window.confirm('Còn thay đổi chưa lưu. Đổi dự án sẽ bỏ hết. Tiếp tục?')) return;
-                    setDuAnId(e.target.value);
-                  }}
-                  className="mt-1 block w-72 rounded-lg border border-slate-300 px-3 py-2 text-body bg-white"
-                >
-                  {duAns.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.code} — {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {sua.size > 0 && (
-                <button
-                  onClick={boSua}
-                  disabled={dangLuu}
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-slate-500 transition-colors disabled:opacity-50"
-                >
-                  Bỏ thay đổi
-                </button>
-              )}
+          <div className="flex gap-1">
+            {([
+              ['tat_ca', 'Tất cả'],
+              ['chua', 'Chưa phân bổ'],
+              ['roi', 'Đã phân bổ'],
+            ] as const).map(([k, nhan]) => (
               <button
-                onClick={luu}
-                disabled={sua.size === 0 || dangLuu}
-                className="px-4 py-2 rounded-lg bg-[#1B365D] text-white text-body hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                key={k}
+                aria-pressed={locTrangThai === k}
+                onClick={() => setLocTrangThai(k)}
+                className="chip"
               >
-                <span className="material-symbols-outlined text-[16px] align-middle mr-1">
-                  {dangLuu ? 'progress_activity' : 'save'}
-                </span>
-                {dangLuu ? 'Đang lưu…' : sua.size > 0 ? `Lưu ${sua.size} ô` : 'Lưu'}
+                {nhan}
               </button>
-            </div>
+            ))}
           </div>
 
-          {/* Thanh lọc + số liệu */}
-          <div className="flex items-center gap-3 flex-wrap mt-4">
-            <div className="relative">
-              <span className="material-symbols-outlined text-[16px] absolute left-2 top-1/2 -translate-y-1/2 text-slate-400">
-                search
+          <div className="flex items-center gap-4 text-caption text-[var(--color-muted)] ml-auto">
+            <span>
+              <b className="text-[var(--color-on-surface)] tabular-nums">{dongLoc.length}</b>
+              {dongLoc.length !== dongs.length && <span>/{dongs.length}</span>} vật tư
+            </span>
+            <span>
+              <b className="text-[var(--color-on-surface)] tabular-nums">{hangMucs.length}</b> hạng mục
+            </span>
+            <span>
+              <b className="text-[var(--color-on-surface)] tabular-nums">{thongKe.soODaPhanBo}</b> ô đã phân bổ
+            </span>
+            {thongKe.soQuaHan > 0 && (
+              <span className="text-[var(--color-danger)] font-semibold">
+                {thongKe.soQuaHan} vật tư quá hạn
               </span>
-              <input
-                value={tim}
-                onChange={(e) => setTim(e.target.value)}
-                placeholder="Tìm mã vật tư, quy cách, số phiếu…"
-                className="w-72 rounded-lg border border-slate-300 pl-8 pr-3 py-1.5 text-caption"
-              />
-            </div>
-            <div className="flex rounded-lg border border-slate-300 overflow-hidden text-caption">
-              {([
-                ['tat_ca', 'Tất cả'],
-                ['chua', 'Chưa phân bổ'],
-                ['roi', 'Đã phân bổ'],
-              ] as const).map(([k, nhan]) => (
-                <button
-                  key={k}
-                  onClick={() => setLocTrangThai(k)}
-                  className={`px-3 py-1.5 transition-colors ${
-                    locTrangThai === k ? 'bg-[#1B365D] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  {nhan}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-4 text-caption text-slate-500 ml-auto">
-              <span>
-                <b className="text-slate-700">{dongLoc.length}</b>
-                {dongLoc.length !== dongs.length && <span className="text-slate-400">/{dongs.length}</span>} vật tư
+            )}
+            {thongKe.soDongVuot > 0 && (
+              <span className="text-[var(--color-danger)] font-semibold">
+                {thongKe.soDongVuot} vật tư vượt trần
               </span>
-              <span>
-                <b className="text-slate-700">{hangMucs.length}</b> hạng mục
-              </span>
-              <span>
-                <b className="text-slate-700">{thongKe.soODaPhanBo}</b> ô đã phân bổ
-              </span>
-              {thongKe.soQuaHan > 0 && (
-                <span className="text-red-600 font-semibold">{thongKe.soQuaHan} vật tư quá hạn</span>
-              )}
-              {thongKe.soDongVuot > 0 && (
-                <span className="text-red-600 font-semibold">{thongKe.soDongVuot} vật tư vượt trần</span>
-              )}
-            </div>
+            )}
           </div>
         </div>
+      }
+    >
+      <Toaster position="top-right" />
 
         {/* ── Lưới ── */}
         {dangTai ? (
@@ -579,6 +618,7 @@ export default function TrangPhanBoCheTao() {
                     Mã vật tư
                   </th>
                   <th className={TH} style={{ minWidth: 150 }}>Quy cách</th>
+                  <th className={TH} style={{ minWidth: 78 }}>Mác</th>
                   <th className={TH} style={{ minWidth: 54 }}>ĐVT</th>
                   <th className={`${TH} text-right`} style={{ minWidth: 78 }}>SL yêu cầu</th>
                   <th className={`${TH} text-right`} style={{ minWidth: 82 }}>Đã phân bổ</th>
@@ -613,7 +653,7 @@ export default function TrangPhanBoCheTao() {
                       >
                         <span className="font-mono">{d.docNo ?? d.prRef}</span>
                         {d.revNo != null && d.revNo > 0 && (
-                          <span className="ml-1 text-[10px] px-1 rounded bg-amber-100 text-amber-700 font-semibold">
+                          <span className="ml-1 text-[11px] px-1 rounded bg-amber-100 text-amber-700 font-semibold">
                             R{d.revNo}
                           </span>
                         )}
@@ -628,6 +668,9 @@ export default function TrangPhanBoCheTao() {
                       </td>
                       <td className="px-2 py-1.5 text-slate-600 truncate" style={{ maxWidth: 150 }} title={d.profile ?? ''}>
                         {d.profile || '—'}
+                      </td>
+                      <td className="px-2 py-1.5 text-slate-600 truncate" style={{ maxWidth: 78 }} title={d.grade ?? ''}>
+                        {d.grade || '—'}
                       </td>
                       <td className="px-2 py-1.5 text-slate-500">{d.uom}</td>
                       <td className="px-2 py-1.5 text-right tabular-nums text-slate-700">
@@ -657,6 +700,23 @@ export default function TrangPhanBoCheTao() {
                           <td
                             key={c.id}
                             onClick={() => moO(d, c)}
+                            // 26/08/2026 — <td> có onClick là lối vào DUY NHẤT để nhập
+                            // phân bổ, mà trước đây chỉ bấm được bằng chuột: đi bằng Tab
+                            // hay trình đọc màn hình thì cả lưới im lặng. Ba ô nhập trong
+                            // khay đã có Enter/Escape nên chỉ thiếu đúng bước mở ô này.
+                            /* 26/08/2026 (sửa lần 2) — KHÔNG đặt role="button" lên <td>.
+                               Làm vậy là xoá vai trò ô bảng của nó: trình đọc màn hình mất
+                               liên hệ hàng/cột, không đọc được "vật tư X, hạng mục Y" nữa —
+                               đúng thông tin cần nhất trong một lưới giao nhau. Giữ <td> là
+                               ô bảng, chỉ cho nó nhận phím. */
+                            tabIndex={0}
+                            aria-label={`Phân bổ ${d.itemCode} cho hạng mục ${c.code}`}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                moO(d, c);
+                              }
+                            }}
                             className={`px-2 py-1 cursor-pointer align-top border-l border-slate-100 ${
                               dangMo ? 'ring-2 ring-inset ring-[#1B365D] bg-blue-50' : banNhap ? 'bg-amber-50' : ''
                             }`}
@@ -710,7 +770,7 @@ export default function TrangPhanBoCheTao() {
 
               <tfoot>
                 <tr>
-                  <td colSpan={8 + hangMucs.length} className="px-3 py-2 text-slate-400 bg-slate-50 border-t border-slate-200">
+                  <td colSpan={9 + hangMucs.length} className="px-3 py-2 text-slate-400 bg-slate-50 border-t border-slate-200">
                     <span className="sticky left-0 inline-block">
                       Đang hiện {dongHien.length} / {dongLoc.length} vật tư
                       {soDongHien < dongLoc.length && ' — cuộn xuống để xem tiếp'}
@@ -809,7 +869,7 @@ export default function TrangPhanBoCheTao() {
             </div>
           </div>
         )}
-      </main>
-    </div>
+      
+    </AppShell>
   );
 }

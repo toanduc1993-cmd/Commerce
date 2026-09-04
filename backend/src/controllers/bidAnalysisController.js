@@ -249,7 +249,10 @@ async function listBidAnalyses(req, res, next) {
 
     const bids = await prisma.bidAnalysis.findMany({
       where,
-      orderBy: { bidDate: 'desc' },
+      // 22/08: bidDate NULL ở 211/251 đợt, mà Postgres mặc định DESC là NULLS FIRST nên
+      // 211 hàng rỗng bị đẩy lên đầu theo thứ tự KHÔNG ổn định — đợt đầu tiên CÓ ngày
+      // nằm tận hàng 212/251. Đẩy NULL xuống cuối và thêm tiêu chí phụ cho ổn định.
+      orderBy: [{ bidDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'asc' }],
       include: {
         project: { select: { code: true, name: true } },
         vendors: { select: { id: true, vendorName: true, isWinner: true, totalQuote: true, currency: true } },
@@ -257,7 +260,53 @@ async function listBidAnalyses(req, res, next) {
       },
     });
 
-    res.json({ success: true, data: bids, total: bids.length });
+    // ── Ba con số để giao diện chia rổ và lọc, gộp trong 2 truy vấn (không N+1) ──
+    // soNccCoGia   : đếm NCC THẬT SỰ có giá. Đếm bằng vendors.length là nói dối:
+    //                153 đợt có tên NCC mà 0 bản ghi báo giá nào.
+    // soDongDaGan  : để tách rổ "đang gán dở" khỏi "đã gán xong".
+    // nhomVatTuTroi: nhóm vật tư chiếm nhiều dòng nhất trong đợt, cho bộ lọc theo nhóm.
+    //                Suy bằng groupCodeOf — CÙNG một nguồn với chế độ PER_GROUP,
+    //                không tự định nghĩa khoá riêng ở đây.
+    const ids = bids.map((b) => b.id);
+    const [offers, items] = ids.length
+      ? await Promise.all([
+          prisma.$queryRaw`
+            SELECT i."bidId" AS bid, count(DISTINCT o."vendorId")::int AS n
+            FROM "BidQuoteOffer" o JOIN "BidQuoteItem" i ON i.id = o."itemId"
+            WHERE i."bidId" = ANY(${ids}) AND coalesce(o.scope,'') <> 'X'
+              AND o."unitPrice" IS NOT NULL AND o."unitPrice" > 0
+            GROUP BY 1`,
+          prisma.bidQuoteItem.findMany({
+            where: { bidId: { in: ids } },
+            select: { bidId: true, itemCode: true, grade: true, selectedVendorName: true },
+          }),
+        ])
+      : [[], []];
+
+    const nccCoGia = new Map(offers.map((r) => [r.bid, r.n]));
+    const theoDot = new Map();
+    for (const it of items) {
+      let g = theoDot.get(it.bidId);
+      if (!g) { g = { gan: 0, nhom: new Map() }; theoDot.set(it.bidId, g); }
+      if (it.selectedVendorName && it.selectedVendorName.trim()) g.gan += 1;
+      const ma = groupCodeOf(it);
+      g.nhom.set(ma, (g.nhom.get(ma) || 0) + 1);
+    }
+
+    const data = bids.map((b) => {
+      const g = theoDot.get(b.id);
+      let troi = null;
+      if (g) for (const [ma, n] of g.nhom) if (!troi || n > troi[1]) troi = [ma, n];
+      return {
+        ...b,
+        soNccCoGia: nccCoGia.get(b.id) || 0,
+        soDongDaGan: g ? g.gan : 0,
+        nhomVatTuTroi: troi ? troi[0] : null,
+        nhomVatTuTroiLabel: troi ? groupLabel(troi[0]) : null,
+      };
+    });
+
+    res.json({ success: true, data, total: data.length });
   } catch (error) {
     next(error);
   }
@@ -1634,6 +1683,16 @@ async function createPoFromBid(req, res, next) {
     // Trước đây dùng `offer?.unitPrice || it.estimateUnitPrice` — toán tử || coi 0 là rỗng
     // nên âm thầm lấy ĐƠN GIÁ DỰ TOÁN ghi lên đơn hàng như thể NCC đã báo giá đó.
     // Trong kho hiện có 286 báo giá đơn giá 0 (phần lớn scope='X' = NCC không chào mục đó).
+    // So cơ sở tính giá với đơn vị của số lượng. Chuẩn hoá nhẹ vì dữ liệu ghi lẫn hoa/thường
+    // và cả 'Pcs' lẫn 'PSC'. Thiếu MỘT trong hai vế cũng coi là KHÔNG khớp — chỗ này thà
+    // chặn nhầm còn hơn cho lọt một đơn hàng sai số tiền.
+    const chuanDonVi = (u) => String(u ?? '').trim().toUpperCase().replace(/^PCS$/, 'PSC');
+    const cungDonVi = (coSoGia, donViSoLuong) => {
+      const a = chuanDonVi(coSoGia);
+      const b = chuanDonVi(donViSoLuong);
+      return a !== '' && b !== '' && a === b;
+    };
+
     const dongLoi = [];
     for (const it of itemsWithVendor) {
       const offer = offerMap.get(offerKey(it.id, it.selectedVendorName));
@@ -1651,6 +1710,27 @@ async function createPoFromBid(req, res, next) {
           itemName: it.itemName,
           vendorName: it.selectedVendorName,
           lyDo: `Đơn giá = 0${offer.scope && offer.scope !== 'V' ? ` (phạm vi "${offer.scope}" — NCC không chào)` : ''}`,
+        });
+      } else if (!(offer.totalPrice > 0) && !cungDonVi(offer.priceBasis, it.uom)) {
+        // ─── P0-5 (02/09/2026): CẤM tự nhân khi đơn giá tính theo đơn vị KHÁC số lượng ───
+        // Báo giá không có thành tiền thì bên dưới tính `unitPrice * qty`. Phép nhân đó chỉ
+        // đúng khi đơn giá và số lượng CÙNG một đơn vị. Đo trên dữ liệu đang có: 75 dòng ghi
+        // priceBasis='KG' nhưng uom='m'/'m2' — thép báo giá theo KG, số lượng đếm theo MÉT.
+        // Nhân thẳng ra số THIẾU 10-15 lần: I95-VDK-004 thép hình C 8.130 m × 14.273 đ/kg
+        // = 116 triệu, trong khi 8.130 m thép đó nặng ~114 tấn, giá trị thật ~1,62 tỷ.
+        // Đơn hàng THIẾU tiền nguy hơn đơn hàng thừa: nó lọt qua mọi ngưỡng duyệt rồi mới
+        // vỡ ra ở khâu thanh toán. Thiếu priceBasis cũng chặn — không biết đơn giá tính
+        // theo gì thì không được đoán.
+        dongLoi.push({
+          itemCode: it.itemCode,
+          itemName: it.itemName,
+          vendorName: it.selectedVendorName,
+          lyDo: offer.priceBasis
+            ? `Báo giá không có thành tiền, mà đơn giá tính theo "${offer.priceBasis}" còn `
+              + `số lượng ghi theo "${it.uom || '(trống)'}" — không suy ra thành tiền được. `
+              + `Nhập thành tiền của NCC, hoặc nhập số lượng theo ${offer.priceBasis}.`
+            : `Báo giá không có thành tiền và không ghi đơn giá tính theo đơn vị nào `
+              + `(số lượng đang theo "${it.uom || '(trống)'}") — không suy ra thành tiền được.`,
         });
       }
     }

@@ -168,6 +168,13 @@ async function listPOs(req, res, next) {
           select: {
             id: true,
             prId: true,
+            // 20/08: dự án phải lấy THẲNG từ bid.project. Đường vòng qua bid.pr.project
+            // luôn rỗng vì prId NULL ở 251/251 đợt, nên bộ lọc projectCode bên dưới
+            // trả 0 dòng cho mọi PO. bid.projectId có dữ liệu ở 236/251 đợt.
+            bidCode: true,
+            legacyBidCode: true,
+            subject: true,
+            project: { select: { id: true, code: true, name: true } },
             pr: {
               select: {
                 id: true,
@@ -193,6 +200,15 @@ async function listPOs(req, res, next) {
             deliveredQty: true,
             deliveredWeight: true,
             status: true,
+            // 20/08: thiếu mấy cột này thì màn đơn hàng không nói được nó mua CÁI GÌ.
+            // ContractDetail không có itemCode/itemName — danh tính vật tư nằm ở
+            // actualProfile/actualGrade/notes (prDetailId hiện NULL với dòng sinh từ PO).
+            actualProfile: true,
+            actualGrade: true,
+            notes: true,
+            projectCode: true,
+            currency: true,
+            arrivedDate: true,
           },
         },
         grns: {
@@ -207,8 +223,9 @@ async function listPOs(req, res, next) {
     });
 
     // Filter theo projectCode nếu có
+    // Ưu tiên bid.project (có ở 236/251 đợt); pr.project chỉ là đường lui cho dữ liệu cũ.
     const filtered = projectCode
-      ? pos.filter((po) => po.bid?.pr?.project?.code === projectCode)
+      ? pos.filter((po) => (po.bid?.project?.code || po.bid?.pr?.project?.code) === projectCode)
       : pos;
 
     res.json({ success: true, data: filtered, total: filtered.length });
@@ -281,6 +298,61 @@ async function listInventory(req, res, next) {
  * GET /api/v1/material-catalog
  * Danh mục master vật tư (aggregate từ PrDetail — distinct itemCode)
  */
+/**
+ * GET /api/v1/material-groups — bảy nhóm vật tư, kèm số dòng PR đang thuộc mỗi nhóm.
+ *
+ * 26/08/2026 — trước đây màn hình tự dựng danh sách nhóm từ chính dữ liệu đang bày,
+ * nên nhóm nào chưa có dòng nào thì biến mất khỏi bộ lọc. Anh Hưng chốt: khai đủ bảy
+ * nhóm và HIỆN HẾT cả bảy, kể cả nhóm đang 0 dòng — để nhìn là biết phần mềm phân
+ * theo những nhóm nào, không phải đoán từ dữ liệu hôm nay có gì.
+ *
+ * `letter` là chữ cái mà PR dự án 090 dùng ở hàng phân đoạn (A/B/C). Nhóm nào 090
+ * chưa dùng thì để trống — trống nghĩa là "PR chưa có phân đoạn đó", không phải lỗi.
+ */
+async function listMaterialGroups(req, res, next) {
+  try {
+    const { projectCode } = req.query;
+    const groups = await prisma.materialGroup.findMany({
+      orderBy: { sortOrder: 'asc' },
+      include: { subGroups: { orderBy: { sortOrder: 'asc' } } },
+    });
+
+    const where = {};
+    if (projectCode) where.pr = { project: { code: projectCode } };
+    const dem = await prisma.prDetail.groupBy({
+      by: ['materialGroupCode'],
+      where,
+      _count: { id: true },
+    });
+    const demCon = await prisma.prDetail.groupBy({
+      by: ['materialSubGroupCode'],
+      where,
+      _count: { id: true },
+    });
+    const mDem = new Map(dem.map((g) => [g.materialGroupCode, g._count.id]));
+    const mCon = new Map(demCon.map((g) => [g.materialSubGroupCode, g._count.id]));
+
+    res.json({
+      success: true,
+      data: groups.map((g) => ({
+        code: g.code,
+        name: g.name,
+        nameEn: g.nameEn,
+        letter: g.letter,
+        sortOrder: g.sortOrder,
+        itemCount: mDem.get(g.code) || 0,
+        subGroups: (g.subGroups || []).map((s) => ({
+          code: s.code,
+          name: s.name,
+          itemCount: mCon.get(s.code) || 0,
+        })),
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function listMaterialCatalog(req, res, next) {
   try {
     const { groupCode, search } = req.query;
@@ -417,7 +489,11 @@ async function dashboardStats(req, res, next) {
           groupCode: g.materialGroupCode || 'OTHER',
           itemCount: g._count.id,
           requestedWeight: g._sum.reqWeight || 0,
-          purchasedWeight: g._sum.totalPurchasedWeight || 0,
+          // 26/08/2026 — trước đây đọc g._sum.totalPurchasedWeight, một trường KHÔNG
+          // có trong model PrDetail, nên luôn undefined và cột "KL cần mua" của bảng
+          // phân nhóm hiện 0T trong khi thẻ KPI ngay phía trên hiện 1.641,4T.
+          // Trường đúng là toBuyWeight, chính nó đã nằm sẵn trong _sum ở trên.
+          purchasedWeight: g._sum.toBuyWeight || 0,
         })),
       },
     });
@@ -427,6 +503,7 @@ async function dashboardStats(req, res, next) {
 }
 
 module.exports = {
+  listMaterialGroups,
   listProjects,
   listVendors,
   listPOs,

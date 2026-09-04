@@ -23,6 +23,8 @@ import Link from 'next/link';
 import type { PRDetail, ContractDetail, InspectionRecord } from '@/types/procurement';
 import { ColumnFilter } from '@/components/data-table';
 import type { UseTableFiltersResult } from '@/hooks/useTableFilters';
+import { congTheoTien } from '@/lib/format';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -40,6 +42,18 @@ const fmtMoney = (v?: number | null) => {
   return v.toLocaleString('vi-VN');
 };
 
+/**
+ * Tổng tiền chưa VAT của một nhóm hợp đồng, TÁCH THEO TỪNG LOẠI TIỀN.
+ * Không quy đổi, không giả định tỷ giá — mỗi loại tiền một con số riêng.
+ */
+const tomTatTienNhom = (nhan: string, arr: ContractDetail[]): string => {
+  const ds = congTheoTien(
+    arr.map((c) => ({ value: c.totalNoVAT, currency: c.currency }))
+  ).filter((x) => x.tong !== 0);
+  if (ds.length === 0) return '';
+  return `${nhan}: ${ds.map((x) => `${fmtMoney(x.tong)} ${x.loai}`).join(' · ')}`;
+};
+
 const getContracts = (pr: PRDetail): ContractDetail[] =>
   ((pr.contracts || []) as ContractDetail[]) ?? [];
 const getDOM = (pr: PRDetail) => getContracts(pr).filter((c) => c.contractType === 'DOMESTIC');
@@ -52,8 +66,6 @@ const sumQty = (arr: { contractQty?: number; deliveredQty?: number }[]) =>
   arr.reduce((s, c) => s + (c.deliveredQty || c.contractQty || 0), 0);
 const sumWeight = (arr: { contractWeight?: number; deliveredWeight?: number }[]) =>
   arr.reduce((s, c) => s + (c.deliveredWeight || c.contractWeight || 0), 0);
-const sumNoVAT = (arr: { totalNoVAT?: number }[]) =>
-  arr.reduce((s, c) => s + (c.totalNoVAT || 0), 0);
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 
@@ -78,9 +90,9 @@ const G = {
 };
 
 // Cell base classes
-const TD = 'border border-slate-300 text-right text-[9px] font-mono px-1 py-0.5 whitespace-nowrap';
-const TD_TEXT = 'border border-slate-300 text-left text-[9px] px-1 py-0.5';
-const TD_CENTER = 'border border-slate-300 text-center text-[9px] px-1 py-0.5';
+const TD = 'border border-slate-300 text-right text-[11px] font-mono px-1 py-0.5 whitespace-nowrap';
+const TD_TEXT = 'border border-slate-300 text-left text-[11px] px-1 py-0.5';
+const TD_CENTER = 'border border-slate-300 text-center text-[11px] px-1 py-0.5';
 const TD_DATE = 'border border-slate-300 text-center text-[8.5px] px-1 py-0.5';
 
 const TH = (color: string) =>
@@ -189,10 +201,36 @@ const ToggleBtn = React.memo(function ToggleBtn({ groupKey, isOpen, onToggle }: 
       className="inline-flex items-center justify-center ml-1 opacity-70 hover:opacity-100"
       title={isOpen ? 'Ẩn nhóm cột' : 'Hiện nhóm cột'}
     >
-      <span className="material-symbols-outlined text-[10px] leading-none">
+      <span className="material-symbols-outlined text-[11px] leading-none">
         {isOpen ? 'chevron_left' : 'chevron_right'}
       </span>
     </button>
+  );
+});
+
+// 26/08/2026 — ô tiêu đề của một nhóm cột ĐANG THU GỌN.
+// Trước đây 12 chỗ đều viết tay `<th className={TH_COLLAPSED} onClick={…}>` — <th>
+// gắn onClick thì không có tabIndex, bàn phím không tới được. Hậu quả: nút thu gọn
+// (ToggleBtn) là <button> thật nên đóng nhóm cột được bằng bàn phím, mà MỞ LẠI thì
+// chỉ chuột mới làm được — người dùng bàn phím tự nhốt mình. Nay bên trong <th> là
+// một <button> thật: Tab tới được, Enter/Space mở lại được, không phải tự dựng
+// onKeyDown.
+interface ThThuGonProps { groupKey: ColGroupKey; nhan: string; onToggle: (k: ColGroupKey) => void; }
+const ThThuGon = React.memo(function ThThuGon({ groupKey, nhan, onToggle }: ThThuGonProps) {
+  return (
+    <th colSpan={1} className={TH_COLLAPSED}>
+      <button
+        type="button"
+        onClick={() => onToggle(groupKey)}
+        title={nhan}
+        aria-label={nhan}
+        className="w-full h-full inline-flex items-center justify-center"
+      >
+        <span className="material-symbols-outlined text-[11px] leading-none text-slate-500">
+          chevron_right
+        </span>
+      </button>
+    </th>
   );
 });
 
@@ -220,6 +258,10 @@ interface MasterTrackingTableProps {
 
 export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrackingTableProps) {
   // ── Column group visibility state — initializer fn để đảm bảo default collapsed mỗi mount ──
+  // 26/08/2026 — bộ soi hàng/cột/ô. Bảng này 57 cột, phải kéo ngang 2.821px: dò một
+  // dòng từ trái sang phải là lạc. Bản DOM (không qua state React) vì 300 dòng × 57 cột
+  // ≈ 17.000 ô, dựng lại chừng ấy ô mỗi lần rê chuột là treo.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
   const [colGroupVis, setColGroupVis] = useState<typeof defaultColGroupVis>(() => ({ ...defaultColGroupVis }));
 
   // stable callback — không recreate mỗi render
@@ -280,7 +322,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
     return (
       <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-2">
         <span className="material-symbols-outlined text-[48px] opacity-30">inventory_2</span>
-        <div className="text-sm">Chưa có dữ liệu — upload PR để bắt đầu</div>
+        <div className="text-sm">Chưa có dữ liệu — tải PR lên để bắt đầu</div>
       </div>
     );
   }
@@ -289,7 +331,12 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
     <div className="flex flex-col h-full">
       {/* Table area — scroll horizontal + vertical */}
       <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-auto min-h-0">
-        <table className="border-collapse text-[9px]" style={{ minWidth: 'max-content' }}>
+        <table
+          ref={gtSoi}
+          data-soi={maSoi}
+          className={`border-collapse text-[11px] bang-ghim ${lopSoi}`}
+          style={{ minWidth: 'max-content' }}
+        >
           <thead className="sticky top-0 z-30">
             {/* ═══ ROW 1: Group headers ═══ */}
             <tr>
@@ -375,16 +422,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('netQty')}
-                  title="Hiện nhóm Net Quantity"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="netQty" nhan="Hiện nhóm Net Quantity" onToggle={toggleGroup} />
               )}
 
               {/* ── REV — đợt 2 tách module, 15/08/2026 ──────────────────────────
@@ -412,16 +450,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('totalOrdered')}
-                  title="Hiện nhóm Total Ordered"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="totalOrdered" nhan="Hiện nhóm Total Ordered" onToggle={toggleGroup} />
               )}
 
               {/* Remarks — rowSpan=2, không thuộc group nào */}
@@ -443,16 +472,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('remain')}
-                  title="Hiện nhóm Remain Stock"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="remain" nhan="Hiện nhóm Remain Stock" onToggle={toggleGroup} />
               )}
 
               {/* ── KL phải mua ── */}
@@ -466,16 +486,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('toBuy')}
-                  title="Hiện nhóm KL phải mua"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="toBuy" nhan="Hiện nhóm KL phải mua" onToggle={toggleGroup} />
               )}
 
               {/* Material Available Date — rowSpan=2, không thuộc group nào */}
@@ -497,16 +508,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('domContract')}
-                  title="Hiện nhóm DOM Contract"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="domContract" nhan="Hiện nhóm DOM Contract" onToggle={toggleGroup} />
               )}
 
               {/* ── DOM purchased ── */}
@@ -520,16 +522,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('domPurchased')}
-                  title="Hiện nhóm Đã mua trong nước"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="domPurchased" nhan="Hiện nhóm Đã mua trong nước" onToggle={toggleGroup} />
               )}
 
               {/* ── DOM QC ── */}
@@ -543,16 +536,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('domQC')}
-                  title="Hiện nhóm QC DOM"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="domQC" nhan="Hiện nhóm QC DOM" onToggle={toggleGroup} />
               )}
 
               {/* ── IMPORT contract ── */}
@@ -566,16 +550,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('impContract')}
-                  title="Hiện nhóm IMP Contract"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="impContract" nhan="Hiện nhóm IMP Contract" onToggle={toggleGroup} />
               )}
 
               {/* ── IMP purchased ── */}
@@ -589,16 +564,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('impPurchased')}
-                  title="Hiện nhóm Đã mua nhập khẩu"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="impPurchased" nhan="Hiện nhóm Đã mua nhập khẩu" onToggle={toggleGroup} />
               )}
 
               {/* ── IMP QC ── */}
@@ -612,16 +578,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('impQC')}
-                  title="Hiện nhóm QC IMP"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="impQC" nhan="Hiện nhóm QC IMP" onToggle={toggleGroup} />
               )}
 
               {/* ── Total Bought ── */}
@@ -635,16 +592,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('totalBought')}
-                  title="Hiện nhóm Tổng đã mua"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="totalBought" nhan="Hiện nhóm Tổng đã mua" onToggle={toggleGroup} />
               )}
 
               {/* ── Diff vs PR ── */}
@@ -658,17 +606,16 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
               ) : (
-                <th
-                  colSpan={1}
-                  className={TH_COLLAPSED}
-                  onClick={() => toggleGroup('diff')}
-                  title="Hiện nhóm So sánh vs PR"
-                >
-                  <span className="material-symbols-outlined text-[10px] leading-none text-slate-500">
-                    chevron_right
-                  </span>
-                </th>
+                <ThThuGon groupKey="diff" nhan="Hiện nhóm So sánh vs PR" onToggle={toggleGroup} />
               )}
+
+              {/* 26/08/2026 — Tình trạng hàng (statusFlag của PR): đứng ngay trước
+                  KQ Mua. Dữ liệu đã có sẵn trong PRDetail, không gọi thêm gì. */}
+              <th rowSpan={2} className={`${TH(G.evalEnd)} w-20 min-w-[80px]`}>
+                Tình trạng
+                <br />
+                hàng
+              </th>
 
               {/* Đánh giá cuối */}
               <th rowSpan={2} className={`${TH(G.evalEnd)} w-14 min-w-[56px]`}>
@@ -723,7 +670,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* Remain sub-headers */}
               {colGroupVis.remain ? (
                 <>
-                  <th className={TH2}>Report No</th>
+                  <th className={TH2}>Số biên bản</th>
                   <th className={TH2}>
                   <div className="flex items-center justify-center gap-0.5">
                     Q.Ty
@@ -737,7 +684,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   </div>
                 </th>
                   <th className={TH2}>Ngày ACC</th>
-                  <th className={TH2}>Remarks</th>
+                  <th className={TH2}>Ghi chú</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -788,11 +735,13 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     <ColF col="domSignDate" tableFilters={tableFilters} />
                   </div>
                 </th>
-                  <th className={TH2}>Handover Q.Ty</th>
-                  <th className={TH2}>Handover Weight</th>
+                  <th className={TH2}>SL bàn giao</th>
+                  <th className={TH2}>KL bàn giao</th>
                   <th className={TH2}>
                   <div className="flex items-center justify-center gap-0.5">
-                    Đơn giá NoVAT
+                    {/* 26/08/2026 — ghi rõ loại tiền, cho khớp lối ghi của khối
+                        nhập khẩu ("Đơn giá (USD)"). */}
+                    Đơn giá NoVAT (VND)
                     <ColF col="domUnitPrice" tableFilters={tableFilters} />
                   </div>
                 </th>
@@ -817,8 +766,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* DOM purchased sub-headers */}
               {colGroupVis.domPurchased ? (
                 <>
-                  <th className={TH2}>Q.Ty</th>
-                  <th className={TH2}>Weight</th>
+                  <th className={TH2}>SL</th>
+                  <th className={TH2}>KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -827,10 +776,10 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* DOM QC sub-headers */}
               {colGroupVis.domQC ? (
                 <>
-                  <th className={TH2}>Report No</th>
-                  <th className={TH2}>Insp Date</th>
-                  <th className={TH2}>KL Acc</th>
-                  <th className={TH2}>Result</th>
+                  <th className={TH2}>Số biên bản</th>
+                  <th className={TH2}>Ngày kiểm</th>
+                  <th className={TH2}>KL luỹ kế</th>
+                  <th className={TH2}>Kết quả</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -862,8 +811,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     <ColF col="impSignDate" tableFilters={tableFilters} />
                   </div>
                 </th>
-                  <th className={TH2}>Handover Q.Ty</th>
-                  <th className={TH2}>Handover Weight</th>
+                  <th className={TH2}>SL bàn giao</th>
+                  <th className={TH2}>KL bàn giao</th>
                   <th className={TH2}>
                   <div className="flex items-center justify-center gap-0.5">
                     Đơn giá (USD)
@@ -901,8 +850,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* IMP purchased sub-headers */}
               {colGroupVis.impPurchased ? (
                 <>
-                  <th className={TH2}>Q.Ty</th>
-                  <th className={TH2}>Weight</th>
+                  <th className={TH2}>SL</th>
+                  <th className={TH2}>KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -911,10 +860,10 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* IMP QC sub-headers */}
               {colGroupVis.impQC ? (
                 <>
-                  <th className={TH2}>Report No</th>
-                  <th className={TH2}>Insp Date</th>
-                  <th className={TH2}>KL Acc</th>
-                  <th className={TH2}>Result</th>
+                  <th className={TH2}>Số biên bản</th>
+                  <th className={TH2}>Ngày kiểm</th>
+                  <th className={TH2}>KL luỹ kế</th>
+                  <th className={TH2}>Kết quả</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -923,8 +872,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* Total Bought sub-headers */}
               {colGroupVis.totalBought ? (
                 <>
-                  <th className={TH2}>Q.Ty</th>
-                  <th className={TH2}>Weight</th>
+                  <th className={TH2}>SL</th>
+                  <th className={TH2}>KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -933,8 +882,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
               {/* Diff sub-headers */}
               {colGroupVis.diff ? (
                 <>
-                  <th className={TH2}>Diff Q.Ty</th>
-                  <th className={TH2}>Diff Weight</th>
+                  <th className={TH2}>Lệch SL</th>
+                  <th className={TH2}>Lệch KL</th>
                 </>
               ) : (
                 <th className={TH2_COLLAPSED} />
@@ -952,7 +901,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                   <tr>
                     <td
                       colSpan={100}
-                      className="bg-[#dbeafe] border border-slate-400 py-1 text-[10px] font-black text-[#1B365D]"
+                      className="bg-[#dbeafe] border border-slate-400 py-1 text-[11px] font-black text-[#1B365D]"
                     >
                       {/* 15/08/2026 — dính phải đặt ở LỚP CON, không phải ở ô.
                           Ô này rộng bằng cả bảng (4.009px) nên `sticky left-0` trên chính nó
@@ -960,7 +909,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           Cho lớp con dính thì nhãn đứng yên ở mép trái suốt lúc cuộn. */}
                       <div className="sticky left-0 inline-block px-3">
                         {code} — {groupName}
-                        <span className="ml-3 text-[9px] font-normal text-slate-500">
+                        <span className="ml-3 text-[11px] font-normal text-slate-500">
                           ({tong} mã vật tư)
                         </span>
                       </div>
@@ -976,10 +925,8 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     const domTotalQty = sumQty(dom);
                     const domTotalWt = sumWeight(dom);
                     const domTotalVAT = dom.reduce((s, c) => s + (c.totalWithVAT || 0), 0);
-                    const domTotalNoVAT = sumNoVAT(dom);
                     const impTotalQty = sumQty(imp);
                     const impTotalWt = sumWeight(imp);
-                    const impTotal = sumNoVAT(imp);
                     const grandQty = domTotalQty + impTotalQty;
                     const grandWt = domTotalWt + impTotalWt;
                     const diffQty = grandQty - (pr.reqQty || 0);
@@ -1009,7 +956,9 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                     void domTotalVAT;
 
                     return (
-                      <tr key={pr.id} className={`${rowBg} hover:bg-blue-50/30`}>
+                      // `data-d` chỉ đặt ở dòng DỮ LIỆU. Dòng nhóm và dòng tổng có ô
+                      // gộp nên số thứ tự ô lệch cột — đánh dấu vào là tô sai cột.
+                      <tr key={pr.id} data-d={pr.id} className={`${rowBg} hover:bg-blue-50/30`}>
                         {/* Dự án — sticky đầu tiên */}
                         <td
                           className={`${TD_TEXT} sticky z-10 ${rowBg} text-[8px] font-bold text-[#1B365D]`}
@@ -1035,24 +984,33 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <div className="truncate">{pr.itemCode}</div>
                         </td>
 
-                        {/* Mã kho — dấu ~ nghĩa là nối máy theo quy cách, CHƯA phòng TM duyệt */}
+                        {/* Mã vật tư — dòng trên là mã hệ thống (gạch nối), dòng dưới là mã
+                            kế toán (dấu chấm) để đối chiếu chứng từ giấy. Hai hệ chạy song song
+                            vĩnh viễn: sổ kế toán bên ngoài không đổi theo (lệnh anh Hưng 20/08).
+                            Dấu ~ nghĩa là nối máy theo quy cách, CHƯA phòng TM duyệt. */}
                         <td
                           className={`${TD_TEXT} sticky z-10 ${rowBg} font-mono`}
                           style={pin('maKho')}
                           title={
                             pr.matCode
-                              ? pr.matCodeSource === 'NOI_MAY_CHUA_DUYET'
-                                ? `${pr.matCode} — nối máy theo quy cách, CHƯA duyệt`
-                                : pr.matCode
+                              ? `Mã hệ thống: ${pr.matCodeMoi ?? '—'}\nMã kế toán: ${pr.matCode}` +
+                                (pr.matCodeSource === 'NOI_MAY_CHUA_DUYET'
+                                  ? '\n⚠ nối máy theo quy cách, CHƯA phòng TM duyệt'
+                                  : '')
                               : 'Chưa nối sang sổ mã anh Huyến'
                           }
                         >
                           {pr.matCode ? (
-                            <div className="truncate text-[#1B365D]">
-                              {pr.matCodeSource === 'NOI_MAY_CHUA_DUYET' && (
-                                <span className="text-amber-600 font-bold">~</span>
+                            <div className="leading-tight">
+                              <div className="truncate text-[#1B365D]">
+                                {pr.matCodeSource === 'NOI_MAY_CHUA_DUYET' && (
+                                  <span className="text-amber-600 font-bold">~</span>
+                                )}
+                                {pr.matCodeMoi ?? pr.matCode}
+                              </div>
+                              {pr.matCodeMoi && (
+                                <div className="truncate text-[7px] text-slate-400">{pr.matCode}</div>
                               )}
-                              {pr.matCode}
                             </div>
                           ) : (
                             <div className="text-slate-300">—</div>
@@ -1165,14 +1123,38 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <>
                             <td
                               className={`${TD_TEXT} font-mono text-emerald-700`}
-                              title={dom1?.contractNo || ''}
+                              title={
+                                /* 26/08/2026 — ô chỉ in được hợp đồng ĐẦU TIÊN. Dòng nào
+                                   còn hợp đồng khác thì rê chuột thấy đủ số hợp đồng. */
+                                dom.length > 1
+                                  ? dom.map((c) => c.contractNo || '(chưa có số)').join('\n')
+                                  : dom1?.contractNo || ''
+                              }
                             >
-                              {dom1?.contractNo ? (
-                                <div className="flex items-center gap-1">
-                                  <div className="truncate max-w-[92px] flex-1">{dom1.contractNo}</div>
-                                  <NutHopDong soHD={dom1.contractNo} />
-                                </div>
-                              ) : null}
+                              {/* 26/08/2026 — phù hiệu "+N" ĐỨNG NGOÀI phép thử contractNo.
+                                  Trước đây nó nằm trong nhánh {dom1?.contractNo ? …}, nên dòng có
+                                  nhiều hợp đồng mà hợp đồng ĐẦU TIÊN chưa được cấp số thì cả ô
+                                  trống trơn — người đọc tưởng dòng đó không có hợp đồng nào. */}
+                              <div className="flex items-center gap-1">
+                                {dom1?.contractNo ? (
+                                  <>
+                                    <div className="truncate max-w-[92px] flex-1">{dom1.contractNo}</div>
+                                    <NutHopDong soHD={dom1.contractNo} />
+                                  </>
+                                ) : (
+                                  dom.length > 0 && (
+                                    <span className="text-slate-400 italic flex-1">(chưa có số)</span>
+                                  )
+                                )}
+                                {dom.length > 1 && (
+                                  <span
+                                    className="shrink-0 px-1 rounded bg-emerald-100 text-emerald-700 text-[8px] font-bold"
+                                    title={`Còn ${dom.length - 1} hợp đồng trong nước nữa`}
+                                  >
+                                    +{dom.length - 1}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td
                               className={`${TD_TEXT} font-bold text-emerald-700`}
@@ -1249,14 +1231,38 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <>
                             <td
                               className={`${TD_TEXT} font-mono text-indigo-700`}
-                              title={imp1?.contractNo || ''}
+                              title={
+                                /* 26/08/2026 — ô chỉ in được hợp đồng ĐẦU TIÊN. Dòng nào
+                                   còn hợp đồng khác thì rê chuột thấy đủ số hợp đồng. */
+                                imp.length > 1
+                                  ? imp.map((c) => c.contractNo || '(chưa có số)').join('\n')
+                                  : imp1?.contractNo || ''
+                              }
                             >
-                              {imp1?.contractNo ? (
-                                <div className="flex items-center gap-1">
-                                  <div className="truncate max-w-[92px] flex-1">{imp1.contractNo}</div>
-                                  <NutHopDong soHD={imp1.contractNo} />
-                                </div>
-                              ) : null}
+                              {/* 26/08/2026 — phù hiệu "+N" ĐỨNG NGOÀI phép thử contractNo.
+                                  Trước đây nó nằm trong nhánh {imp1?.contractNo ? …}, nên dòng có
+                                  nhiều hợp đồng mà hợp đồng ĐẦU TIÊN chưa được cấp số thì cả ô
+                                  trống trơn — người đọc tưởng dòng đó không có hợp đồng nào. */}
+                              <div className="flex items-center gap-1">
+                                {imp1?.contractNo ? (
+                                  <>
+                                    <div className="truncate max-w-[92px] flex-1">{imp1.contractNo}</div>
+                                    <NutHopDong soHD={imp1.contractNo} />
+                                  </>
+                                ) : (
+                                  imp.length > 0 && (
+                                    <span className="text-slate-400 italic flex-1">(chưa có số)</span>
+                                  )
+                                )}
+                                {imp.length > 1 && (
+                                  <span
+                                    className="shrink-0 px-1 rounded bg-indigo-100 text-indigo-700 text-[8px] font-bold"
+                                    title={`Còn ${imp.length - 1} hợp đồng nhập khẩu nữa`}
+                                  >
+                                    +{imp.length - 1}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td
                               className={`${TD_TEXT} font-bold text-indigo-700`}
@@ -1375,8 +1381,21 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
                           <td className={TD_PLACEHOLDER} />
                         )}
 
+                        {/* 26/08/2026 — Tình trạng hàng, đọc thẳng pr.statusFlag. */}
+                        <td className={TD_TEXT} title={pr.statusFlag || ''}>
+                          <div className="truncate max-w-[80px]">{pr.statusFlag || '—'}</div>
+                        </td>
+
                         {/* KQ mua sắm (Đủ/Thiếu/Thừa) */}
-                        <td className={`${TD_CENTER} ${evalCls}`} title={`Tổng: ${fmtMoney(domTotalNoVAT + impTotal)}`}>
+                        <td className={`${TD_CENTER} ${evalCls}`} title={
+                            /* 26/08/2026 — trước đây cộng tiền trong nước với tiền nhập khẩu
+                               thành một con số. Trong nước tính bằng đồng, nhập khẩu tính bằng
+                               ngoại tệ; cộng hai thứ đó ra con số SAI. Nay mỗi nhóm một dòng,
+                               mỗi loại tiền một số riêng — KHÔNG cộng chung, KHÔNG quy đổi. */
+                            [tomTatTienNhom('Trong nước', dom), tomTatTienNhom('Nhập khẩu', imp)]
+                              .filter(Boolean)
+                              .join('\n') || 'Chưa có hợp đồng'
+                          }>
                           {evaluation || '—'}
                         </td>
                       </tr>
@@ -1390,7 +1409,7 @@ export function MasterTrackingTable({ prs, isLoading, tableFilters }: MasterTrac
             {conNua && (
               <tr>
                 <td colSpan={100} className="border border-slate-300 bg-slate-50 py-2">
-                  <div className="sticky left-0 inline-flex items-center gap-2 px-3 text-[10px] text-slate-500">
+                  <div className="sticky left-0 inline-flex items-center gap-2 px-3 text-[11px] text-slate-500">
                     <span className="material-symbols-outlined text-[13px] animate-pulse">expand_more</span>
                     Đang hiện {daHien.toLocaleString('vi-VN')} / {tongDong.toLocaleString('vi-VN')} dòng
                     — cuộn tiếp để tải thêm

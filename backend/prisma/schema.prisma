@@ -199,6 +199,12 @@ model PrDetail {
   // cột itemCode nên chỉ khớp 7/6.052 dòng và báo "không có tồn" cho gần như mọi thứ.
   matCode       String?  // = MatCode.matCode = Inventory.itemCode
   matCodeSource String?  // NOI_MAY_CHUA_DUYET | PHONG_TM_DUYET — luôn phải biết mã này ai đặt
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  matCodeMoi    String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+
   itemName            String
   profile             String?  // PL10x2000x6000 | H200x200x8x12 ...
   grade               String?  // SS400 | A387 Gr11 | SA516-70
@@ -268,6 +274,12 @@ model ContractDetail {
   vendorName      String?
   vendorCountry   String?  // Quốc gia (Trung Quốc, Hàn Quốc, ...)
   // Spec thực tế của HĐ (có thể khác PR — chuyển đổi vật tư)
+  // 27/08/2026 — ba cột cho DANH MỤC HÀNG HOÁ. Module 4 vẫn bày cột "Mã VT" và "Tên"
+  // nhưng mô hình không có chỗ lưu, nên mọi ô hiện "—". Nguồn OCR có sẵn tên hàng và
+  // đơn vị tính (ten_vat_tu/description · don_vi/unit) — trước đây đổ đi vì không có cột.
+  itemName        String?  // tên hàng hoá theo hợp đồng
+  uom             String?  // đơn vị tính: Chai · Kg · Bộ · Cái…
+  itemCode        String?  // mã vật tư nếu hợp đồng ghi; KHÔNG suy từ tên
   actualProfile   String?
   actualGrade     String?
   contractQty     Float    @default(0)
@@ -510,6 +522,13 @@ model BidQuoteOffer {
   totalPrice  Float    @default(0) // Thành tiền
   deliveryTerm String? // Tiến độ giao hàng (vd "45 days, Plain coating")
   remarks     String?
+  // 27/08/2026 — ba cột mang từ da_bao_gia_chi_tiet sang theo phương án ③.
+  // Thiếu chúng là làm sống lại ba lỗi bản rà soát 13/08 đã nêu (§4.2/4.3/4.4):
+  // không có cơ sở tính thì so giá KG với giá CIF, không có cờ VAT thì so giá
+  // trước thuế với giá sau thuế. NULL = sheet gốc không ghi, KHÔNG suy ra 0/false.
+  priceBasis  String?  // KG · PSC · CIF — chỉ so giá TRONG CÙNG một cơ sở
+  beforeVat   Boolean? // true = giá chưa gồm VAT
+  tmRank      Int?     // thứ hạng phòng Thương mại tự chấm, giữ để đối chứng
   createdAt   DateTime @default(now())
 
   // qualitySource: phân biệt nguồn data của offer (B-CPVT-005)
@@ -550,7 +569,11 @@ model Quotation {
 model Vendor {
   id              String   @id @default(uuid())
   code            String?  @unique // Mã nội bộ (VD: NCC-001)
-  name            String   @unique // Tên công ty
+  /// KHÔNG unique (bỏ ràng buộc 22/08/2026): sổ mã NCC chính thức có 310 mã
+  /// nhưng chỉ 308 tên gọi khác nhau — ba pháp nhân riêng (MINH HẢO · TBV ·
+  /// VÂN NGỌC) cùng tên gọi "Công ty TNHH Thương mại & Dịch vụ", và hai cặp
+  /// NCC nước ngoài trùng tên pháp lý. Mã NCC mới là khoá, tên thì không.
+  name            String   // Tên công ty
   shortName       String?  // Tên gọi tắt (VSAN, GNEE, APEC)
   taxCode         String?  // Mã số thuế
   // Sổ mã NCC chính thức phòng TM (anh Hưng duyệt 17/08/2026) — 18/08/2026
@@ -578,12 +601,19 @@ model Vendor {
   // Status
   status          String   @default("ACTIVE") // ACTIVE | INACTIVE | BLACKLIST
   notes           String?
+  /// Sổ NCC-THIEU-MST-KE-HOACH-BO-SUNG.tsv (97 NCC) — 22/08/2026.
+  /// Có MST thì điền mstBoSung + ngày + nguồn, KHÔNG đổi mã NCC.
+  thieuMst        Boolean  @default(false)
+  mstBoSung       String?
+  ngayBoSungMst   DateTime? @db.Date
+  nguonBoSungMst  String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   accountingInbounds AccountingInbound[]
 
   @@index([name])
   @@index([taxCode])
+  @@index([thieuMst])
 }
 
 // Module 5: Kế hoạch thanh toán — mỗi row 1 entry trong sheet "Kế hoạch thanh toán"
@@ -687,6 +717,12 @@ model Inventory {
   availableQty  Float    @default(0) // = onHandQty - allocatedQty (computed)
   warehouseLocation String?
   lastReceivedAt DateTime?
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  itemCodeMoi   String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+
   updatedAt     DateTime @updatedAt
 
   peggings      HardPegging[]
@@ -763,6 +799,12 @@ model MatCode {
   source        String   @default("HUYEN_XREF_20260817")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  matCodeMoi    String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+
 
   @@index([prefix])
   @@index([mappingStatus])
@@ -779,6 +821,11 @@ model AccountingInbound {
   vendorAcctCode String?
   vendorNameRaw  String?
   matCode        String?
+  /// Mã dạng gạch nối, đổ từ "MatCodeMap" 20/08/2026 (lệnh anh Hưng).
+  /// CHẠY SONG SONG: cột dấu chấm ở trên là khoá NHẬN dữ liệu (sổ kế toán bên ngoài
+  /// vẫn giữ dấu chấm); cột này là khoá HIỂN THỊ/XUẤT. Chuỗi MỜ — CẤM split('-'),
+  /// 10,5% mã không có đúng 3 đoạn và 139 mã chứa '--'. Tra cứu qua "MatCodeMap".
+  matCodeMoi          String?  // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
   matNameRaw     String?
   uom            String?
   warehouse      String?
@@ -798,4 +845,58 @@ model AccountingInbound {
   @@index([matCode])
   @@index([vendorId])
   @@index([docDate])
+}
+
+/// Nối NHU CẦU (PrDetail) ↔ BÁO GIÁ (BidQuoteItem) — module 2, 18/08/2026.
+/// Nhiều-nhiều: một dòng nhu cầu có thể được nhiều NCC chào ở nhiều đợt.
+///
+/// tier = căn cứ nối, theo đúng ba căn cứ anh Hưng chỉ định:
+///   MA_CUNG_DU_AN  — mã vật tư chuẩn hoá trùng, CÙNG dự án, ra duy nhất 1 dòng. Chắc nhất.
+///   MA_THIEU_DU_AN — đợt báo giá chưa gắn dự án (15/251 đợt), mã ra duy nhất 1 dòng toàn hệ.
+///   CHI_TIET       — nối theo quy cách + mác. CHỈ GỢI Ý, không tự chốt.
+/// KHÔNG có tier theo CHỦNG LOẠI: "BidQuoteItem" không có cột chủng loại nào, và một mã nhóm
+/// trỏ tới trung bình 82 dòng PrDetail nên không thể là khoá.
+///
+/// gradeMismatch: hai bên đều ghi mác và mác khác nhau. KHÔNG chặn nối — đo thật thì phần lớn
+/// là khác cách ghi (SUS310S vs "SUS310S PLATE", 1.0038/A36 vs SS400) hoặc bên báo giá điền
+/// mô tả/kích thước vào ô mác. Nhưng phải hiện cảnh báo để người duyệt xem lại.
+model PrQuoteLink {
+  id             BigInt   @id @default(autoincrement())
+  prDetailId     String
+  bidQuoteItemId String
+  tier           String
+  source         String   @default("NOI_MAY_CHUA_DUYET")
+  gradeMismatch  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@unique([prDetailId, bidQuoteItemId])
+  @@index([prDetailId])
+  @@index([bidQuoteItemId])
+}
+
+/// Từ điển ánh xạ mã vật tư: dạng chấm (VLC.P010.202) -> dạng gạch nối (VLC-P010-202).
+/// Dựng 20/08/2026 theo lệnh anh Hưng. Vũ trụ 11.266 mã = hợp của sổ anh Huyến 9.653
+/// + kế toán 8.701 + MatCode 2.494 + Inventory 2.147 + PrDetail 52.
+/// Luật: mỗi dấu chấm đổi thành ĐÚNG MỘT gạch nối. Không gộp đoạn, không tách chữ/số,
+/// KHÔNG đệm số 0 — bốn luật đó đều đã thử và đều gộp nhầm hai mặt hàng khác nhau
+/// (xem docs/DOI-MA-VAT-TU-SANG-GACH-NOI-20260820.md).
+/// CẤM CHUẨN HOÁ dấu phân tách. Hằng số canh gác: gộp '--'->'-' đụng ĐÚNG 5 nhóm;
+/// bỏ hết gạch nối đụng ĐÚNG 19 nhóm. Giảm đi = có nơi đã trộn mất hàng.
+/// KHÔNG đặt UNIQUE trên maMoi: có đúng 3 nhóm gộp là mã trùng thật, đã kiểm chứng.
+model MatCodeMap {
+  maCu         String   @id
+  maMoi        String   // CHECK ^[A-Z0-9]+(-[A-Z0-9]*)*$
+  prefix       String
+  doan         Json     // giữ ĐỦ mọi đoạn — thay cho bộ ba (prefix,cum,so) vốn không đơn ánh
+  soDoan       Int
+  maMoiGop     String   // maMoi sau khi gộp '--'->'-'; chỉ để canh gác, KHÔNG dùng làm khoá
+  ten          String?
+  cumDeXuat    String?  // cụm ngữ nghĩa suy từ tên hàng — THAM KHẢO, không dùng sinh mã
+  nghiTrungVoi String?
+  nguon        String
+  co           String?
+  createdAt    DateTime @default(now())
+
+  @@index([maMoi])
+  @@index([co])
 }

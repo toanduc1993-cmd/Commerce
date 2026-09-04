@@ -123,7 +123,7 @@ export function KeyboardShortcutsModal() {
           <div>
             <h2 className="text-lg font-black text-slate-900">Phím tắt</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Nhấn <kbd className="px-1.5 py-0.5 bg-slate-100 rounded text-[10px] font-mono">?</kbd>{' '}
+              Nhấn <kbd className="px-1.5 py-0.5 bg-slate-100 rounded text-[11px] font-mono">?</kbd>{' '}
               bất cứ đâu để mở/đóng bảng này
             </p>
           </div>
@@ -169,7 +169,7 @@ export function KeyboardShortcutsModal() {
         </div>
 
         <div className="sticky bottom-0 bg-slate-50 border-t border-slate-200 px-6 py-3 text-xs text-slate-500">
-          Phím <kbd className="px-1 bg-white rounded text-[10px] font-mono">g</kbd> là prefix navigation kiểu vim — đợi tối đa 1.5s cho key tiếp theo.
+          Phím <kbd className="px-1 bg-white rounded text-[11px] font-mono">g</kbd> là prefix navigation kiểu vim — đợi tối đa 1.5s cho key tiếp theo.
         </div>
       </div>
     </div>

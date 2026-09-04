@@ -18,7 +18,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppFrame } from '@/components/layout/AppShell';
 import { TopNav } from '@/components/layout/TopNav';
 import { MasterTrackingTable } from '@/components/mua-hang/MasterTrackingTable';
 import { PR090DetailView } from '@/components/mua-hang/PR090DetailView';
@@ -106,8 +106,8 @@ function UploadModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
         <div className="bg-[#1B365D] px-6 py-4 flex items-center justify-between">
           <div>
-            <div className="text-white font-black text-sm">Upload Dữ Liệu PR Vật Tư</div>
-            <div className="text-blue-200 text-[10px] mt-0.5">
+            <div className="text-white font-black text-sm">Tải lên dữ liệu PR vật tư</div>
+            <div className="text-blue-200 text-[11px] mt-0.5">
               Yêu cầu chọn dự án trước khi upload
             </div>
           </div>
@@ -118,8 +118,8 @@ function UploadModal({
 
         <div className="p-6 space-y-5">
           <div>
-            <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
-              <span className="w-4 h-4 bg-[#1B365D] text-white rounded-full flex items-center justify-center text-[9px] font-black shrink-0">
+            <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-700 mb-2">
+              <span className="w-4 h-4 bg-[#1B365D] text-white rounded-full flex items-center justify-center text-[11px] font-black shrink-0">
                 1
               </span>
               Chọn dự án <span className="text-red-500">*</span>
@@ -149,8 +149,8 @@ function UploadModal({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-black text-[#1B365D]">{p.code}</div>
-                    <div className="text-[10px] text-slate-500 truncate">{p.name}</div>
+                    <div className="text-[11px] font-black text-[#1B365D]">{p.code}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{p.name}</div>
                   </div>
                 </button>
               ))}
@@ -158,9 +158,9 @@ function UploadModal({
           </div>
 
           <div>
-            <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-700 mb-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-700 mb-2">
               <span
-                className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
+                className={`w-4 h-4 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
                   selectedProject ? 'bg-[#1B365D] text-white' : 'bg-slate-300 text-slate-500'
                 }`}
               >
@@ -204,7 +204,7 @@ function UploadModal({
                   <span className="material-symbols-outlined text-[20px]">check_circle</span>
                   <div className="text-left">
                     <div className="text-xs font-bold">{file.name}</div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[11px] text-slate-400">
                       {(file.size / 1024).toFixed(1)} KB
                     </div>
                   </div>
@@ -224,7 +224,7 @@ function UploadModal({
                     upload_file
                   </span>
                   <div className="text-xs font-bold text-slate-500">Kéo thả file vào đây</div>
-                  <div className="text-[10px] text-slate-400 mt-1">
+                  <div className="text-[11px] text-slate-400 mt-1">
                     hoặc click để chọn — .csv, .xlsx, .xls
                   </div>
                 </>
@@ -233,11 +233,21 @@ function UploadModal({
           </div>
 
           <div className="flex gap-3 pt-2">
+            {/* 26/08/2026 (sửa lần 2) — THÔI khoá nút này. Nút X ở đầu hộp thoại gọi
+                ĐÚNG cùng hàm onClose và vẫn mở, nên khoá "Hủy" chẳng chặn được gì mà chỉ
+                làm hai nút cùng việc cư xử khác nhau. Chữa đúng bệnh là ở CÁI NHÃN: nó
+                hứa "hủy" trong khi chỉ cất hộp thoại đi, lượt POST vẫn chạy tiếp.
+                Cách này chép từ UpdateProcurementModal để hai hộp thoại nói giống nhau. */}
             <button
               onClick={onClose}
+              title={
+                isLoading
+                  ? 'Chỉ ẩn hộp thoại — lượt tải lên vẫn chạy tiếp trên máy chủ'
+                  : undefined
+              }
               className="flex-1 px-4 py-2 text-xs font-bold border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
             >
-              Hủy
+              {isLoading ? 'Ẩn' : 'Hủy'}
             </button>
             <button
               onClick={() => canSubmit && onUpload(file!, selectedProject!)}
@@ -299,10 +309,11 @@ interface Props {
 export function TrangVatTu({ khoaCheDo }: Props = {}) {
   const router = useRouter();
 
-  // View mode tab: workflow (default) hoặc detail PR-090
-  const [viewModeTuChon, setViewMode] = useState<ViewMode>('workflow');
-  // Khi trang cha khoá chế độ thì bỏ qua lựa chọn của người dùng.
-  const viewMode: ViewMode = khoaCheDo ?? viewModeTuChon;
+  // 26/08/2026 — bỏ state `viewModeTuChon`. Ô chọn chế độ xem đã gỡ khỏi menu
+  // "Theo dự án" vì không nơi gọi nào để trống khoaCheDo, nên state đó không còn
+  // ai đặt được: giữ lại là mã chết. Chế độ nay do CHÍNH trang cha quyết định.
+  // 'workflow' chỉ là mặc định phòng khi có trang mới gọi mà quên khoá.
+  const viewMode: ViewMode = khoaCheDo ?? 'workflow';
 
   // Shared state giữa 2 view
   const [prs, setPrs] = useState<PRDetail[]>([]);
@@ -312,6 +323,9 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showCreateRfqModal, setShowCreateRfqModal] = useState(false);
   const [isUsingMock, setIsUsingMock] = useState(false);
+  // Lỗi của lượt NẠP danh sách PR. Chỉ gán trong reloadPrs — không gán từ các
+  // thao tác ghi (tải tệp lên, cập nhật mua sắm): ghi hỏng thì toast là đủ.
+  const [loiNap, setLoiNap] = useState<string | null>(null);
 
   // Điều khiển REV columns — lift lên page để dùng ở toolbar bar chính
   const [showAllRevs, setShowAllRevs] = useState(false);
@@ -361,6 +375,8 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
   // ─── Reload PR data từ backend (dùng cho cả mount và sau update) ────────
   const reloadPrs = async () => {
     if (typeof window === 'undefined' || !localStorage.getItem('ibshi_authed')) return;
+    setIsLoading(true);
+    setLoiNap(null);
     try {
       const token = localStorage.getItem('ibshi_token');
       const res = await fetch(`${API_URL}/api/v1/prs`, {
@@ -371,9 +387,18 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
       const d = await res.json();
       if (d.success && Array.isArray(d.data)) {
         setPrs(d.data);
+      } else {
+        setLoiNap(
+          d?.error
+            ? `Máy chủ báo lỗi: ${d.error} — /api/v1/prs`
+            : 'Máy chủ trả dữ liệu không đọc được — /api/v1/prs'
+        );
       }
     } catch {
-      /* backend offline — giữ array hiện tại */
+      /* backend offline — giữ array hiện tại, chỉ dựng dải báo lỗi */
+      setLoiNap('Máy chủ không phản hồi — /api/v1/prs');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -413,6 +438,15 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
       const token = localStorage.getItem('ibshi_token');
       const uploadHeaders: Record<string, string> = {};
       if (token) uploadHeaders['Authorization'] = `Bearer ${token}`;
+      // 26/08/2026 — BẮT BUỘC gửi kèm X-CSRF-Token. Đường /api/v1/prs/import nằm SAU
+      // chốt CSRF trong app.js và không thuộc CSRF_SKIP_PATHS, nên thiếu vé này thì
+      // mọi lượt tải PR lên đều bị trả 403 "CSRF token không hợp lệ hoặc thiếu" — tức
+      // là cửa nạp dữ liệu đầu quy trình (bước 1a) đóng hoàn toàn. Năm chỗ tự fetch
+      // khác trong dự án đều đã gọi ensureCsrfToken; riêng chỗ này bị bỏ sót.
+      // KHÔNG đặt Content-Type: body là FormData, trình duyệt phải tự sinh boundary.
+      const { ensureCsrfToken } = await import('@/lib/api');
+      const csrfToken = await ensureCsrfToken();
+      if (csrfToken) uploadHeaders['X-CSRF-Token'] = csrfToken;
       const res = await fetch(`${API_URL}/api/v1/prs/import`, {
         method: 'POST',
         credentials: 'include',
@@ -600,7 +634,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
   const navWorkflowSteps = WORKFLOW_STEPS.map((s) => ({ ...s, count: countStep(s.key) }));
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppFrame>
       <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
       {showUploadModal && (
         <UploadModal
@@ -616,7 +650,12 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
             reloadPrs();
           }}
           projects={PROJECTS}
-          defaultProjectId={PROJECTS[0].id}
+          /* 26/08/2026 — BỎ defaultProjectId. Trước đây hộp thoại mở ra đã chọn sẵn
+             dự án đầu danh sách (25-VPI-I-095). Nguy ở chỗ máy chủ KHÔNG đối chiếu tệp
+             với dự án: parseProcurementUpdate không nhận mã dự án, findMasterSheet chọn
+             sheet theo tên/số cột chứ không theo mã. Thả nhầm tệp của dự án khác vào lúc
+             ô đang chọn sẵn 095 là ghi trọn tệp sang 095, kèm createMissing bật sẵn thì
+             đẻ thêm hàng loạt dòng PR mới. Bắt người dùng tự chọn dự án đích. */
         />
       )}
       {showCreateRfqModal && (
@@ -629,14 +668,12 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
           }}
         />
       )}
-      <Sidebar />
-
-      <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {/* ── Top nav — search only, upload đã chuyển vào dropdown Hành động ─── */}
+        {/* 26/08/2026 — bỏ ba prop onFileChange / onGeneratePO / isLoading: TopNav đã
+            gỡ hai nút chết "Cấp PO Hàng Loạt" và "Upload Dữ Liệu" mà chúng phục vụ.
+            Nạp tệp thật nằm ở dropdown "Hành động" bên dưới; phát PO thật ở /duyet. */}
         <TopNav
-          onFileChange={() => {}}
-          onGeneratePO={() => toast('Tính năng sẽ hoạt động khi backend kết nối.', { icon: 'ℹ️' })}
-          isLoading={isLoading}
           onSearch={(q) => tableFilters.setSearch(q)}
           searchPlaceholder="Tìm mã, tên, profile, nhà CC, số HĐ..."
         />
@@ -648,7 +685,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
           <div className="relative shrink-0" ref={viewDropRef}>
             <button
               onClick={() => setViewDropOpen((v) => !v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold border transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
                 viewDropOpen
                   ? 'bg-[#1B365D] text-white border-[#1B365D] shadow'
                   : 'bg-white border-slate-300 text-slate-700 hover:border-[#1B365D]'
@@ -673,36 +710,12 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
               // 17/08: 66 dự án → menu cao gần 3.000px, tràn khỏi màn hình.
               // Giới hạn chiều cao và cho cuộn trong menu.
               <div className="absolute left-0 top-full mt-1.5 w-72 max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-100 py-1.5 z-50">
-                {/* Section: View mode — chỉ hiện khi trang cha KHÔNG khoá chế độ.
-                    Sau đợt 2, /mua-hang khoá 'detail' và /theo-doi-mua-hang khoá 'workflow'
-                    nên ô chọn này không còn ý nghĩa ở cả hai trang. */}
-                {!khoaCheDo && (
-                <>
-                <div className="px-3 py-1 border-b border-slate-50 mb-1">
-                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Chế độ xem</p>
-                </div>
-                <button
-                  onClick={() => { setViewMode('workflow'); setViewDropOpen(false); }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                    viewMode === 'workflow' ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">timeline</span>
-                  <span>Workflow Mua Sắm</span>
-                  {viewMode === 'workflow' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
-                </button>
-                <button
-                  onClick={() => { setViewMode('detail'); setViewDropOpen(false); }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-[11px] transition-colors ${
-                    viewMode === 'detail' ? 'bg-[#1B365D]/8 text-[#1B365D] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">table_view</span>
-                  <span>Bảng Chi Tiết (PR-090)</span>
-                  {viewMode === 'detail' && <span className="ml-auto material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
-                </button>
-                </>
-                )}
+                {/* 26/08/2026 — GỠ khối "Chế độ xem" (hai mục "Workflow Mua Sắm" và
+                    "Bảng Chi Tiết (PR-090)"). Nó bị rào bằng {!khoaCheDo}, mà sau đợt 2
+                    tách module CẢ HAI nơi gọi đều truyền khoaCheDo — /mua-hang truyền
+                    'detail', /theo-doi-mua-hang truyền 'workflow' — nên khối này chưa
+                    bao giờ hiện ra màn hình. Giữ lại chỉ tổ làm người đọc mã tưởng người
+                    dùng còn đổi được chế độ. Chọn module nay là chọn trang ở thanh menu. */}
 
                 {/* Section: Lọc theo dự án.
                     17/08: trước đây rào bằng `viewMode === 'workflow'`. Sau đợt tách
@@ -729,7 +742,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                         >
                           <span className="material-symbols-outlined text-[15px]">select_all</span>
                           <span>Tất cả dự án</span>
-                          <span className="ml-auto text-[9px] font-mono text-slate-400">{prsByProject.length}</span>
+                          <span className="ml-auto text-[11px] font-mono text-slate-400">{prsByProject.length}</span>
                           {isAll && <span className="material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
                         </button>
                       );
@@ -753,12 +766,12 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                         >
                           <span className="material-symbols-outlined text-[15px]">folder</span>
                           <div className="flex-1 text-left min-w-0">
-                            <div className="font-bold text-[10px]">{p.code}</div>
-                            <div className="text-[9px] text-slate-400 truncate">
+                            <div className="font-bold text-[11px]">{p.code}</div>
+                            <div className="text-[11px] text-slate-400 truncate">
                               {p.name || 'chưa có trong danh mục dự án'}
                             </div>
                           </div>
-                          <span className="text-[9px] font-mono text-slate-400">{count}</span>
+                          <span className="text-[11px] font-mono text-slate-400">{count}</span>
                           {isActive && <span className="material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
                         </button>
                       );
@@ -779,7 +792,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                 return (
                   <button
                     onClick={() => setStatusDropOpen((v) => !v)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold border transition-all ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
                       statusDropOpen
                         ? 'bg-[#1B365D] text-white border-[#1B365D] shadow'
                         : activeStep !== 'all'
@@ -819,7 +832,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                         >
                           <span className="material-symbols-outlined text-[15px]">{step.icon}</span>
                           <span className="flex-1 text-left">{step.label}</span>
-                          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#1B365D]/15 text-[#1B365D]' : 'bg-slate-100 text-slate-500'}`}>
+                          <span className={`text-[11px] font-black px-1.5 py-0.5 rounded-full ${isActive ? 'bg-[#1B365D]/15 text-[#1B365D]' : 'bg-slate-100 text-slate-500'}`}>
                             {step.count}
                           </span>
                           {isActive && <span className="material-symbols-outlined text-[13px] text-[#1B365D]">check</span>}
@@ -836,7 +849,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
 
           {/* Info: số VT hiển thị + demo dot */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[9px] text-slate-400 font-mono">{filteredPrs.length} VT</span>
+            <span className="text-[11px] text-slate-400 font-mono">{filteredPrs.length} VT</span>
             {isUsingMock && (
               <span title="Đang dùng dữ liệu demo" className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
             )}
@@ -851,7 +864,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
           <div className="relative shrink-0" ref={actionDropRef}>
             <button
               onClick={() => setActionDropOpen((v) => !v)}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
                 actionDropOpen
                   ? 'bg-[#1B365D] text-white border-[#1B365D] shadow'
                   : 'bg-white border-slate-300 text-slate-700 hover:border-[#1B365D]'
@@ -874,7 +887,7 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-[11px] text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[15px] text-[#1B365D]">upload_file</span>
-                  <span className="font-medium">Upload PR mới</span>
+                  <span className="font-medium">Tải lên PR mới</span>
                 </button>
                 <button
                   onClick={() => { setShowCreateRfqModal(true); closeActionDrop(); }}
@@ -902,6 +915,28 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
           </div>
         )}
 
+        {/* ── Dải báo lỗi nạp — nằm TRÊN bảng, không thay chỗ của bảng, để dữ
+            liệu cũ (nếu có) vẫn còn nguyên mà người dùng vẫn biết máy đang hỏng ── */}
+        {loiNap && (
+          <div
+            role="alert"
+            className="border-b border-red-200 bg-red-50 px-4 py-1.5 shrink-0 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[15px] text-red-600">error</span>
+            <span className="text-[11px] text-red-700">
+              <b className="font-bold">Không tải được dữ liệu</b> — {loiNap}
+            </span>
+            <button
+              type="button"
+              onClick={() => reloadPrs()}
+              className="ml-auto flex items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[13px]">refresh</span>
+              Thử lại
+            </button>
+          </div>
+        )}
+
         {/* ── View content ───────────────────────────────────────────────── */}
         <div className="flex-1 overflow-hidden">
           {viewMode === 'workflow' ? (
@@ -911,6 +946,6 @@ export function TrangVatTu({ khoaCheDo }: Props = {}) {
           )}
         </div>
       </div>
-    </div>
+    </AppFrame>
   );
 }

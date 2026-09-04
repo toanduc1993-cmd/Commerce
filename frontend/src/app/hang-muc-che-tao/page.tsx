@@ -16,8 +16,10 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
+import { useWorkspace } from '@/context/WorkspaceContext';
 import { toast, Toaster } from 'react-hot-toast';
+import { useSoiBangLon } from '@/hooks/useSoiBangLon';
 import {
   fetchHangMucCheTao,
   themHangMucCheTao,
@@ -47,11 +49,23 @@ interface DongMoi {
 const DONG_TRONG: DongMoi = { code: '', name: '', sortOrder: '', ghiChu: '' };
 
 export default function TrangHangMucCheTao() {
+  // 26/08/2026 — bộ soi hàng/cột/ô, xem hooks/useSoiBangLon.ts.
+  const { ref: gtSoi, id: maSoi, lopBang: lopSoi } = useSoiBangLon();
+  // Dự án đang chọn ở thanh menu — dùng để mồi ô chọn dự án của màn này.
+  const { project: duAnMenu } = useWorkspace();
   const [duAns, setDuAns] = useState<DuAn[]>([]);
   const [duAnId, setDuAnId] = useState('');
   const [hangMucs, setHangMucs] = useState<HangMucCheTao[]>([]);
   const [dangTai, setDangTai] = useState(false);
+  // Lỗi của lượt NẠP (danh sách dự án hoặc danh mục hạng mục). Chỉ gán ở hai
+  // chỗ nạp; các thao tác ghi (thêm/sửa/xoá) vẫn chỉ báo bằng toast như cũ.
+  const [loi, setLoi] = useState<string | null>(null);
   const [dongMoi, setDongMoi] = useState<DongMoi>(DONG_TRONG);
+  /* 26/08/2026 — cờ đang gửi của nút "Thêm". Trước đây nút không khoá: bấm hai
+     lần liên tiếp thì lượt hai va vào ràng buộc @@unique([projectId, code]) và
+     người dùng nhận một toast lỗi 409 ngay sau toast "Đã thêm" — không hiểu vì
+     sao vừa thành công lại vừa hỏng. Khoá nút trong lúc chờ máy chủ là hết. */
+  const [dangThem, setDangThem] = useState(false);
   const [dangSua, setDangSua] = useState<string | null>(null);
   const [nhap, setNhap] = useState<DongMoi>(DONG_TRONG);
   const [ketQuaNhap, setKetQuaNhap] = useState<{ nhap: number; boQua: number; loi: { dong: number; ly_do: string }[] } | null>(null);
@@ -60,31 +74,52 @@ export default function TrangHangMucCheTao() {
   const duAnDangChon = useMemo(() => duAns.find((d) => d.id === duAnId), [duAns, duAnId]);
 
   // ── Nạp danh sách dự án ──
+  // Tách khỏi useEffect để nút "Thử lại" của khung chung gọi lại được đúng hàm này.
+  /* 26/08/2026 — giữ dự án của thanh menu bằng ref, KHÔNG đưa vào mảng phụ thuộc.
+     Để duAnMenu trong deps thì napDuAn đổi định danh mỗi lần anh đổi dự án ở menu,
+     kéo useEffect([napDuAn]) chạy lại và gọi lại /api/v1/projects không cần thiết.
+     Mồi chỉ có nghĩa ở LƯỢT NẠP ĐẦU nên đọc qua ref là đủ. */
+  const duAnMenuRef = useRef(duAnMenu);
   useEffect(() => {
-    (async () => {
-      try {
-        // fetchProjects trả thẳng mảng ProjectRow
-        const r = await fetchProjects();
-        const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
-        setDuAns(ds);
-        if (ds.length && !duAnId) setDuAnId(ds[0].id);
-      } catch {
-        toast.error('Không nạp được danh sách dự án');
-      }
-    })();
-    // chỉ chạy một lần khi mở trang
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    duAnMenuRef.current = duAnMenu;
+  }, [duAnMenu]);
+
+  const napDuAn = useCallback(async () => {
+    setLoi(null);
+    try {
+      // fetchProjects trả thẳng mảng ProjectRow
+      const r = await fetchProjects();
+      const ds: DuAn[] = (r ?? []).map((p) => ({ id: p.id, code: p.code, name: p.name }));
+      setDuAns(ds);
+      // 26/08/2026 — mồi theo dự án đang chọn ở thanh menu trước. Chỉ khi thanh
+      // menu để "Tất cả dự án" (hoặc dự án đó không có trong danh sách này) mới
+      // rơi về dự án đầu bảng.
+      // Dạng hàm để không phải phụ thuộc duAnId: đã chọn rồi thì giữ nguyên.
+      const menu = duAnMenuRef.current;
+      const theoMenu = menu ? ds.find((d) => d.id === menu.id)?.id : undefined;
+      setDuAnId((truoc) => truoc || theoMenu || ds[0]?.id || '');
+    } catch {
+      toast.error('Không nạp được danh sách dự án');
+      setLoi('Máy chủ không phản hồi — /api/v1/projects');
+    }
+    // duAnMenu đọc qua duAnMenuRef nên KHÔNG cần nằm ở đây — xem chú thích trên.
   }, []);
+
+  useEffect(() => {
+    void napDuAn();
+  }, [napDuAn]);
 
   const napHangMuc = useCallback(async (pid: string) => {
     if (!pid) return;
     setDangTai(true);
+    setLoi(null);
     try {
       const r = await fetchHangMucCheTao(pid);
       setHangMucs(r.categories ?? []);
     } catch {
       toast.error('Không nạp được danh mục hạng mục');
       setHangMucs([]);
+      setLoi(`Máy chủ không phản hồi — /api/v1/projects/${pid}/fab-categories`);
     } finally {
       setDangTai(false);
     }
@@ -96,44 +131,70 @@ export default function TrangHangMucCheTao() {
     setDangSua(null);
   }, [duAnId, napHangMuc]);
 
+  // Nút "Thử lại": hỏng ở bước nào thì nạp lại đúng bước đó.
+  const thuLai = useCallback(() => {
+    if (!duAnId) void napDuAn();
+    else void napHangMuc(duAnId);
+  }, [duAnId, napDuAn, napHangMuc]);
+
   // ── Thêm một hạng mục ──
   const them = async () => {
     if (!dongMoi.code.trim() || !dongMoi.name.trim()) {
       toast.error('Cần cả mã và tên hạng mục');
       return;
     }
-    const r = await themHangMucCheTao(duAnId, {
-      code: dongMoi.code.trim(),
-      name: dongMoi.name.trim(),
-      sortOrder: dongMoi.sortOrder ? Number(dongMoi.sortOrder) : hangMucs.length + 1,
-      ghiChu: dongMoi.ghiChu.trim() || null,
-    });
-    if (r.error) return void toast.error(r.error);
-    toast.success(`Đã thêm ${r.category?.code}`);
-    setDongMoi(DONG_TRONG);
-    void napHangMuc(duAnId);
+    if (dangThem) return; // chặn cú bấm thứ hai khi lượt đầu chưa xong
+    // 26/08/2026 — bọc try…catch: máy chủ ngã hoặc mất mạng thì trước đây lỗi
+    // rơi ra ngoài, người dùng không thấy gì. Nay hiện đúng câu của máy chủ.
+    setDangThem(true);
+    try {
+      const r = await themHangMucCheTao(duAnId, {
+        code: dongMoi.code.trim(),
+        name: dongMoi.name.trim(),
+        sortOrder: dongMoi.sortOrder ? Number(dongMoi.sortOrder) : hangMucs.length + 1,
+        ghiChu: dongMoi.ghiChu.trim() || null,
+      });
+      if (r.error) return void toast.error(r.error);
+      toast.success(`Đã thêm ${r.category?.code}`);
+      setDongMoi(DONG_TRONG);
+      void napHangMuc(duAnId);
+    } catch (e) {
+      toast.error((e as Error).message || 'Không thêm được hạng mục');
+    } finally {
+      setDangThem(false);
+    }
   };
 
   // ── Lưu sửa ──
   const luuSua = async (id: string) => {
-    const r = await suaHangMucCheTao(id, {
-      code: nhap.code.trim(),
-      name: nhap.name.trim(),
-      sortOrder: nhap.sortOrder ? Number(nhap.sortOrder) : undefined,
-      ghiChu: nhap.ghiChu.trim() || null,
-    });
-    if (r.error) return void toast.error(r.error);
-    toast.success('Đã lưu');
-    setDangSua(null);
-    void napHangMuc(duAnId);
+    try {
+      const r = await suaHangMucCheTao(id, {
+        code: nhap.code.trim(),
+        name: nhap.name.trim(),
+        sortOrder: nhap.sortOrder ? Number(nhap.sortOrder) : undefined,
+        ghiChu: nhap.ghiChu.trim() || null,
+      });
+      if (r.error) return void toast.error(r.error);
+      toast.success('Đã lưu');
+      setDangSua(null);
+      void napHangMuc(duAnId);
+    } catch (e) {
+      toast.error((e as Error).message || 'Không lưu được hạng mục');
+    }
   };
 
   // ── Xoá ──
   const xoa = async (hm: HangMucCheTao) => {
-    const r = await xoaHangMucCheTao(hm.id);
-    if (r.error) return void toast.error(r.error);
-    toast.success(`Đã xoá ${hm.code}`);
-    void napHangMuc(duAnId);
+    // 26/08/2026 — hỏi lại trước khi xoá: nút xoá nằm ngay trên dòng, dễ bấm nhầm.
+    if (!window.confirm(`Xoá hạng mục ${hm.code} — ${hm.name}?`)) return;
+    try {
+      const r = await xoaHangMucCheTao(hm.id);
+      if (r.error) return void toast.error(r.error);
+      toast.success(`Đã xoá ${hm.code}`);
+      void napHangMuc(duAnId);
+    } catch (e) {
+      toast.error((e as Error).message || 'Không xoá được hạng mục');
+    }
   };
 
   // ── Tải tệp mẫu ──
@@ -153,6 +214,13 @@ export default function TrangHangMucCheTao() {
   const chonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
+
+    // 26/08/2026 — tách làm hai chặng. Chặng ĐỌC FILE mới được báo "Không đọc
+    // được file"; lời gọi máy chủ đưa hẳn ra ngoài để lỗi máy chủ hiện đúng câu
+    // của máy chủ, không bị nuốt thành lỗi định dạng.
+    let gui:
+      | { code: string; name: string; sortOrder: number | undefined; ghiChu: string | null }[]
+      | null = null;
     try {
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
@@ -161,97 +229,80 @@ export default function TrangHangMucCheTao() {
         toast.error('File không có dòng nào');
         return;
       }
-      const gui = rows.map((r) => ({
+      gui = rows.map((r) => ({
         code: String(r['Mã hạng mục'] ?? '').trim(),
         name: String(r['Tên hạng mục'] ?? '').trim(),
         sortOrder: Number(r['Thứ tự']) || undefined,
         ghiChu: String(r['Ghi chú'] ?? '').trim() || null,
       }));
+    } catch {
+      toast.error('Không đọc được file — kiểm tra lại định dạng');
+      return;
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+    if (!gui) return;
+
+    try {
       const kq = await nhapHangMucCheTao(duAnId, gui);
       if (kq.error) return void toast.error(kq.error);
       setKetQuaNhap({ nhap: kq.soDongNhap ?? 0, boQua: kq.soDongBoQua ?? 0, loi: kq.loi ?? [] });
       toast.success(`Đã nhập ${kq.soDongNhap} hạng mục`);
       void napHangMuc(duAnId);
-    } catch {
-      toast.error('Không đọc được file — kiểm tra lại định dạng');
-    } finally {
-      if (fileRef.current) fileRef.current.value = '';
+    } catch (e) {
+      toast.error((e as Error).message || 'Không nhập được danh mục hạng mục');
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <>
+      {/* Toaster để NGOÀI AppShell: khi khung chung dựng trạng thái lỗi thì
+          children bị thay, Toaster nằm trong sẽ tháo mất và toast không hiện.
+          Nó là phần tử position:fixed nên chỗ hiện trên màn hình không đổi. */}
       <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
-      <Sidebar />
-      <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-        {/* ── Đầu trang — đứng yên ── */}
-        <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0">
-          <div className="flex items-center gap-2 text-caption text-slate-400 mb-1">
-            <span>Bước 1</span>
-            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span>1a. Yêu cầu mua (PR)</span>
-            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span className="font-medium text-slate-600">Hạng mục chế tạo</span>
-          </div>
-          <div className="flex items-end justify-between gap-6 flex-wrap">
-            <div>
-              <h1 className="text-h1">
-                Hạng Mục Chế Tạo
-              </h1>
-              <p className="text-caption text-slate-500 mt-1 max-w-2xl">
-                Mỗi dự án có bộ hạng mục riêng. Vật tư trong PR sẽ được phân bổ theo các
-                hạng mục khai ở đây.
-              </p>
-            </div>
-            <div className="flex items-end gap-3">
-              <label className="text-caption text-slate-500">
-                Dự án
-                <select
-                  value={duAnId}
-                  onChange={(e) => setDuAnId(e.target.value)}
-                  className="mt-1 block w-72 rounded-lg border border-slate-300 px-3 py-2 text-body bg-white"
-                >
-                  {duAns.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.code} — {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Link
-                href="/phan-bo-che-tao"
-                className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-[#1B365D] transition-colors whitespace-nowrap"
-              >
-                <span className="material-symbols-outlined text-[16px] align-middle mr-1">grid_on</span>
-                Lưới phân bổ
-              </Link>
-              <button
-                onClick={taiMau}
-                className="px-3 py-2 rounded-lg border border-slate-300 text-body hover:border-[#1B365D] transition-colors whitespace-nowrap"
-              >
-                <span className="material-symbols-outlined text-[16px] align-middle mr-1">download</span>
-                Tệp mẫu
-              </button>
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="px-3 py-2 rounded-lg bg-[#1B365D] text-white text-body hover:opacity-90 transition-opacity whitespace-nowrap"
-              >
-                <span className="material-symbols-outlined text-[16px] align-middle mr-1">upload_file</span>
-                Nhập từ Excel
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".xlsx,.xls"
-                onChange={chonFile}
-                className="hidden"
-              />
-            </div>
-          </div>
-        </div>
+    <AppShell
+      eyebrow="Yêu cầu mua (PR)"
+      title="Hạng Mục Chế Tạo"
+      subtitle="Mỗi dự án có bộ hạng mục riêng. Vật tư trong PR sẽ được phân bổ theo các hạng mục khai ở đây."
+      variant="fill"
+      actions={
+        <>
+          <label className="field-label sr-only" htmlFor="chon-du-an">
+            Dự án
+          </label>
+          <select
+            id="chon-du-an"
+            value={duAnId}
+            onChange={(e) => setDuAnId(e.target.value)}
+            className="select w-72"
+          >
+            {duAns.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.code} — {d.name}
+              </option>
+            ))}
+          </select>
+          <Link href="/phan-bo-che-tao" className="btn btn-secondary">
+            <span className="material-symbols-outlined text-[16px]">grid_on</span>
+            Lưới phân bổ
+          </Link>
+          <button onClick={taiMau} className="btn btn-secondary">
+            <span className="material-symbols-outlined text-[16px]">download</span>
+            Tệp mẫu
+          </button>
+          <button onClick={() => fileRef.current?.click()} className="btn btn-primary">
+            <span className="material-symbols-outlined text-[16px]">upload_file</span>
+            Nhập từ Excel
+          </button>
+          <input ref={fileRef} type="file" accept=".xlsx,.xls" onChange={chonFile} className="hidden" />
+        </>
+      }
+      error={hangMucs.length === 0 ? loi : null}
+      onRetry={thuLai}
+    >
 
         {/* ── Vùng cuộn ── */}
-        <div className="flex-1 overflow-auto min-h-0 px-8 py-6 space-y-5">
+        <div className="flex-1 overflow-auto min-h-0 space-y-5">
           {/* Kết quả lần nhập gần nhất */}
           {ketQuaNhap && (
             <div className="rounded-lg border border-slate-200 bg-white p-4">
@@ -329,7 +380,11 @@ export default function TrangHangMucCheTao() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-caption">
+                <table
+                  ref={gtSoi}
+                  data-soi={maSoi}
+                  className={`w-full text-caption bang-ghim ${lopSoi}`}
+                >
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <th className="px-3 py-2 text-left font-medium w-16">Thứ tự</th>
@@ -342,7 +397,7 @@ export default function TrangHangMucCheTao() {
                   <tbody className="divide-y divide-slate-50">
                     {hangMucs.map((hm) =>
                       dangSua === hm.id ? (
-                        <tr key={hm.id} className="bg-blue-50/40">
+                        <tr key={hm.id} data-d={hm.id} className="bg-blue-50/40">
                           <td className="px-3 py-1.5">
                             <input
                               value={nhap.sortOrder}
@@ -381,7 +436,7 @@ export default function TrangHangMucCheTao() {
                           </td>
                         </tr>
                       ) : (
-                        <tr key={hm.id} className="hover:bg-slate-50/60">
+                        <tr key={hm.id} data-d={hm.id} className="hover:bg-slate-50/60">
                           <td className="px-3 py-2 text-slate-500 tabular-nums">{hm.sortOrder}</td>
                           <td className="px-3 py-2 font-mono font-medium text-[#1B365D]">{hm.code}</td>
                           <td className="px-3 py-2 text-slate-700">{hm.name}</td>
@@ -441,14 +496,16 @@ export default function TrangHangMucCheTao() {
               />
               <button
                 onClick={them}
-                className="px-3 py-1.5 rounded bg-[#1B365D] text-white text-caption font-medium hover:opacity-90"
+                disabled={dangThem}
+                className="px-3 py-1.5 rounded bg-[#1B365D] text-white text-caption font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Thêm
+                {dangThem ? 'Đang thêm…' : 'Thêm'}
               </button>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      
+    </AppShell>
+    </>
   );
 }

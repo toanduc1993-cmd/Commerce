@@ -111,6 +111,16 @@ async function apiRequest<T>(url: string, options: RequestInit = {}, timeoutMs =
   if (res.status === 401 || res.status === 403) {
     const err = await res.json().catch(() => ({}));
     const msg = String(err.error || err.message || '');
+    // 26/08/2026 — ĐANG Ở TRANG ĐĂNG NHẬP thì 401 KHÔNG phải "phiên hết hạn".
+    // Trước đây mọi 401 đều ném câu "Phiên đã hết hạn — đang chuyển về trang đăng nhập",
+    // nên gõ sai mật khẩu lại hiện câu đó: người dùng chưa từng có phiên nào để hết hạn,
+    // và máy chủ thì vẫn đang phản hồi bình thường. Ở /login, trả nguyên văn lời máy chủ
+    // kèm mã HTTP để biểu mẫu tự phân loại.
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/login')) {
+      const e = new Error(msg || `HTTP ${res.status}`) as Error & { status?: number };
+      e.status = res.status;
+      throw e;
+    }
     if (
       typeof window !== 'undefined' &&
       (res.status === 401 || msg.includes('Token') || msg.includes('hết hạn') || msg.includes('Chưa đăng nhập'))
@@ -446,6 +456,12 @@ export interface POContractDetail {
   deliveredQty: number;
   deliveredWeight: number;
   status: string;
+  actualProfile?: string | null;
+  actualGrade?: string | null;
+  notes?: string | null;
+  projectCode?: string | null;
+  currency?: string | null;
+  arrivedDate?: string | null;
 }
 
 export interface PORow {
@@ -459,6 +475,10 @@ export interface PORow {
   bid?: {
     id: string;
     prId?: string | null;
+    bidCode?: string | null;
+    legacyBidCode?: string | null;
+    subject?: string | null;
+    project?: { id: string; code: string; name: string } | null;
     pr?: {
       id: string;
       prRef: string;
@@ -546,6 +566,30 @@ async function fetchList<T>(path: string): Promise<T[]> {
 }
 
 export const fetchProjects = () => fetchList<ProjectRow>('/api/v1/projects');
+// ─── Nhóm vật tư (26/08/2026) ────────────────────────────────────────────────
+// Nguồn: bảng MaterialGroup, bảy nhóm. Xem chú thích ở components/LocNhomVatTu.tsx
+// để biết vì sao phải lấy từ API chứ không dựng từ dữ liệu đang bày.
+export interface NhomVatTuCon {
+  code: string;
+  name: string;
+  itemCount: number;
+}
+export interface NhomVatTu {
+  code: string;
+  name: string;
+  nameEn: string | null;
+  /** Chữ cái mà PR dự án 090 dùng ở hàng phân đoạn (A/B/C). Null nếu 090 chưa dùng. */
+  letter: string | null;
+  sortOrder: number;
+  itemCount: number;
+  subGroups: NhomVatTuCon[];
+}
+
+export async function fetchMaterialGroups(projectCode?: string): Promise<NhomVatTu[]> {
+  const qs = projectCode ? `?projectCode=${encodeURIComponent(projectCode)}` : '';
+  return fetchList<NhomVatTu>('/api/v1/material-groups' + qs);
+}
+
 export const fetchVendors = () => fetchList<VendorRow>('/api/v1/vendors');
 export const fetchPOs = (projectCode?: string) =>
   fetchList<PORow>('/api/v1/pos' + (projectCode ? `?projectCode=${projectCode}` : ''));
@@ -558,16 +602,14 @@ export const fetchMaterialCatalog = (groupCode?: string, search?: string) => {
   const qs = params.toString();
   return fetchList<MaterialCatalogRow>('/api/v1/material-catalog' + (qs ? `?${qs}` : ''));
 };
+// Không nuốt lỗi ở đây: trang /dashboard cần bắt được lỗi để dựng trạng thái
+// "Máy chủ không phản hồi" kèm nút Thử lại, thay vì im lặng trả null.
 export async function fetchDashboardStats(): Promise<DashboardStats | null> {
-  try {
-    const r = await apiRequest<{ success: boolean; data: DashboardStats }>(
-      '/api/v1/dashboard/stats',
-      { headers: getHeaders() }
-    );
-    return r.success ? r.data : null;
-  } catch {
-    return null;
-  }
+  const r = await apiRequest<{ success: boolean; data: DashboardStats }>(
+    '/api/v1/dashboard/stats',
+    { headers: getHeaders() }
+  );
+  return r.success ? r.data : null;
 }
 
 // ─── Module 2/3: Bid Analyses ────────────────────────────────────────────────
@@ -591,6 +633,12 @@ export interface BidOfferRow {
   totalPrice: number;
   deliveryTerm?: string | null;
   remarks?: string | null;
+  /** 27/08/2026 — ba cột nghiệp vụ mang từ da_bao_gia_chi_tiet sang (phương án ③). */
+  priceBasis?: string | null;   // KG · PSC · CIF
+  beforeVat?: boolean | null;
+  tmRank?: number | null;
+  /** EXCEL_SCRAPE · FILE_UPLOAD · MANUAL · CLAUDE_READ · EXCEL_SCRAPE_NGHI_NHAN */
+  qualitySource?: string | null;
   vendor?: { id?: string; vendorName: string; vendorOrder: number };
 }
 
@@ -623,6 +671,7 @@ export interface BidAnalysisRow {
   id: string;
   projectId?: string | null;
   bidCode?: string | null;
+  legacyBidCode?: string | null; // 154/251 đợt chỉ có mã này, bidCode NULL
   subject?: string | null;
   bidDate?: string | null;
   status: string;
@@ -635,6 +684,12 @@ export interface BidAnalysisRow {
   sourceFileName?: string | null;
   sourceFilePath?: string | null;
   sourceSheetName?: string | null;
+  // 22/08: ba con số để chia rổ và lọc danh sách. Đừng đếm NCC bằng vendors.length —
+  // 153 đợt có tên NCC mà 0 bản ghi báo giá nào, đếm kiểu đó là nói dối.
+  soNccCoGia?: number;
+  soDongDaGan?: number;
+  nhomVatTuTroi?: string | null;
+  nhomVatTuTroiLabel?: string | null;
   // F-BID-A Phase A v3
   selectionMode?: 'PER_BID' | 'PER_ITEM' | 'PER_GROUP' | 'AUTO_MIN_PRICE' | 'MANUAL_WEIGHTED';
   weightingCriteria?: { price?: number; quality?: number; paymentTerms?: number } | null;
@@ -717,11 +772,20 @@ export interface CreatePoResult {
 }
 
 export async function createPoFromBid(bidId: string, notes?: string): Promise<CreatePoResult> {
-  return apiRequest(`/api/v1/bid-analyses/${bidId}/create-po`, {
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ notes }),
-  });
+  // 26/08/2026 — hạn giờ 3 phút thay vì 8 giây mặc định. Một lượt tạo PO sinh nhiều
+  // PurchaseOrder kèm hàng trăm dòng ContractDetail trong CÙNG một giao dịch; quá 8
+  // giây thì AbortController huỷ phía trình duyệt trong khi giao dịch dưới máy chủ
+  // vẫn chạy tiếp và có thể đã tạo xong đơn — người duyệt đọc thấy "thất bại" trên
+  // màn hình còn đơn hàng thì đã tồn tại thật.
+  return apiRequest(
+    `/api/v1/bid-analyses/${bidId}/create-po`,
+    {
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ notes }),
+    },
+    180_000
+  );
 }
 
 // ─── 3 chế độ chọn thầu còn lại (nối giao diện 13/08/2026) ───────────────────
@@ -1331,6 +1395,14 @@ export interface PurchaseHistoryVendorSummary {
   avgPrice: number;
   minPrice: number;
   maxPrice: number;
+  /** 26/08/2026 — loại tiền của avgPrice/minPrice/maxPrice. Một NCC có thể chào
+   *  cả VND lẫn USD; trước đây ba con số này gộp mọi loại vào một phép min/max. */
+  loaiTien?: string;
+  nhieuLoaiTien?: boolean;
+  giaTheoTien?: Record<
+    string,
+    { soGiaoDich: number; avgUnitPrice: number; minUnitPrice: number; maxUnitPrice: number }
+  >;
 }
 
 export interface PurchaseHistoryItem {
@@ -1347,6 +1419,10 @@ export interface PurchaseHistoryItem {
     avgUnitPrice: number;
     minUnitPrice: number;
     maxUnitPrice: number;
+    /** 26/08/2026 — loại tiền của ba con số trên. Trước đây gộp mọi loại vào một rổ. */
+    loaiTien?: string;
+    nhieuLoaiTien?: boolean;
+    giaTheoTien?: Record<string, { soGiaoDich: number; avgUnitPrice: number; minUnitPrice: number; maxUnitPrice: number }>;
     latestVendor: string | null;
     latestPrice: number | null;
     latestDate: string | null;
@@ -1375,6 +1451,10 @@ export interface PurchaseHistorySummary {
     avgUnitPrice: number;
     minUnitPrice: number;
     maxUnitPrice: number;
+    /** 26/08/2026 — loại tiền của ba con số trên. Trước đây gộp mọi loại vào một rổ. */
+    loaiTien?: string;
+    nhieuLoaiTien?: boolean;
+    giaTheoTien?: Record<string, { soGiaoDich: number; avgUnitPrice: number; minUnitPrice: number; maxUnitPrice: number }>;
     latestVendor: string | null;
     latestPrice: number | null;
     latestDate: string | null;
@@ -1394,6 +1474,11 @@ export async function fetchPurchaseHistorySummary(itemCode: string): Promise<Pur
 export interface InventoryCheckRow {
   prDetailId: string;
   itemCode: string;
+  /** 26/08/2026 — hai hệ mã: dấu chấm là khoá kế toán, gạch nối là khoá hiển thị.
+   *  Máy chủ trả cả hai; KHÔNG suy bằng replace(".","-") — 115/10.357 cặp ra sai. */
+  matCode?: string | null;
+  matCodeMoi?: string | null;
+  matCodeSource?: string | null;
   itemName: string;
   profile: string | null;
   grade: string | null;
@@ -1410,6 +1495,9 @@ export interface InventoryCheckRow {
 
 export interface InventoryCheckResult {
   prId: string;
+  /** Mã phiếu + dự án để đầu trang 1b nói rõ đang đối chiếu phiếu nào (giống màn 1c). */
+  pr?: { prRef: string } | null;
+  project?: { code: string; name: string } | null;
   summary: { total: number; hasStock: number; partial: number; noStock: number };
   rows: InventoryCheckRow[];
 }
@@ -1433,11 +1521,19 @@ export async function importStockData(
   rows: StockImportRow[],
   prId?: string
 ): Promise<{ upserted: number; errors: number; errorDetails: unknown[]; matchSummary: { total: number; exact: number; partial: number; none: number } | null }> {
-  return apiRequest('/api/v1/inventory/import-stock', {
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ rows, prId }),
-  });
+  // 26/08/2026 — nâng hạn chờ lên 120s. Máy chủ ghi TUẦN TỰ từng mã (findUnique rồi
+  // update/create), tệp tồn kho vài trăm dòng vượt xa mức mặc định 8s. Quá hạn thì
+  // trình duyệt huỷ yêu cầu và màn hình báo "Lỗi nhập tồn kho" TRONG KHI máy chủ vẫn
+  // đang ghi và sẽ ghi xong — người dùng đọc "lỗi" cho một lượt nhập đã thành công.
+  return apiRequest(
+    '/api/v1/inventory/import-stock',
+    {
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ rows, prId }),
+    },
+    120_000,
+  );
 }
 
 export async function bulkUpdateRemainQty(
@@ -1468,6 +1564,10 @@ export interface TechCommentItem {
 export interface TechThreadRow {
   prDetailId: string;
   itemCode: string;
+  /** 26/08/2026 — hai hệ mã: dấu chấm là khoá kế toán, gạch nối là khoá hiển thị.
+   *  Máy chủ trả cả hai; KHÔNG suy bằng replace(".","-") — 115/10.357 cặp ra sai. */
+  matCode?: string | null;
+  matCodeMoi?: string | null;
   itemName: string;
   profile: string | null;
   grade: string | null;
@@ -1728,4 +1828,472 @@ export async function luuLuoiPhanBo(
     },
     30000
   );
+}
+
+// ─── Module 2 · Tab "Cần hỏi giá" ────────────────────────────────────────────
+
+/** Nhà cung cấp gợi ý cho một dòng nhu cầu. Rút từ lịch sử nhập kho kế toán thật. */
+export interface NccDeXuat {
+  id: string;
+  code: string | null;
+  name: string;
+  shortName: string | null;
+  groupCode: string | null;
+  soLanGiao: number;
+  tongTien: number;
+  lanCuoi: string | null;
+}
+
+export interface DongCanHoiGia {
+  id: string;
+  itemCode: string;
+  matCode: string | null;
+  /** 26/08/2026 — hai hệ mã: dấu chấm là khoá kế toán, gạch nối là khoá hiển thị.
+   *  Máy chủ trả cả hai; KHÔNG suy bằng replace(".","-") — 115/10.357 cặp ra sai. */
+  matCodeMoi: string | null;
+  itemName: string;
+  profile: string | null;
+  grade: string | null;
+  uom: string;
+  toBuyQty: number | null;
+  toBuyWeight: number | null;
+  requiredDate: string | null;
+  materialFamily: string | null;
+  materialGroupCode: string | null;
+  projectCode: string;
+  projectName: string;
+  prRef: string;
+  nccDeXuat: NccDeXuat[];
+}
+
+export interface CanHoiGiaResult {
+  summary: {
+    total: number;
+    coNgayCan: number;
+    coGoiYNcc: number;
+    theoHo: Record<string, number>;
+  };
+  rows: DongCanHoiGia[];
+}
+
+export async function fetchCanHoiGia(params?: { projectCode?: string; family?: string; limit?: number }): Promise<CanHoiGiaResult> {
+  const q = new URLSearchParams();
+  if (params?.projectCode) q.set('projectCode', params.projectCode);
+  if (params?.family) q.set('family', params.family);
+  q.set('limit', String(params?.limit ?? 1000));
+  return apiRequest(`/api/v1/can-hoi-gia?${q.toString()}`, { headers: getHeaders() });
+}
+
+// ─── Ánh xạ tên NCC trong tracker → mã NCC đã khoá (23/08/2026) ──────────────
+
+export interface UngVienNcc {
+  diem: number;
+  code: string;
+  name: string;
+  ly_do: string;
+}
+
+export interface DongAnhXaNcc {
+  tenTrongSheet: string;
+  loai: 'DON' | 'GHEP';
+  soDot: number;
+  soDongGia: number;
+  ungVien: UngVienNcc[];
+  vendorCodes: string[];
+  trangThai: 'CHO-DUYET' | 'DA-DUYET' | 'NGOAI-SO';
+  nguoiDuyet: string | null;
+  duyetLuc: string | null;
+  ghiChu: string | null;
+}
+
+export interface SoNccItem {
+  code: string;
+  name: string;
+  shortName: string | null;
+  groupCode: string | null;
+}
+
+export interface AnhXaNccResponse {
+  duAn: string;
+  tong: {
+    dong: number;
+    dongGia: number;
+    daDuyet: number;
+    choDuyet: number;
+    ngoaiSo: number;
+    dongGiaDaDuyet: number;
+  };
+  dong: DongAnhXaNcc[];
+  soNcc: SoNccItem[];
+}
+
+export async function fetchAnhXaNcc(duAn = '095'): Promise<AnhXaNccResponse> {
+  return apiRequest<AnhXaNccResponse>(`/api/v1/anh-xa-ncc?duAn=${encodeURIComponent(duAn)}`, {
+    headers: getHeaders(),
+  });
+}
+
+export async function capNhatAnhXaNcc(body: {
+  duAn: string;
+  tenTrongSheet: string;
+  vendorCodes: string[];
+  trangThai: 'DA-DUYET' | 'NGOAI-SO' | 'CHO-DUYET';
+  ghiChu?: string | null;
+}): Promise<{ ok: boolean }> {
+  return apiRequest('/api/v1/anh-xa-ncc', {
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function duyetHangLoatAnhXaNcc(
+  duAn: string,
+  nguong = 92
+): Promise<{ ok: boolean; soDuyet: number; chiTiet: { ten: string; code: string }[] }> {
+  return apiRequest('/api/v1/anh-xa-ncc/duyet-hang-loat', {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ duAn, nguong }),
+  });
+}
+
+// ─── Báo giá NCC theo dự án (23/08/2026) ─────────────────────────────────────
+
+export interface BaoGiaDong {
+  dot: string;
+  nccSheet: string;
+  vendorCodes: string[];
+  nccTen: string;
+  nccKhop: 'KHOP' | 'NGOAI-SO' | 'CHUA-DUYET';
+  phamVi: string | null;
+  donGia: number;
+  thanhTien: number | null;
+  tienTe: string | null;
+  coSo: string | null;
+  truocVat: boolean | null;
+  /** Tỷ giá NHÀ CUNG CẤP tự quy trong báo giá của họ (đọc từ tiêu đề cột). */
+  tyGia: number | null;
+  /** Tỷ giá CÔNG TY áp. NULL = dòng nằm ở cột lẫn hai loại tiền, chưa quy đổi. */
+  tyGiaApDung: number | null;
+  /** VNĐ suy ra — cột GENERATED trong CSDL, không ai gõ tay. NULL ≠ 0. */
+  donGiaVnd: number | null;
+  thanhTienVnd: number | null;
+  xepHang: number | null;
+  nghiVan: string | null;
+  /** Dòng treo — CHƯA CÓ GIÁ. Số vẫn giữ để đối chiếu sổ gốc nhưng không dùng
+   *  làm giá: không so rẻ nhất, không cộng tổng. Anh Hưng bổ sung sau. */
+  chuaCoGia: boolean;
+  o: string;
+  reNhat: boolean;
+  duocChon: boolean;
+}
+
+export interface BaoGiaItem {
+  item: string;
+  ten: string | null;
+  phanMuc: string | null;
+  profile: string | null;
+  grade: string | null;
+  uom: string | null;
+  reqQty: number | null;
+  reqWeight: number | null;
+  matCode: string | null;
+  ketQuaNoi: string | null;
+  /** THEP | INOX | MAKEM — suy từ mác bằng lib_van_tay, dùng làm bộ lọc thô. */
+  vatLieu: 'THEP' | 'INOX' | 'MAKEM' | null;
+  soNcc: number;
+  soChuaCoGia?: number;
+  soGiaDungDuoc?: number;
+  soDot: number;
+  coNghiVan: boolean;
+  daChon: DaChon | null;
+  baoGia: BaoGiaDong[];
+}
+
+export interface BuocDuAn {
+  ma: string;
+  ten: string;
+  xong: boolean;
+  soLieu: string;
+  canhBao?: boolean;
+  duongDan?: string;
+}
+
+export interface DotBaoGia {
+  dot: string;
+  dongGia: number;
+  soItem: number;
+  soNcc: number;
+  nghiVan: number;
+  ngoaiSo: number;
+  coHang: number;
+  tienTe: string[];
+  ncc: string[];
+  daChon: number;
+}
+
+export interface DaChon {
+  dot: string;
+  o: string;
+  nguoiChon: string;
+  chonLuc: string;
+  ghiChu: string | null;
+}
+
+export interface BaoGiaDuAnResponse {
+  duAn: string;
+  tong: {
+    dongGia: number;
+    soDot: number;
+    soItem: number;
+    soItemSoSanh: number;
+    coXepHang: number;
+    nghiVan: number;
+    ngoaiSo: number;
+    daChon: number;
+    /** 27/08/2026 — tách khỏi daChon: chỉ đếm item CÓ TỪ 2 HÃNG chào. Đây mới là
+     *  tử số đặt cạnh soItemSoSanh được; daChon gộp cả item một hãng nên không phải
+     *  tập con của soItemSoSanh. */
+    daChonSoSanh: number;
+    daChonMotHang: number;
+    soDongPr: number;
+  };
+  buoc: BuocDuAn[];
+  dot: DotBaoGia[];
+  item: BaoGiaItem[];
+}
+
+export async function fetchBaoGiaDuAn(duAn = '095'): Promise<BaoGiaDuAnResponse> {
+  return apiRequest<BaoGiaDuAnResponse>(
+    `/api/v1/bao-gia-du-an?duAn=${encodeURIComponent(duAn)}`,
+    { headers: getHeaders() },
+    20000
+  );
+}
+
+export async function chonNccTheoBaoGia(body: {
+  duAn: string;
+  item: string;
+  dot: string;
+  o: string;
+  ghiChu?: string | null;
+}): Promise<{ ok: boolean }> {
+  return apiRequest('/api/v1/bao-gia-du-an/chon', {
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(body),
+  });
+}
+
+// ─── Duyệt đề xuất cấp mã vật tư (23/08/2026) ────────────────────────────────
+
+export interface UngVienCum {
+  cum: string;
+  soMa: number;
+  vidu: string | null;
+}
+
+export interface DongCapMa {
+  item: string;
+  tenVatTu: string;
+  profile: string | null;
+  grade: string | null;
+  uom: string | null;
+  phanMuc: string | null;
+  cum: string | null;
+  maDeXuat: string | null;
+  lyDo: string;
+  doChac: 'CHAC' | 'CUM-MO-HO' | 'CHUA-CO-QUY-UOC' | 'THIEU-CUM';
+  ungVien: UngVienCum[];
+  trangThai: 'CHO-DUYET' | 'DA-DUYET' | 'TU-CHOI';
+  maChot: string | null;
+  nguoiDuyet: string | null;
+  duyetLuc: string | null;
+  ghiChu: string | null;
+}
+
+export interface CapMaResponse {
+  duAn: string;
+  tong: {
+    dong: number;
+    daDuyet: number;
+    choDuyet: number;
+    tuChoi: number;
+    theoDoChac: Record<string, number>;
+  };
+  dong: DongCapMa[];
+}
+
+export async function fetchCapMa(duAn = '095'): Promise<CapMaResponse> {
+  return apiRequest<CapMaResponse>(`/api/v1/cap-ma?duAn=${encodeURIComponent(duAn)}`, {
+    headers: getHeaders(),
+  }, 20000);
+}
+
+export async function capNhatCapMa(body: {
+  duAn: string;
+  item: string;
+  maChot?: string | null;
+  trangThai: 'DA-DUYET' | 'TU-CHOI' | 'CHO-DUYET';
+  ghiChu?: string | null;
+}): Promise<{ ok: boolean }> {
+  return apiRequest('/api/v1/cap-ma', {
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function duyetHangLoatCapMa(
+  duAn: string
+): Promise<{ ok: boolean; soDuyet: number; boQua: { item: string; ma: string; vi: string }[] }> {
+  return apiRequest('/api/v1/cap-ma/duyet-hang-loat', {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ duAn }),
+  }, 60000);
+}
+
+// ─── CHECK MÃ — tra vật tư trên cả 5 nguồn (24/08/2026) ──────────────────────
+
+export interface MaNguon {
+  nguon: 'HUYEN' | 'KETOAN' | 'PR' | 'SO_DA' | 'ERP';
+  ma: string;
+  ten: string | null;
+  ghiChu: string | null;
+}
+
+export interface KetQuaCheckMa {
+  vanTay: string;
+  loai: string;
+  co: string | null;
+  mac: string | null;
+  vatLieu: string | null;
+  tenChuan: string | null;
+  maHeThong: string | null;
+  soMa: number;
+  soNguon: number;
+  canhBao: string | null;
+  nguon: MaNguon[];
+}
+
+export interface CheckMaResponse {
+  q: string;
+  cachTra: string | null;
+  ketQua: KetQuaCheckMa[];
+}
+
+export interface TongQuanMa {
+  tong: {
+    vat_tu: number; ma: number; noi_nhieu_nguon: number;
+    trung_ma: number; tong_matcode: number; khong_ten: number;
+  };
+  theoNguon: { nguon: string; so_ma: number; so_vat_tu: number }[];
+  trung: { van_tay: string; ten_chuan: string | null; so_ma: number; cac_ma: string }[];
+}
+
+export async function checkMa(q: string): Promise<CheckMaResponse> {
+  return apiRequest<CheckMaResponse>(`/api/v1/check-ma?q=${encodeURIComponent(q)}`, {
+    headers: getHeaders(),
+  }, 20000);
+}
+
+export interface MaChuaPhuDong {
+  matCode: string;
+  name: string | null;
+  prefix: string | null;
+  inKho: boolean | null;
+  onHandQty: number | null;
+  source: string | null;
+  maMoi: string | null;
+  so_phieu_nhap: number;
+}
+export interface MaChuaPhuResponse {
+  loai: 'KHONG-TEN' | 'CHUA-DOC-DUOC';
+  trang: number;
+  moiTrang: number;
+  tong: number;
+  theoTienTo: { prefix: string | null; so_ma: number }[];
+  dong: MaChuaPhuDong[];
+}
+
+export interface ChotHangLoatKetQua {
+  ok: boolean;
+  soChot: number;
+  soBoQua: number;
+  boQua: { item: string; vi: string }[];
+}
+
+/**
+ * Chốt nhà cung cấp HÀNG LOẠT cho các item đang hiện sau khi lọc.
+ * Gửi đúng bộ ba (item, đợt, ô nguồn) của phần ĐANG HIỆN — không gửi cả bảng,
+ * và không để server tự đoán "rẻ nhất".
+ */
+export async function chonNccHangLoat(
+  duAn: string,
+  chon: { item: string; dot: string; o: string }[]
+): Promise<ChotHangLoatKetQua> {
+  return apiRequest<ChotHangLoatKetQua>('/api/v1/bao-gia-du-an/chon-hang-loat', {
+    method: 'POST',
+    headers: { ...getHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ duAn, chon }),
+  }, 60000);
+}
+
+/** Danh mục mã CHƯA lên được bảng tra chéo 5 nguồn. */
+export async function fetchMaChuaPhu(
+  loai: 'KHONG-TEN' | 'CHUA-DOC-DUOC',
+  opt: { tienTo?: string; q?: string; trang?: number } = {}
+): Promise<MaChuaPhuResponse> {
+  const p = new URLSearchParams({ loai, trang: String(opt.trang ?? 1) });
+  if (opt.tienTo) p.set('tienTo', opt.tienTo);
+  if (opt.q) p.set('q', opt.q);
+  return apiRequest<MaChuaPhuResponse>(`/api/v1/check-ma/chua-phu?${p}`, {
+    headers: getHeaders(),
+  }, 30000);
+}
+
+export type DoChacTen = 'SUY-CHAC' | 'SUY-THIEU-CO' | 'TRANH-CHAP' | 'KHONG-NGUON';
+
+export interface NgoaiLeTenDong {
+  ma: string;
+  cum: string;
+  ten_suy_ra: string | null;
+  do_chac: DoChacTen;
+  ly_do: string;
+  so_anh_em: number | null;
+  nguon_da_vet: string | null;
+  trang_thai: string;
+  nguoi_duyet: string | null;
+  duyet_luc: string | null;
+  tien_to: string;
+  maMoi: string | null;
+}
+
+export interface NgoaiLeTenResponse {
+  doChac: string;
+  trang: number;
+  moiTrang: number;
+  tong: number;
+  theoDoChac: { do_chac: DoChacTen; so_ma: number }[];
+  theoTienTo: { prefix: string | null; so_ma: number }[];
+  dong: NgoaiLeTenDong[];
+}
+
+/** Sổ ngoại lệ mã không có tên — đã vét hết nguồn mà vẫn không tra ra. */
+export async function fetchNgoaiLeTen(
+  opt: { doChac?: string; tienTo?: string; q?: string; trang?: number } = {}
+): Promise<NgoaiLeTenResponse> {
+  const p = new URLSearchParams({ trang: String(opt.trang ?? 1) });
+  if (opt.doChac) p.set('doChac', opt.doChac);
+  if (opt.tienTo) p.set('tienTo', opt.tienTo);
+  if (opt.q) p.set('q', opt.q);
+  return apiRequest<NgoaiLeTenResponse>(`/api/v1/check-ma/ngoai-le-ten?${p}`, {
+    headers: getHeaders(),
+  }, 30000);
+}
+
+export async function fetchTongQuanMa(): Promise<TongQuanMa> {
+  return apiRequest<TongQuanMa>('/api/v1/check-ma/tong-quan', { headers: getHeaders() }, 20000);
 }

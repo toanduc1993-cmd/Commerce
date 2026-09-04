@@ -16,7 +16,7 @@ export function TechConstraints() {
         </h3>
         <div className="space-y-4">
           <div className="bg-error-container/20 p-3 rounded-lg border border-error/10">
-            <div className="text-[10px] font-bold text-error uppercase mb-1">Hạn chế nguồn gốc</div>
+            <div className="text-[11px] font-bold text-error uppercase mb-1">Hạn chế nguồn gốc</div>
             <p className="text-xs leading-relaxed text-on-surface-variant">
               KHÔNG DÙNG VẬT LIỆU TỪ <span className="font-bold">TRUNG QUỐC HOẶC ẤN ĐỘ</span> CHO
               TẤT CẢ DÒNG ỐNG HP PIPING.
@@ -24,7 +24,7 @@ export function TechConstraints() {
           </div>
 
           <div className="bg-primary-container/10 p-3 rounded-lg border border-primary/10">
-            <div className="text-[10px] font-bold text-primary uppercase mb-1">
+            <div className="text-[11px] font-bold text-primary uppercase mb-1">
               CE &amp; Impact Test (REV 08)
             </div>
             <p className="text-xs leading-relaxed text-on-surface-variant">
@@ -33,7 +33,7 @@ export function TechConstraints() {
           </div>
 
           <div className="bg-primary-container/5 p-3 rounded-lg">
-            <div className="text-[10px] font-bold text-primary uppercase mb-1">
+            <div className="text-[11px] font-bold text-primary uppercase mb-1">
               Yêu cầu chứng chỉ (EN 10204 3.1)
             </div>
             <p className="text-xs leading-relaxed text-on-surface-variant">
@@ -55,7 +55,7 @@ export function TechConstraints() {
             { label: 'Giai Đoạn', value: 'Lắp Đặt Cơ Khí', cls: '' },
           ].map((row) => (
             <div key={row.label}>
-              <p className="text-[9px] font-bold text-on-surface-variant uppercase">{row.label}</p>
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase">{row.label}</p>
               <p className={`text-xs font-semibold ${row.cls}`}>{row.value}</p>
             </div>
           ))}

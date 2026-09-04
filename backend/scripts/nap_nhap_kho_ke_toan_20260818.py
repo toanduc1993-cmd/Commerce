@@ -22,6 +22,13 @@ import sys, openpyxl, psycopg2
 from datetime import datetime
 
 GHI = '--ghi' in sys.argv
+
+# ── Hai hệ mã chạy song song (lệnh anh Hưng 20/08/2026) ──────────────────────
+# Cột dấu chấm là khoá NHẬN dữ liệu, cột gạch nối là mã hệ thống.
+# Luật đổi nằm ở lib_ma_vat_tu.py — nơi DUY NHẤT, tuyệt đối không chép lại ở đây.
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from lib_ma_vat_tu import dong_bo
 NGUON = ('/Users/trinhhuuhung/Desktop/HUNGAI/HUNGTH OBSIDIAN V/HUNGTH OBSIDIAN/IBSHI'
          '/mua-hang/00.DATA/KE-TOAN/CT NK theo NCCCT VT.xlsx')
 DSN = 'postgresql://vpi_user:VpiProcurement2026!@127.0.0.1:54321/vpi_procurement'
@@ -95,4 +102,15 @@ print(f'\n  AccountingInbound: {t} dòng · {tt or 0:,.0f} đ')
 print(f'    nối được NCC:    {nv}/{t}')
 print(f'    nối được mã vật tư sang MatCode: {nm}/{t}')
 print(f'    có mã dự án:     {np}/{t}')
+
+# ── Đồng bộ cột mã hệ thống ───────────────────────────────────────────────────
+# Mã nào chưa có trong từ điển "MatCodeMap" thì tự thêm theo luật; mã nào đổi ra
+# ĐỤNG một mã cũ khác thì CHẶN và báo, không bao giờ tự sửa để né va chạm.
+print('\n  Đồng bộ mã hệ thống (gạch nối):')
+_them, _chan, _dong = dong_bo(cur, 'AccountingInbound', 'matCode', 'matCodeMoi', 'NAP_KE_TOAN', ghi=GHI)
+if GHI:
+    cn.commit()
+if _chan:
+    print(f'  ⚠ {_chan} mã bị chặn — xử lý xong mới chạy lại, đừng bỏ qua.')
+
 cn.close()

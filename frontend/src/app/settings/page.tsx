@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { AppShell } from '@/components/layout/AppShell';
 import { changePasswordAPI } from '@/lib/api';
 import { toast, Toaster } from 'react-hot-toast';
 
@@ -17,6 +17,7 @@ export default function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [user, setUser] = useState<{ name?: string; username?: string; role?: string } | null>(
     null
@@ -97,15 +98,14 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <AppShell
+      eyebrow="Hệ thống"
+      title="Cài Đặt Tài Khoản"
+      subtitle="Bảo mật và cá nhân hoá"
+      width="narrow"
+    >
       <Toaster position="top-right" />
-      <Sidebar />
 
-      <div className="flex-1 ml-64 px-8 pt-8 pb-12 space-y-6 max-w-3xl">
-        <div>
-          <h1 className="text-xl font-black text-[#1B365D]">Cài Đặt Tài Khoản</h1>
-          <p className="text-xs text-slate-400 mt-0.5">Bảo mật và cá nhân hoá</p>
-        </div>
 
         {/* User info */}
         <div className="bg-white rounded-xl border border-slate-200 p-5">
@@ -117,7 +117,7 @@ export default function SettingsPage() {
               <div className="text-sm font-bold text-[#1B365D]">{user?.name || 'User'}</div>
               <div className="text-xs text-slate-500">
                 @{user?.username} ·{' '}
-                <span className="inline-block px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold">
+                <span className="inline-block px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded text-[11px] font-bold">
                   {user?.role}
                 </span>
               </div>
@@ -129,65 +129,74 @@ export default function SettingsPage() {
         <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
           <div>
             <h2 className="text-sm font-black text-[#1B365D]">Đổi mật khẩu</h2>
-            <p className="text-[10px] text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-400 mt-0.5">
               Mật khẩu mới phải có ít nhất 8 ký tự. Khuyến nghị 12+ ký tự với chữ hoa, chữ thường,
               số và ký tự đặc biệt.
             </p>
           </div>
 
-          <PwField
-            label="Mật khẩu hiện tại"
-            value={currentPassword}
-            onChange={setCurrentPassword}
-            show={showCurrent}
-            setShow={setShowCurrent}
-          />
-
-          <div>
+          {/* Bọc trong form để phím Enter gửi được, không phải bấm chuột */}
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSubmit();
+            }}
+          >
             <PwField
-              label="Mật khẩu mới"
-              value={newPassword}
-              onChange={setNewPassword}
-              show={showNew}
-              setShow={setShowNew}
+              label="Mật khẩu hiện tại"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+              show={showCurrent}
+              setShow={setShowCurrent}
             />
-            {newPassword && (
-              <div className="mt-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className={`h-full transition-all ${strength.color}`}
-                      style={{ width: `${((strength.score + 1) / 5) * 100}%` }}
-                    />
-                  </div>
-                  <div className="text-[10px] font-bold text-slate-600 w-20 text-right">
-                    {strength.label}
+
+            <div>
+              <PwField
+                label="Mật khẩu mới"
+                value={newPassword}
+                onChange={setNewPassword}
+                show={showNew}
+                setShow={setShowNew}
+              />
+              {newPassword && (
+                <div className="mt-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className={`h-full transition-all ${strength.color}`}
+                        style={{ width: `${((strength.score + 1) / 5) * 100}%` }}
+                      />
+                    </div>
+                    <div className="text-[11px] font-bold text-slate-600 w-20 text-right">
+                      {strength.label}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+            </div>
+
+            <PwField
+              label="Xác nhận mật khẩu mới"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              show={showConfirm}
+              setShow={setShowConfirm}
+            />
+            {confirmPassword && newPassword !== confirmPassword && (
+              <div className="text-[11px] text-red-600">Mật khẩu xác nhận không khớp</div>
             )}
-          </div>
 
-          <PwField
-            label="Xác nhận mật khẩu mới"
-            value={confirmPassword}
-            onChange={setConfirmPassword}
-            show={showNew}
-            setShow={setShowNew}
-          />
-          {confirmPassword && newPassword !== confirmPassword && (
-            <div className="text-[10px] text-red-600">Mật khẩu xác nhận không khớp</div>
-          )}
-
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={handleSubmit}
-              disabled={saving}
-              className="px-4 py-2 bg-[#1B365D] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] disabled:opacity-50"
-            >
-              {saving ? 'Đang lưu…' : 'Đổi mật khẩu'}
-            </button>
-          </div>
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-4 py-2 bg-[#1B365D] text-white rounded-lg text-xs font-bold hover:bg-[#0f2340] disabled:opacity-50"
+              >
+                {saving ? 'Đang lưu…' : 'Đổi mật khẩu'}
+              </button>
+            </div>
+          </form>
         </div>
 
         {/* Security tips */}
@@ -198,7 +207,7 @@ export default function SettingsPage() {
             </span>
             <div className="text-[11px] text-amber-900 leading-relaxed">
               <div className="font-bold mb-1">Khuyến nghị bảo mật trước khi go-live:</div>
-              <ul className="list-disc list-inside space-y-0.5 text-[10px]">
+              <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                 <li>Đổi mật khẩu mặc định của mọi tài khoản admin</li>
                 <li>Không dùng mật khẩu dễ đoán (123456, password, tên công ty...)</li>
                 <li>Không chia sẻ tài khoản giữa nhiều người — mỗi user 1 account</li>
@@ -207,8 +216,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      
+    </AppShell>
   );
 }
 
@@ -225,11 +234,27 @@ function PwField({
   show: boolean;
   setShow: (v: boolean) => void;
 }) {
+  // Sinh mã định danh cho ô nhập từ nhãn, để nhãn bấm được vào đúng ô
+  const inputId = `mk-${label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')}`;
+
   return (
     <div>
-      <label className="block text-[10px] font-bold text-slate-500 mb-1">{label}</label>
+      <label
+        htmlFor={inputId}
+        className="block text-[11px] font-bold text-slate-500 mb-1"
+      >
+        {label}
+      </label>
       <div className="relative">
         <input
+          id={inputId}
           type={show ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -238,6 +263,8 @@ function PwField({
         <button
           type="button"
           onClick={() => setShow(!show)}
+          aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          title={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
           className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
         >
           <span className="material-symbols-outlined text-[16px]">

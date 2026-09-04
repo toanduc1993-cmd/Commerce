@@ -33,6 +33,7 @@ const {
   listGRNs,
   listInventory,
   listMaterialCatalog,
+  listMaterialGroups,
   dashboardStats,
 } = require('../controllers/listController');
 const {
@@ -177,6 +178,8 @@ router.get('/pos', verifyToken, listPOs);
 router.get('/grns', verifyToken, listGRNs);
 router.get('/inventory', verifyToken, listInventory);
 router.get('/material-catalog', verifyToken, listMaterialCatalog);
+// 26/08/2026 — bảy nhóm vật tư, HIỆN HẾT kể cả nhóm 0 dòng (anh Hưng chốt).
+router.get('/material-groups', verifyToken, listMaterialGroups);
 router.get('/dashboard/stats', verifyToken, dashboardStats);
 
 // ─── Module 2/3: Bid Analyses (Báo giá + So sánh) ────────────────────────────
@@ -285,6 +288,36 @@ router.get('/tech-comments', verifyToken, listThreadsByPR);
 router.get('/tech-comments/:prDetailId', verifyToken, getThread);
 router.post('/tech-comments/:prDetailId', verifyToken, addComment);
 router.patch('/tech-comments/:prDetailId/status', verifyToken, updateThreadStatus);
+
+// ─── Module 2 · Tab 1: CẦN HỎI GIÁ ────────────────────────────────────────────
+const { danhSachCanHoiGia } = require('../controllers/canHoiGiaController');
+router.get('/can-hoi-gia', verifyToken, danhSachCanHoiGia);
+
+// ─── CHECK MÃ — tra một vật tư trên cả 5 nguồn ──────────────────────────────
+const checkMa = require('../controllers/checkMaController');
+router.get('/check-ma', verifyToken, checkMa.checkMa);
+router.get('/check-ma/tong-quan', verifyToken, checkMa.tongQuan);
+// 25/08/2026 — danh mục mã CHƯA lên được bảng tra chéo, anh Hưng muốn xem chi tiết.
+router.get('/check-ma/chua-phu', verifyToken, checkMa.chuaPhu);
+router.get('/check-ma/ngoai-le-ten', verifyToken, checkMa.ngoaiLeTen);
+
+// ─── Duyệt đề xuất cấp mã vật tư ────────────────────────────────────────────
+const capMa = require('../controllers/capMaController');
+router.get('/cap-ma', verifyToken, capMa.danhSachCapMa);
+router.patch('/cap-ma', verifyToken, capMa.capNhatCapMa);
+router.post('/cap-ma/duyet-hang-loat', verifyToken, capMa.duyetHangLoatCapMa);
+
+// ─── Báo giá NCC theo dự án (đọc da_bao_gia_chi_tiet) ────────────────────────
+const baoGiaDuAn = require('../controllers/baoGiaDuAnController');
+router.get('/bao-gia-du-an', verifyToken, baoGiaDuAn.baoGiaDuAn);
+router.patch('/bao-gia-du-an/chon', verifyToken, baoGiaDuAn.chonNcc);
+router.post('/bao-gia-du-an/chon-hang-loat', verifyToken, baoGiaDuAn.chonNccHangLoat);
+
+// ─── Ánh xạ tên NCC trong tracker → mã NCC đã khoá ───────────────────────────
+const anhXaNcc = require('../controllers/anhXaNccController');
+router.get('/anh-xa-ncc', verifyToken, anhXaNcc.danhSachAnhXa);
+router.patch('/anh-xa-ncc', verifyToken, anhXaNcc.capNhatAnhXa);
+router.post('/anh-xa-ncc/duyet-hang-loat', verifyToken, anhXaNcc.duyetHangLoat);
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const authCtrl = require('../controllers/authController');
